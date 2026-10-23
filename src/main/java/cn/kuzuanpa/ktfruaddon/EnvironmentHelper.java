@@ -57,9 +57,9 @@ public class EnvironmentHelper {
         modsTFRU.add(new TFRUModInfo("gregtech", "gregtech.TFRUEnvHelper"));
         modsTFRU.add(new TFRUModInfo("advancedRocketry", "zmaster587.advancedRocketry.TFRUEnvHelper"));
         modsTFRU.add(new TFRUModInfo("terrafirmacraft", "com.bioxx.tfc.api.TFRUEnvHelper"));
-        modsTFRU.add(new TFRUModInfo("botania", "vazkii.botania.common.TFRUEnvHelper"));
-        modsTFRU.add(new TFRUModInfo("draconicevolution", "com.brandon3055.draconicevolution.TFRUEnvHelper"));
-        modsTFRU.add(new TFRUModInfo("forestry", "forestry.TFRUEnvHelper"));
+        modsTFRU.add(new TFRUModInfo("Botania", "vazkii.botania.common.TFRUEnvHelper"));
+        modsTFRU.add(new TFRUModInfo("DraconicEvolution", "com.brandon3055.draconicevolution.TFRUEnvHelper"));
+        modsTFRU.add(new TFRUModInfo("Forestry", "forestry.TFRUEnvHelper"));
     }
     public static List<String> modsModifiedChunkBlockIdLoading = new ArrayList<>();
     public static void checkIncompactMods(FMLPreInitializationEvent event){
@@ -263,7 +263,7 @@ public class EnvironmentHelper {
          * @param sha1Map 计算的SHA1 Map
          * @return 不符合的文件路径列表
          */
-        public static List<String> validateFiles(String infoFilePath, Map<String, String> sha1Map, boolean detectMoreFiles) {
+        public static List<String> validateFiles(String infoFilePath, Map<String, String> sha1Map, boolean detectExcessFiles) {
             List<String> mismatchedFiles = new ArrayList<>();
             Path validatePath = Paths.get(infoFilePath);
 
@@ -305,7 +305,7 @@ public class EnvironmentHelper {
                 FMLLog.log(Level.ERROR,"[TFRUValidator] Error: " + e.getMessage());
 
             }
-            if(detectMoreFiles)sha1Map.forEach((str,sha1)-> mismatchedFiles.add("+ "+str));
+            if(detectExcessFiles)sha1Map.forEach((str,sha1)-> mismatchedFiles.add("+ "+str));
             return mismatchedFiles;
         }
 
@@ -314,7 +314,7 @@ public class EnvironmentHelper {
             }
 
             public String call() throws Exception {
-                return state == STATE_SKIPPED? "TFRU Validation Skipped": state == STATE_PASSED ?"TFRU Validated, please report bug to TFRU developer" : "TFRU Modified, consider bug of modification:\n" + totalStringOfMismatchedFile;
+                return state == STATE_INIT? "TFRU Validation Not Started": state == STATE_ERRORED? "TFRU Validation Error": state == STATE_SKIPPED? "TFRU Validation Skipped": state == STATE_PASSED ?"TFRU Validated, please report bug to TFRU developer" : "TFRU Modified, consider bug of modification:\n" + totalStringOfMismatchedFile;
             }
 
             public String getLabel() {

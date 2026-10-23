@@ -99,6 +99,8 @@ public class ItemResearchTech extends ItemResearchBase {
         ItemList.TechResearchData69.set(addItem(69, "研究数据-商用激光聚变",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
         ItemList.TechResearchData70.set(addItem(70, "研究数据-感应无线输电",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
         ItemList.TechResearchData71.set(addItem(71, "研究数据-量子无线输电",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
+        ItemList.TechResearchData72.set(addItem(72, "研究数据-量子计算T2",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
+        ItemList.TechResearchData73.set(addItem(73, "研究数据-亚原子观测",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
 
         ItemList.CosmicRadiationBackgroundData .set(addItem(1000, "宇宙辐射本底数据", "记录宇宙辐射本底的普通研究样本。"));
         ItemList.CosmicRadiationSpectrumData   .set(addItem(1001, "宇宙辐射能谱数据", "记录宇宙辐射能谱分布的普通研究样本。"));
@@ -107,6 +109,15 @@ public class ItemResearchTech extends ItemResearchBase {
         ItemList.TokamakNeutronData            .set(addItem(1004, "托卡马克中子数据", "记录聚变中子通量的普通研究样本。"));
         ItemList.LaserFusionCompressionData    .set(addItem(1005, "激光聚变压缩数据", "记录靶丸压缩过程的普通研究样本。"));
         ItemList.LaserFusionNeutronData        .set(addItem(1006, "激光聚变中子数据", "记录激光聚变中子产额的普通研究样本。"));
+        ItemList.SubquantumInterferenceData    .set(addItem(1007, "亚量子干涉数据", "记录亚量子自由度、内部耦合与异常量子态的普通研究样本。"));
+        ItemList.QuarkEvidenceUp               .set(addItem(1008, "上夸克证据", "亚量子干涉中重复出现的上夸克响应。"));
+        ItemList.QuarkEvidenceDown             .set(addItem(1009, "下夸克证据", "亚量子干涉中重复出现的下夸克响应。"));
+        ItemList.QuarkEvidenceStrange          .set(addItem(1010, "奇夸克证据", "亚量子干涉中重复出现的奇夸克响应。"));
+        ItemList.QuarkEvidenceCharm            .set(addItem(1011, "粲夸克证据", "亚量子干涉中重复出现的粲夸克响应。"));
+        ItemList.QuarkEvidenceBottom           .set(addItem(1012, "底夸克证据", "亚量子干涉中重复出现的底夸克响应。"));
+        ItemList.QuarkEvidenceTop              .set(addItem(1013, "顶夸克证据", "亚量子干涉中重复出现的顶夸克响应。"));
+        ItemList.LightQuarkCouplingSample      .set(addItem(1014, "轻夸克耦合体", "上、下、奇三种夸克响应形成的稳定耦合样本。"));
+        ItemList.HeavyQuarkCouplingSample      .set(addItem(1015, "重夸克耦合体", "粲、底、顶三种夸克响应形成的稳定耦合样本。"));
 
         ItemList.TechResearchData  .set(addItem(32766, "Common Research Data",  "A common data, You shouldn't get this."));
     }

@@ -50,6 +50,7 @@ import org.lwjgl.opengl.GL11;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static cn.kuzuanpa.ktfruaddon.ktfruaddon.MOD_ID;
@@ -57,9 +58,17 @@ import static cn.kuzuanpa.ktfruaddon.ktfruaddon.MOD_ID;
 @SideOnly(Side.CLIENT)
 public class ContainerClientResearchTreeMonitor extends kGuiScreenBase implements IHiddenNei {
 
+	// Keep each tree's last visible position for the current client session.
+	private static final Map<UUID, float[]> savedViewPositions = new HashMap<>();
+
 	public ContainerClientResearchTreeMonitor(ResearchTree researchTree) {
 		super();
 		theTree = researchTree;
+		float[] position = savedViewPositions.get(theTree.uuid);
+		if(position != null){
+			xOffset = xOld = position[0];
+			yOffset = yOld = position[1];
+		}
 	}
 	ResearchTree theTree;
 	final ResourceLocation background = new ResourceLocation(MOD_ID,"textures/gui/research/background.png");
@@ -172,6 +181,7 @@ public class ContainerClientResearchTreeMonitor extends kGuiScreenBase implement
 
 	@Override
 	public void onGuiClosed() {
+		savedViewPositions.put(theTree.uuid, new float[]{xOld, yOld});
 		super.onGuiClosed();
 		ResearchTree.sendGetTreeDataPacket(Minecraft.getMinecraft().thePlayer.getCommandSenderName(), theTree.uuid, (byte) 4);
 	}

@@ -68,8 +68,9 @@ public class recipeMaps {
             , MirrorGoldQuantumization= new Recipe.RecipeMap(null, "ktfru.recipe.mirror_gold_quantumization", "Mirror Gold Quantumization", null, 0, 1, RES_PATH_GUI + "machines/QuantumPetrochem", 5, 5, 0, 2, 2, 0,  1,  1, "", 1, "", F, T, T, T, T, F, T, T)
             , QuantumSilverSynthesis    = new Recipe.RecipeMap(null, "ktfru.recipe.quantum_gold_synthesis", "Quantum Gold Synthesis", null, 0, 1, RES_PATH_GUI + "machines/QuantumPetrochem", 4, 4, 0, 2, 2, 0,  1,  1, "", 1, "", F, T, T, T, T, F, T, T)
             , QuantumObservation      = new Recipe.RecipeMap(null, "ktfru.recipe.quantum_observation", "Quantum Observation", null, 0, 1, RES_PATH_GUI + "machines/QuantumPetrochem", 4, 4, 0, 2, 2, 0,  1,  1, "", 1, "", F, T, T, T, T, F, T, T)
+            , SubquantumInterferometry = new Recipe.RecipeMap(null, "ktfru.recipe.subquantum_interferometry", "Subquantum Interferometry", null, 0, 1, RES_PATH_GUI + "machines/QuantumPetrochem", 4, 4, 0, 0, 0, 0, 1, 1, "", 1, "", F, T, T, T, T, F, T, T)
+            , QuarkCoupling           = new Recipe.RecipeMap(null, "ktfru.recipe.quark_coupling", "Quark Coupling", null, 0, 1, RES_PATH_GUI + "machines/QuantumPetrochem", 12, 3, 0, 0, 0, 0, 1, 1, "", 1, "", F, T, T, T, T, F, T, T)
             , QuantumPetrochem        = new Recipe.RecipeMap(null, "ktfru.recipe.quantum.petrochem"      , "Quantum Petrochemical"     , null, 0, 1, RES_PATH_GUI + "machines/QuantumPetrochem",         1, 0, 0, 3, 6, 0,  1,  1, "", 1, "", F, F, T, F, F, F, T, T)
-            , QuantumMoleculeOperator = new Recipe.RecipeMap(null, "ktfru.recipe.quantum.molecule"       , "Molecule Operator"         , null, 0, 1, RES_PATH_GUI + "machines/QuantumMolecule",          6, 0, 0, 6, 6, 0,  1,  1, "", 1, "", F, F, T, F, F, F, T, T)
             , FusionTokamak           = new Recipe.RecipeMap(null, "ktfru.recipe.fusion.tokamak"         , "Tokamak Fusion"            , null, 0, 1, RES_PATH_GUI + "machines/FusionTokamak",            3, 3, 0, 6, 6, 1,  1,  1, "Start: ", 1, "", F, T, T, T, T, F, F, F)
             , FusionTokamakExperimental = new Recipe.RecipeMap(null, "ktfru.recipe.fusion.tokamak.experimental", "Experimental Tokamak Fusion", null, 0, 1, RES_PATH_GUI + "machines/FusionTokamak", 3, 3, 0, 6, 6, 1, 1, 1, "Start: ", 1, "", F, T, T, T, T, F, F, F)
             , LaserFusion             = new Recipe.RecipeMap(null, "ktfru.recipe.fusion.laser"           , "Laser Inertial Fusion"     , null, 0, 1, RES_PATH_GUI + "machines/LaserFusion",              3, 3, 0, 3, 3, 0,  1,  1, "Pulse: ", 1, " LU", F, T, T, T, T, F, F, F)
@@ -81,6 +82,7 @@ public class recipeMaps {
             , SteamTurbine            = new Recipe.RecipeMap(null, "ktfru.recipe.steamturbine"           , "Steam Turbine"             , null, 0, 1, RES_PATH_GUI + "machines/Default",                  0, 0, 0, 1, 1, 1,  1,  1, "", 1, "", F, T, T, T, T, F, T, T)
 
     ;
+    public static final RecipeMapQuantumOrganic QuantumMoleculeOperator = new RecipeMapQuantumOrganic();
     @Deprecated
     public static final Recipe.RecipeMap
             Fluidsolidifier        = new Recipe.RecipeMap(null, "ktfru.recipe.fluidsolidifier"    , "Fluid Solidifier"          , null, 0, 1, RES_PATH_GUI+"machines/Generifier"                ,  1, 1, 0,  1, 1, 0,  1,  1, "",    1, ""      , T, T, T, T, F, F, F)

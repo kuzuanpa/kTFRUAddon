@@ -39,6 +39,9 @@ public final class PurityRefining {
         registerRefractoryMetal(MT.Mo, false);
         // Semiconductor precursors: volatile-halide purification and zone-refining equivalent.
         registerSemiconductors(MT.C, MT.Si, MT.Ge, MT.Ga, MT.In);
+        // Simple nonmetals used by quantum organic assembly.
+        registerGasPurity(MT.N, MT.F, MT.Cl);
+        registerSolidPurity(MT.S);
         // Hydrogen isotopes: gas feed into the same three purity tiers used by fusion targets.
         registerHydrogenIsotopes(MT.D, MT.T);
         // Nuclear feedstocks: nitric dissolution / ion separation; no ores or isotopes are created.
@@ -91,6 +94,24 @@ public final class PurityRefining {
         for (OreDictMaterial material : materials) {
             commercialBath(material, MT.HNO3.liquid(U2, T), 1024, 1200);
             analyticalCentrifuge(material, FL.DistW.make(2000), 4096, 2400);
+            absolutelyPure(material);
+        }
+    }
+
+    private static void registerGasPurity(OreDictMaterial... materials) {
+        for (OreDictMaterial material : materials) {
+            RM.Freezer.addRecipeX(F, 512, 400, ST.array(ST.tag(0)), FL.array(material.gas(U4, T)), ZL_FS,
+                    prefixList.CommercialPureDust.mat(material, 3));
+            analyticalCentrifuge(material, FL.DistW.make(1000), 512, 800);
+            absolutelyPure(material);
+        }
+    }
+
+    private static void registerSolidPurity(OreDictMaterial... materials) {
+        for (OreDictMaterial material : materials) {
+            RM.Centrifuge.addRecipeX(F, 512, 400, ST.array(OP.dust.mat(material, 4)),
+                    FL.array(FL.Water.make(1000)), ZL_FS, prefixList.CommercialPureDust.mat(material, 3));
+            analyticalCentrifuge(material, FL.DistW.make(1000), 512, 800);
             absolutelyPure(material);
         }
     }

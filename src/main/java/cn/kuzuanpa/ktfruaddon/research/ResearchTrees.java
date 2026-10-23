@@ -754,7 +754,8 @@ public class ResearchTrees {
                             .addTask(new ComputeTask(ComputePower.Quantum, 131072))
                             .addTask(new MiniGameFillTask(512))
                             .addTask(new ItemConsumeTaskEScope(ItemList.Proton.get(16)))
-                            .addTask(new ItemConsumeTaskEScope(ItemList.Electron.get(16)));
+                            .addTask(new ItemConsumeTaskEScope(ItemList.Electron.get(16)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30083)));
                     // TODO(Biology tree): the Biology compute portion of quantum organic production belongs to the independent Biology tree.
 
                     //按需编排核子与电子, 合成自然界不存在的元素与同位素
@@ -790,25 +791,55 @@ public class ResearchTrees {
                             .addTask(new ComputeTask(ComputePower.Quantum, 2097152))
                             .addTask(new MiniGameIdentifyTask(768));
 
-                    //第二次世界观翻转: 量子之下仍有亚量子自由度
-                    ResearchProject todo010 = new ResearchProject(tree, "量子结构理论", "你曾以为原子之下就是量子，现在却发现量子本身仍然存在更深层的结构。亚量子自由度、量子内部结构、亚量子耦合与异常量子态，这是整条科技树第二次世界观翻转", Items.paper, 0, 58)
-                            .setPos(3680, 70)
+                    ResearchProject subatomicObservation = new ResearchProject(tree, "亚原子观测", "量子计算与跃迁实验暴露出原子内部更细小的响应。建立亚量子干涉与结构解析所需的观测标准，把无法直接看见的自由度转换成可重复分析的实验数据，为下一阶段判断量子是否仍有内部结构准备仪器", Items.paper, 0, 73)
+                            .setPos(3680, 35)
                             .addPrerequisite(todo008)
                             .addTask(new EnergyTask(TD.Energy.QU, 536870912, 32768))
                             .addTask(new ComputeTask(ComputePower.Quantum, 4194304))
-                            .addTask(new MiniGameIdentifyTask(1024));
+                            .addTask(new MiniGameIdentifyTask(512))
+                            .addTask(new DataAnalysisTask(128))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30086)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30116)));
+
+                    //第二次世界观翻转: 量子之下仍有亚量子自由度
+                    ResearchProject todo010 = new ResearchProject(tree, "量子结构理论", "亚量子干涉数据中稳定出现了六类不同的夸克响应。量子并非不可再分的终点，至少有三种轻夸克与三种重夸克可以作为独立的结构自由度被识别、记录并重新耦合", Items.paper, 0, 58)
+                            .setPos(3680, 70)
+                            .addPrerequisite(todo006, subatomicObservation)
+                            .addTask(new EnergyTask(TD.Energy.QU, 536870912, 32768))
+                            .addTask(new ComputeTask(ComputePower.Quantum, 4194304))
+                            .addTask(new SubquantumStructureAnalysisTask(512))
+                            .addTask(new ItemConsumeTaskEScope(ItemList.QuarkEvidenceUp.get(1)))
+                            .addTask(new ItemConsumeTaskEScope(ItemList.QuarkEvidenceDown.get(1)))
+                            .addTask(new ItemConsumeTaskEScope(ItemList.QuarkEvidenceStrange.get(1)))
+                            .addTask(new ItemConsumeTaskEScope(ItemList.QuarkEvidenceCharm.get(1)))
+                            .addTask(new ItemConsumeTaskEScope(ItemList.QuarkEvidenceBottom.get(1)))
+                            .addTask(new ItemConsumeTaskEScope(ItemList.QuarkEvidenceTop.get(1)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30087)));
+
+                    //把亚量子测量变成可容错控制的逻辑量子比特; T3 用三组独立算力部件并行纠错
+                    ResearchProject quantumComputeT2 = new ResearchProject(tree, "量子计算T2", "把量子结构理论得到的亚量子测量转成可容错控制的逻辑量子比特。T3 阵列以三组独立算力部件同时进行编码、纠错与读出，纠错开销第一次不再吞掉全部量子收益", Items.paper, 0, 72)
+                            .setPos(3780, 0)
+                            .addPrerequisite(todo010)
+                            .addTask(new EnergyTask(TD.Energy.QU, 1073741824L, 32768))
+                            .addTask(new ComputeTask(ComputePower.Quantum, 4194304))
+                            .addTask(new MiniGameCurrentControlTask(512))
+                            .addTask(new SubquantumStructureAnalysisTask(256))
+                            .addTask(new ItemConsumeTaskEScope(ItemList.QuantumControlElement.get(16)))
+                            .addTask(new ItemConsumeTaskEScope(prefixList.AbsolutelyPureDust.mat(MT.Nq_522, 16)));
 
                     //多个亚量子自由度稳定耦合形成的奇异物质, 一切亚量子工程的基础材料
-                    ResearchProject todo011 = new ResearchProject(tree, "刻金性质", "刻金是由多个亚量子自由度稳定耦合形成的奇异物质。镜银操纵量子之间的关系，刻金操纵量子内部更深层的结构，它是一切亚量子工程的基础材料", Items.paper, 0, 59)
+                    ResearchProject todo011 = new ResearchProject(tree, "刻金性质", "轻、重两组夸克证据可以分别形成稳定耦合体，但只有让六类夸克同时参与并封闭全部自由度，晶格才会留下不会消散的结构刻痕。刻金能够长期承载这种亚量子结构，是一切后续亚量子工程的基础材料", Items.paper, 0, 59)
                             .setPos(3780, 70)
-                            .addPrerequisite(todo010)
+                            .addPrerequisite(quantumComputeT2)
                             .addTask(new EnergyTask(TD.Energy.QU, 1073741824, 32768))
                             .addTask(new ComputeTask(ComputePower.Quantum, 8388608))
                             .addTask(new MiniGameCurrentControlTask(1024))
                             .addTask(new ItemConsumeTaskEScope(OP.nugget.mat(matList.Ij.mat,64)))
-                            .addTask(new ItemConsumeTaskEScope(OP.dustTiny.mat(MT.Nq_522,16)));
+                            .addTask(new ItemConsumeTaskEScope(OP.dustTiny.mat(MT.Nq_522,16)))
+                            .addTask(new ItemConsumeTaskEScope(ItemList.LightQuarkCouplingSample.get(1)))
+                            .addTask(new ItemConsumeTaskEScope(ItemList.HeavyQuarkCouplingSample.get(1)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30067)));
 
-                    // TODO(Materials): add the 刻金 material and its recipes, then make the first Spacetime node consume it.
                     ResearchProject spacetimeComputing = new ResearchProject(tree, "时空计算", "刻金把可控自由度推进到量子内部结构。以此为基础，把场演化、尺度变换与因果约束纳入统一计算模型，制造能够处理时空变量的计算阵列。", Items.paper, 0, 68)
                             .setPos(3880, 70)
                             .addPrerequisite(todo011)

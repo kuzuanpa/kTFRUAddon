@@ -26,6 +26,9 @@ public class recipeInit {
         PurityRefining.init();
         QuantumEntry.init();
         QuantumObservation.init();
+        QuantumOrganic.init();
+        SubquantumStructure.init();
+        QuarkCoupling.init();
         OreProcessing.init();
         Chemistry.init();
         Circuits.init();
