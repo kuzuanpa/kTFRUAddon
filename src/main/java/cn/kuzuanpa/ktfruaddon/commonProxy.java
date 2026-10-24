@@ -41,13 +41,11 @@ import net.minecraftforge.common.MinecraftForge;
 import static cn.kuzuanpa.ktfruaddon.ktfruaddon.*;
 
 public class commonProxy extends Abstract_Proxy {
-    private static final cn.kuzuanpa.ktfruaddon.DreamPlanner.DreamPlanner DREAM_PLANNER = cn.kuzuanpa.ktfruaddon.DreamPlanner.DreamPlanner.INSTANCE;
     public commonProxy() {
     }
     public void registerRenderers() {
     }
     public void preInit(FMLPreInitializationEvent aEvent) {
-        DREAM_PLANNER.preInit();
         MinecraftForge.EVENT_BUS.register(this);
         cn.kuzuanpa.ktfruaddon.api.tile.structure.snapshot.StructureScheduler.init();
         FMLCommonHandler.instance().bus().register(this);
@@ -74,7 +72,6 @@ public class commonProxy extends Abstract_Proxy {
 
 
     public void init(FMLInitializationEvent aEvent) {
-        DREAM_PLANNER.init();
         tileEntityInit0.init(aEvent);
         ResearchTrees.init();
         PROXY.registerRenderers();
@@ -85,22 +82,18 @@ public class commonProxy extends Abstract_Proxy {
         recipeInit.init(aEvent);
         lootPostInit.init(aEvent);
         ItemPostInit.init(aEvent);
-        DREAM_PLANNER.postInit();
     }
 
     public void serverStarting(FMLServerStartingEvent aEvent) {
-        DREAM_PLANNER.serverStarting();
     }
 
     public void serverStarted(FMLServerStartedEvent aEvent) {
     }
 
     public void serverStopping(FMLServerStoppingEvent aEvent) {
-        DREAM_PLANNER.serverStopping();
     }
 
     public void serverStopped(FMLServerStoppedEvent aEvent) {
-        DREAM_PLANNER.serverStopped();
         //Cluster state is static, without this a second world in the same session would see stale clusters.
         ComputerCluster.clearServerData();
     }
@@ -108,10 +101,13 @@ public class commonProxy extends Abstract_Proxy {
     public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent e){
         sendMessage(e);
     }
+
     /**Cluster GUI requests arrive on the netty thread, they get applied here so cluster state stays single threaded.**/
     @SubscribeEvent
     public void onServerTick(TickEvent.ServerTickEvent event){
-        if (event.phase == TickEvent.Phase.END) ComputerCluster.processPendingRequests();
+        if (event.phase == TickEvent.Phase.END) {
+            ComputerCluster.processPendingRequests();
+        }
     }
     public void sendMessage(PlayerEvent.PlayerLoggedInEvent e){
     }

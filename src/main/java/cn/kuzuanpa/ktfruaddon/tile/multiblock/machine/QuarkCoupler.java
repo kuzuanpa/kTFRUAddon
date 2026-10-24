@@ -47,17 +47,17 @@ import java.util.Map;
 import static gregapi.data.CS.*;
 
 /** Q4-02. Couples six quark signatures into Etched Gold. */
-public class EtchedGoldSynthesisFurnace extends TileEntityBaseControlledMachine
+public class QuarkCoupler extends TileEntityBaseControlledMachine
         implements SpecialPartPredicate.IReceiveSpecialPart {
     public static final long COMPUTE_PER_TICK = 1048576L;
 
     static {
-        LH.add("ktfru.tooltip.multiblock.etched_gold_synthesis.1", "5x5x4 Etched Gold Synthesis Furnace: quark coupling coils and deep-structure stabilizers surround a QU energy port, item port and Quantum compute slot.");
-        LH.add("ktfru.tooltip.multiblock.etched_gold_synthesis.2", "Runs the light-quark and heavy-quark coupling trials, then combines both samples with evidence of all six quark flavors.");
-        LH.add("ktfru.tooltip.multiblock.etched_gold_synthesis.3", "The energy port accepts QU only. The completed structure requires 1,048,576 Quantum compute per tick.");
-        LH.add("ktfru.etched_gold.status.compute", "Quantum compute per tick:");
-        LH.add("ktfru.etched_gold.status.ready", "Structure complete, Quantum compute available");
-        LH.add("ktfru.etched_gold.status.no_compute", "Insufficient Quantum compute");
+        LH.add("ktfru.tooltip.multiblock.quark_coupler.1", "5x5x4 Quark Coupler: quark phase coils and subquantum anchor layers surround a QU energy port, item port and Quantum compute slot.");
+        LH.add("ktfru.tooltip.multiblock.quark_coupler.2", "Runs the light-quark and heavy-quark coupling trials, then combines both samples with evidence of all six quark flavors.");
+        LH.add("ktfru.tooltip.multiblock.quark_coupler.3", "The energy port accepts QU only. The completed structure requires 1,048,576 Quantum compute per tick.");
+        LH.add("ktfru.quark_coupler.status.compute", "Quantum compute per tick:");
+        LH.add("ktfru.quark_coupler.status.ready", "Structure complete, Quantum compute available");
+        LH.add("ktfru.quark_coupler.status.no_compute", "Insufficient Quantum compute");
     }
 
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y)
@@ -195,19 +195,19 @@ public class EtchedGoldSynthesisFurnace extends TileEntityBaseControlledMachine
     @Override
     public void onMagnifyingGlass2(List<String> aChatReturn) {
         super.onMagnifyingGlass2(aChatReturn);
-        aChatReturn.add(LH.get("ktfru.etched_gold.status.compute") + " " + computePowerNeeded + "/t");
+        aChatReturn.add(LH.get("ktfru.quark_coupler.status.compute") + " " + computePowerNeeded + "/t");
         aChatReturn.add(LH.get(computePowerEnough
-                ? "ktfru.etched_gold.status.ready"
-                : "ktfru.etched_gold.status.no_compute"));
+                ? "ktfru.quark_coupler.status.ready"
+                : "ktfru.quark_coupler.status.no_compute"));
         if (lastFailedPos != null) aChatReturn.add(LH.get(I18nHandler.STRUCTURE_LAST_FAILED_POS) + " " + lastFailedPos);
     }
 
     @Override
     public void addToolTips(List<String> aList, ItemStack aStack, boolean aF3_H) {
         aList.add(LH.Chat.CYAN + LH.get(I18nHandler.HAS_PROJECTOR_STRUCTURE));
-        aList.add(LH.Chat.WHITE + LH.get("ktfru.tooltip.multiblock.etched_gold_synthesis.1"));
-        aList.add(LH.Chat.WHITE + LH.get("ktfru.tooltip.multiblock.etched_gold_synthesis.2"));
-        aList.add(LH.Chat.WHITE + LH.get("ktfru.tooltip.multiblock.etched_gold_synthesis.3"));
+        aList.add(LH.Chat.WHITE + LH.get("ktfru.tooltip.multiblock.quark_coupler.1"));
+        aList.add(LH.Chat.WHITE + LH.get("ktfru.tooltip.multiblock.quark_coupler.2"));
+        aList.add(LH.Chat.WHITE + LH.get("ktfru.tooltip.multiblock.quark_coupler.3"));
         super.addToolTips(aList, aStack, aF3_H);
     }
 
