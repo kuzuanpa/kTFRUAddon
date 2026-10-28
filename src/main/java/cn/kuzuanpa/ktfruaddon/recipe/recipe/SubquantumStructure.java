@@ -50,6 +50,41 @@ public final class SubquantumStructure {
         registerQuarkEvidence(MT.Be, ItemList.QuarkEvidenceCharm);
         registerQuarkEvidence(MT.B, ItemList.QuarkEvidenceBottom);
         registerQuarkEvidence(MT.C, ItemList.QuarkEvidenceTop);
+
+        registerEtchedGoldProperties();
+    }
+
+    /** Each destructive test advances one specimen and produces its own research record. */
+    private static void registerEtchedGoldProperties() {
+        recipeMaps.SubquantumInterferometry.addRecipeX(F, 8192, 1200,
+                ST.array(OP.ingot.mat(matList.EtchedGold.mat, 1),
+                        ItemList.QuantumControlElement.get(1),
+                        OP.foil.mat(matList.MirrorGold.mat, 4),
+                        prefixList.AbsolutelyPureDust.mat(matList.Ij.mat, 4)),
+                ItemList.EtchedGoldMarkedSample.get(1));
+
+        recipeMaps.SubquantumInterferometry.addRecipeX(F, 4096, 2400,
+                ST.array(ItemList.EtchedGoldMarkedSample.get(1),
+                        ItemList.QuantumControlElement.get(1),
+                        prefixList.AbsolutelyPureDust.mat(MT.Nq_522, 4)),
+                ItemList.EtchedGoldRetentionSample.get(1),
+                ItemList.EtchedGoldRetentionData.get(1));
+
+        recipeMaps.SubquantumInterferometry.addRecipeX(F, 8192, 3600,
+                ST.array(ItemList.EtchedGoldRetentionSample.get(1),
+                        ItemList.QuantumControlElement.get(1),
+                        OP.foil.mat(matList.QuantumSilver.mat, 4),
+                        prefixList.AbsolutelyPureDust.mat(matList.Ij.mat, 4)),
+                ItemList.EtchedGoldAddressedSample.get(1),
+                ItemList.EtchedGoldAddressingData.get(1));
+
+        recipeMaps.SubquantumInterferometry.addRecipeX(F, 8192, 3600,
+                ST.array(ItemList.EtchedGoldAddressedSample.get(1),
+                        ItemList.QuantumControlElement.get(1),
+                        OP.foil.mat(matList.MirrorGold.mat, 4),
+                        prefixList.AbsolutelyPureDust.mat(MT.Nq_522, 4)),
+                ItemList.EtchedGoldVerifiedSample.get(1),
+                ItemList.EtchedGoldIsolationData.get(1));
     }
 
     private static void registerQuarkEvidence(gregapi.oredict.OreDictMaterial aCalibrationMaterial,

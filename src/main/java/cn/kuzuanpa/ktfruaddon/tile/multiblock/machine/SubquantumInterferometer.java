@@ -58,7 +58,7 @@ public class SubquantumInterferometer extends TileEntityBaseControlledMachine im
 
     static {
         LH.add("ktfru.tooltip.multiblock.subquantum_interferometer.1", "5x5x5 Subquantum Interferometer: coherence walls, readout coils, drive modules and lattice stabilizers surround a QU energy port, item output port and compute slot.");
-        LH.add("ktfru.tooltip.multiblock.subquantum_interferometer.2", "Runs deep scans, anomalous-state calibration, or quark-signature separation to produce subquantum interference data and six kinds of quark evidence.");
+        LH.add("ktfru.tooltip.multiblock.subquantum_interferometer.2", "Produces subquantum, quark and nuclear records, and runs the Etched Gold retention, rewriting and isolation tests. Submit property records at a research item table and the final specimen to an Electron Microscope.");
         LH.add("ktfru.tooltip.multiblock.subquantum_interferometer.3", "The energy port accepts QU only. Every recipe requires 524,288 Normal compute per tick.");
         LH.add("ktfru.subquantum.status.compute", "Normal compute per tick:");
         LH.add("ktfru.subquantum.status.ready", "Structure complete, compute available");

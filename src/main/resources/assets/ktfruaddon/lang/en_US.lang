@@ -1890,7 +1890,7 @@ ktfru.multitileentity.30116=Subquantum Structure Analysis Station
 ktfru.recipe.subquantum_interferometry=Subquantum Interferometry
 ktfru.research.task.subquantum_structure=Analyse %d subquantum interference sample(s)
 ktfru.tooltip.multiblock.subquantum_interferometer.1=5x5x5 Subquantum Interferometer: coherence walls, readout coils, drive modules and lattice stabilizers surround a QU energy port, item output port and compute slot.
-ktfru.tooltip.multiblock.subquantum_interferometer.2=Run deep scans, anomalous-state calibration or quark-signature separation to produce subquantum interference data and six kinds of quark evidence.
+ktfru.tooltip.multiblock.subquantum_interferometer.2=Produces subquantum, quark and nuclear records, and runs the Etched Gold retention, rewriting and isolation tests. Submit property records at a research item table and the final specimen to an Electron Microscope.
 ktfru.tooltip.multiblock.subquantum_interferometer.3=The energy port accepts QU only. Every recipe requires 524,288 Normal compute per tick.
 ktfru.subquantum.status.compute=Normal compute per tick:
 ktfru.subquantum.status.ready=Structure complete, compute available
@@ -1935,3 +1935,34 @@ ktfru.tooltip.multiblock.quark_coupler.3=The energy port accepts QU only. A form
 ktfru.quark_coupler.status.compute=Quantum compute per tick:
 ktfru.quark_coupler.status.ready=Structure complete, Quantum compute available
 ktfru.quark_coupler.status.no_compute=Insufficient Quantum compute
+
+ktfru.item.research.0.62=Research Data - Strong Matter Theory
+ktfru.item.research.0.62.tooltip=A nuclear binding and confinement model for subsequent Strong Matter production engineering.
+ktfru.item.research.0.1023=Nuclear Binding Response Record
+ktfru.item.research.0.1023.tooltip=Proton and neutron binding responses measured against an Etched Gold reference. Submit at a research item table for Strong Matter Theory.
+ktfru.item.research.0.1024=Nuclear-Scale Confinement Record
+ktfru.item.research.0.1024.tooltip=Nuclear-scale confinement responses measured against an Etched Gold reference. Combine with spacetime computation to model Strong Matter confinement.
+
+ktfru.item.research.0.59=Research Data - Etched Gold Properties
+ktfru.item.research.0.59.tooltip=Research results for structural retention, addressable rewriting and local isolation. Printed only after research completion.
+
+ktfru.item.research.0.1016=Reference-Etched Specimen
+ktfru.item.research.0.1016.tooltip=An Etched Gold specimen with reference marks. Remove the specimen support field and read it again in a Subquantum Interferometer.
+
+ktfru.item.research.0.1017=Retention-Tested Specimen
+ktfru.item.research.0.1017.tooltip=The marks remain readable without the specimen support field. Next, rewrite selected marks in a Subquantum Interferometer.
+
+ktfru.item.research.0.1018=Addressing-Tested Specimen
+ktfru.item.research.0.1018.tooltip=Selected marks have been rewritten independently. Next, apply a local perturbation and inspect neighbouring marks.
+
+ktfru.item.research.0.1019=Verified Etched Gold Specimen
+ktfru.item.research.0.1019.tooltip=Passed retention, addressing and isolation tests. Submit to an Electron Microscope for Etched Gold Properties research.
+
+ktfru.item.research.0.1020=Etched Gold Retention Record
+ktfru.item.research.0.1020.tooltip=Records mark readout after removing the specimen support field. Submit at a research item table for Etched Gold Properties.
+
+ktfru.item.research.0.1021=Etched Gold Addressing Record
+ktfru.item.research.0.1021.tooltip=Compares selected rewritten marks with the remaining marks. Submit at a research item table for Etched Gold Properties.
+
+ktfru.item.research.0.1022=Etched Gold Isolation Record
+ktfru.item.research.0.1022.tooltip=Records neighbouring marks after a controlled local perturbation. Submit at a research item table for Etched Gold Properties.

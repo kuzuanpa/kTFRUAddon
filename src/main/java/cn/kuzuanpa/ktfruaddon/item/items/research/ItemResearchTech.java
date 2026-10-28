@@ -86,10 +86,10 @@ public class ItemResearchTech extends ItemResearchBase {
         ItemList.TechResearchData56.set(addItem(56, "研究数据-跃迁理论",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
         ItemList.TechResearchData57.set(addItem(57, "研究数据-量子有机生产",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
         ItemList.TechResearchData58.set(addItem(58, "研究数据-量子结构理论",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
-        ItemList.TechResearchData59.set(addItem(59, "研究数据-刻金性质",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
+        ItemList.TechResearchData59.set(addItem(59, "研究数据-刻金性质", "刻金结构自保持、可寻址改写与局域隔离的研究成果；由研究完成后的打印机生成。"));
         ItemList.TechResearchData60.set(addItem(60, "研究数据-微型量子计算",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
         ItemList.TechResearchData61.set(addItem(61, "研究数据-强力物质生产",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
-        ItemList.TechResearchData62.set(addItem(62, "研究数据-强力物质理论",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
+        ItemList.TechResearchData62.set(addItem(62, "研究数据-强力物质理论", "核束缚响应与核尺度约束模型的研究成果，供后续强力物质生产工程使用。"));
         ItemList.TechResearchData63.set(addItem(63, "研究数据-零点场论",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
         ItemList.TechResearchData64.set(addItem(64, "研究数据-零点能量生成",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
         ItemList.TechResearchData65.set(addItem(65, "研究数据-零点物质生成",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
@@ -118,6 +118,17 @@ public class ItemResearchTech extends ItemResearchBase {
         ItemList.QuarkEvidenceTop              .set(addItem(1013, "顶夸克证据", "亚量子干涉中重复出现的顶夸克响应。"));
         ItemList.LightQuarkCouplingSample      .set(addItem(1014, "轻夸克耦合体", "上、下、奇三种夸克响应形成的稳定耦合样本。"));
         ItemList.HeavyQuarkCouplingSample      .set(addItem(1015, "重夸克耦合体", "粲、底、顶三种夸克响应形成的稳定耦合样本。"));
+
+        ItemList.EtchedGoldMarkedSample       .set(addItem(1016, "基准刻痕试样", "已写入基准刻痕的刻金试样；在亚量子干涉仪中撤去样品维持场并重新读出。"));
+        ItemList.EtchedGoldRetentionSample    .set(addItem(1017, "保持性验证试样", "撤去样品维持场后仍可读出刻痕；下一步在亚量子干涉仪中进行定点改写。"));
+        ItemList.EtchedGoldAddressedSample    .set(addItem(1018, "寻址验证试样", "指定刻痕已被单独改写；下一步在亚量子干涉仪中施加扰动并复查相邻刻痕。"));
+        ItemList.EtchedGoldVerifiedSample     .set(addItem(1019, "刻金性质验证试样", "已完成结构保持、定点改写与扰动隔离测试；交电子显微镜复核刻金性质研究。"));
+        ItemList.EtchedGoldRetentionData      .set(addItem(1020, "刻金结构保持记录", "记录撤去样品维持场后的刻痕读出结果；交研究物品台用于刻金性质研究。"));
+        ItemList.EtchedGoldAddressingData     .set(addItem(1021, "刻金寻址改写记录", "记录指定刻痕改写与其他位置的对照结果；交研究物品台用于刻金性质研究。"));
+        ItemList.EtchedGoldIsolationData      .set(addItem(1022, "刻金局域隔离记录", "记录局部扰动后相邻刻痕的复查结果；交研究物品台用于刻金性质研究。"));
+
+        ItemList.NuclearBindingResponseData    .set(addItem(1023, "核束缚响应记录", "以刻金为结构基准观测质子与中子的核束缚响应；提交研究物品台用于强力物质理论。"));
+        ItemList.NuclearScaleConfinementData   .set(addItem(1024, "核尺度约束记录", "记录刻金基准上的核尺度约束响应；结合时空计算建立强力物质的约束模型。"));
 
         ItemList.TechResearchData  .set(addItem(32766, "Common Research Data",  "A common data, You shouldn't get this."));
     }

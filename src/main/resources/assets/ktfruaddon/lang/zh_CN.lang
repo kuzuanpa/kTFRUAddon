@@ -2212,7 +2212,7 @@ ktfru.multitileentity.30116=亚量子结构解析站
 ktfru.recipe.subquantum_interferometry=亚量子干涉测量
 ktfru.research.task.subquantum_structure=分析 %d 份亚量子干涉数据
 ktfru.tooltip.multiblock.subquantum_interferometer.1=5x5x5 亚量子干涉仪：相干腔壁、读出线圈、量金驱动模块与晶格稳定器围绕 QU 能源端口、物品输出端口和一个算力槽。
-ktfru.tooltip.multiblock.subquantum_interferometer.2=可执行深层亚量子扫描、异常量子态校准或夸克响应分离，产物包括亚量子干涉数据和六类夸克证据。
+ktfru.tooltip.multiblock.subquantum_interferometer.2=可产出亚量子干涉数据、夸克证据和核尺度记录，并依次完成刻金试样的保持、改写与隔离测试。性质记录交研究物品台，最终试样交电子显微镜。
 ktfru.tooltip.multiblock.subquantum_interferometer.3=能源端口只接受 QU；所有配方运行时都需要 524,288 Normal 算力/t。
 ktfru.subquantum.status.compute=每 tick Normal 算力需求：
 ktfru.subquantum.status.ready=结构已成型，算力可用
@@ -2257,3 +2257,34 @@ ktfru.tooltip.multiblock.quark_coupler.3=能源端口只接受 QU；成型后需
 ktfru.quark_coupler.status.compute=每 tick Quantum 算力需求：
 ktfru.quark_coupler.status.ready=结构已成型，Quantum 算力可用
 ktfru.quark_coupler.status.no_compute=Quantum 算力不足
+
+ktfru.item.research.0.62=研究数据-强力物质理论
+ktfru.item.research.0.62.tooltip=核束缚响应与核尺度约束模型的研究成果，供后续强力物质生产工程使用。
+ktfru.item.research.0.1023=核束缚响应记录
+ktfru.item.research.0.1023.tooltip=以刻金为结构基准观测质子与中子的核束缚响应；提交研究物品台用于强力物质理论。
+ktfru.item.research.0.1024=核尺度约束记录
+ktfru.item.research.0.1024.tooltip=记录刻金基准上的核尺度约束响应；结合时空计算建立强力物质的约束模型。
+
+ktfru.item.research.0.59=研究数据-刻金性质
+ktfru.item.research.0.59.tooltip=刻金结构自保持、可寻址改写与局域隔离的研究成果；由研究完成后的打印机生成。
+
+ktfru.item.research.0.1016=基准刻痕试样
+ktfru.item.research.0.1016.tooltip=已写入基准刻痕的刻金试样；在亚量子干涉仪中撤去样品维持场并重新读出。
+
+ktfru.item.research.0.1017=保持性验证试样
+ktfru.item.research.0.1017.tooltip=撤去样品维持场后仍可读出刻痕；下一步在亚量子干涉仪中进行定点改写。
+
+ktfru.item.research.0.1018=寻址验证试样
+ktfru.item.research.0.1018.tooltip=指定刻痕已被单独改写；下一步在亚量子干涉仪中施加扰动并复查相邻刻痕。
+
+ktfru.item.research.0.1019=刻金性质验证试样
+ktfru.item.research.0.1019.tooltip=已完成结构保持、定点改写与扰动隔离测试；交电子显微镜复核刻金性质研究。
+
+ktfru.item.research.0.1020=刻金结构保持记录
+ktfru.item.research.0.1020.tooltip=记录撤去样品维持场后的刻痕读出结果；交研究物品台用于刻金性质研究。
+
+ktfru.item.research.0.1021=刻金寻址改写记录
+ktfru.item.research.0.1021.tooltip=记录指定刻痕改写与其他位置的对照结果；交研究物品台用于刻金性质研究。
+
+ktfru.item.research.0.1022=刻金局域隔离记录
+ktfru.item.research.0.1022.tooltip=记录局部扰动后相邻刻痕的复查结果；交研究物品台用于刻金性质研究。
