@@ -53,7 +53,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.special.T
 import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 import cn.kuzuanpa.ktfruaddon.item.items.itemFlywheel;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.parts.TransformerPart;
-import gregapi.block.multitileentity.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import gregapi.code.TagData;
 import gregapi.data.IL;
 import gregapi.data.LH;

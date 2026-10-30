@@ -17,7 +17,7 @@ package cn.kuzuanpa.ktfruaddon.tile.research;
 import cn.kuzuanpa.ktfruaddon.api.research.task.ItemConsumeTaskSimple;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.kTileNBT;
 import gregapi.block.multitileentity.IMultiTileEntity;
-import gregapi.block.multitileentity.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import gregapi.gui.ContainerClientDefault;
 import gregapi.gui.ContainerCommonDefault;
 import gregapi.old.Textures;

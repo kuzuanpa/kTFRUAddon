@@ -24,7 +24,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.LiquidPre
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.OpaqueCubePredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.PartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
-import gregapi.block.multitileentity.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import gregapi.code.TagData;
 import gregapi.data.LH;
 import gregapi.data.TD;

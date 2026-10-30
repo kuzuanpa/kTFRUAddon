@@ -15,7 +15,7 @@
 package cn.kuzuanpa.ktfruaddon.tile.random;
 
 import gregapi.block.multitileentity.IMultiTileEntity;
-import gregapi.block.multitileentity.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import gregapi.data.FL;
 import gregapi.data.IL;
 import gregapi.data.LH;

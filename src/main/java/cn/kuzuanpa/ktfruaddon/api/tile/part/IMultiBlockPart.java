@@ -17,7 +17,7 @@
 package cn.kuzuanpa.ktfruaddon.api.tile.part;
 
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
-import gregapi.block.multitileentity.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import gregapi.code.TagData;
 import gregapi.data.LH;
 import gregapi.tileentity.base.TileEntityBase01Root;

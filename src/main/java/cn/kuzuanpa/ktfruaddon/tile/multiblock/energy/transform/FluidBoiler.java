@@ -27,7 +27,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.layerTyp
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.PartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.utils;
-import gregapi.block.multitileentity.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import gregapi.data.FL;
 import gregapi.data.FM;
 import gregapi.data.LH;
