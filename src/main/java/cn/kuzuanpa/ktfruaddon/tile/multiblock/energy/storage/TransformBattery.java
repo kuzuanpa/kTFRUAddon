@@ -269,7 +269,7 @@ public class TransformBattery extends MultiBatteryBase implements SpecialPartPre
     }
 
     @Override
-    public IWailaInfoProvider[] getWailaInfos() {
+    public IWailaTile.IWailaInfoProvider[] getWailaInfos() {
         return instanceInfoEnergyIORange.asArray();
     }
 

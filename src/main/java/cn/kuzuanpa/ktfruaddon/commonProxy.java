@@ -21,6 +21,7 @@ import cn.kuzuanpa.ktfruaddon.api.material.materialPreInit;
 import cn.kuzuanpa.ktfruaddon.api.network.*;
 import cn.kuzuanpa.ktfruaddon.api.research.ResearchTree;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputerCluster;
+import cn.kuzuanpa.ktfruaddon.compat.waila.CompatWaila;
 import cn.kuzuanpa.ktfruaddon.item.ItemPostInit;
 import cn.kuzuanpa.ktfruaddon.item.itemPreInit;
 import cn.kuzuanpa.ktfruaddon.loot.lootPostInit;
@@ -29,6 +30,7 @@ import cn.kuzuanpa.ktfruaddon.research.ResearchTrees;
 import cn.kuzuanpa.ktfruaddon.tile.tileEntityInit0;
 import cn.kuzuanpa.ktfruaddon.tile.tileEntityPreInit;
 import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.event.*;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -73,6 +75,7 @@ public class commonProxy extends Abstract_Proxy {
 
     public void init(FMLInitializationEvent aEvent) {
         tileEntityInit0.init(aEvent);
+        if (Loader.isModLoaded("Waila")) CompatWaila.register();
         ResearchTrees.init();
         PROXY.registerRenderers();
     }

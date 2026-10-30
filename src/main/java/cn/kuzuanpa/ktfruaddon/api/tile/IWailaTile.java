@@ -77,7 +77,7 @@ public interface IWailaTile {
      * the simplified infos, return an instance of IWailaInfoProvider below and show that infos.
      **/
     @Deprecated
-    public default IWailaInfoProvider[] getWailaInfos(){
+    public default IWailaTile.IWailaInfoProvider[] getWailaInfos(){
         return new IWailaInfoProvider[0];
     }
 

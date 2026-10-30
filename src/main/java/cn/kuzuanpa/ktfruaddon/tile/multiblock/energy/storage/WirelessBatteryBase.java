@@ -15,23 +15,17 @@
 package cn.kuzuanpa.ktfruaddon.tile.multiblock.energy.storage;
 
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
-import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
-import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.ControllerPredicate;
-import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.PartPredicate;
-import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.parts.WirelessEnergyReceiver;
 import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import gregapi.code.TagData;
 import gregapi.data.LH;
-import gregapi.data.TD;
 import gregapi.old.Textures;
 import gregapi.render.BlockTextureDefault;
 import gregapi.render.BlockTextureMulti;
 import gregapi.render.IIconContainer;
 import gregapi.render.ITexture;
-import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 import gregapi.util.OM;
 import gregapi.util.UT;
 import gregapi.util.WD;
@@ -330,7 +324,7 @@ public abstract class WirelessBatteryBase extends MultiBatteryBase implements IW
         return BlockTextureMulti.get(BlockTextureDefault.get(sTextureCommon, mRGBa), aSide == mFacing ? BlockTextureDefault.get(sOverlayFront) : null);
     }
 
-    @Override public IWailaInfoProvider[] getWailaInfos() {return instanceInfoEnergyIORange.asArray();}
+    @Override public IWailaTile.IWailaInfoProvider[] getWailaInfos() {return instanceInfoEnergyIORange.asArray();}
 
     @Override
     public NBTTagCompound getWailaNBT(TileEntity te, NBTTagCompound aNBT) {
