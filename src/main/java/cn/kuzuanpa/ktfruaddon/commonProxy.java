@@ -17,6 +17,7 @@ package cn.kuzuanpa.ktfruaddon;
 
 import cn.kuzuanpa.ktfruaddon.api.fluid.fluidPreInit;
 import cn.kuzuanpa.ktfruaddon.api.i18n.i18nPostInit;
+import cn.kuzuanpa.ktfruaddon.api.item.ItemTickRegistry;
 import cn.kuzuanpa.ktfruaddon.api.material.materialPreInit;
 import cn.kuzuanpa.ktfruaddon.api.network.*;
 import cn.kuzuanpa.ktfruaddon.api.research.ResearchTree;
@@ -51,6 +52,7 @@ public class commonProxy extends Abstract_Proxy {
         MinecraftForge.EVENT_BUS.register(this);
         cn.kuzuanpa.ktfruaddon.api.tile.structure.snapshot.StructureScheduler.init();
         FMLCommonHandler.instance().bus().register(this);
+        ItemTickRegistry.init();
         FMLCommonHandler.instance().registerCrashCallable(new EnvironmentHelper.TFRUValidator.TFRUValidatorCallable());
         EnvironmentHelper.update(aEvent);
         kNetworkHandler = new NetworkHandler(MOD_ID, "kAdd", new PacketFxBlockOutline(), new PacketContainerButtonPressed(), new PacketUUIDAssignedData()
@@ -112,6 +114,7 @@ public class commonProxy extends Abstract_Proxy {
             ComputerCluster.processPendingRequests();
         }
     }
+
     public void sendMessage(PlayerEvent.PlayerLoggedInEvent e){
     }
 }

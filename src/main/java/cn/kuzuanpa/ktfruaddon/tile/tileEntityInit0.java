@@ -16,6 +16,7 @@
 package cn.kuzuanpa.ktfruaddon.tile;
 
 import cn.kuzuanpa.ktfruaddon.api.item.ItemList;
+import cn.kuzuanpa.ktfruaddon.api.item.ItemTickRegistry;
 import cn.kuzuanpa.ktfruaddon.api.material.matList;
 import cn.kuzuanpa.ktfruaddon.api.material.prefix.prefixList;
 import cn.kuzuanpa.ktfruaddon.api.recipe.recipeMaps;
@@ -59,6 +60,7 @@ import cn.kuzuanpa.ktfruaddon.tile.random.rustBronzeCasing;
 import cn.kuzuanpa.ktfruaddon.tile.research.*;
 import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.dysonSphereMonitor;
 import cn.kuzuanpa.ktfruaddon.tile.tank.CompressedGasTank;
+import cn.kuzuanpa.ktfruaddon.tile.tank.ArtisanTank;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import gregapi.block.multitileentity.MultiTileEntityBlock;
 import gregapi.block.multitileentity.MultiTileEntityRegistry;
@@ -181,6 +183,10 @@ public class tileEntityInit0 {
         aMat = MT.Manasteel;        kRegistry0.add("Manasteel Compress Gas Drum"                          , "ktfruaddon: Energy", 10052, 1304, aClass, 0, 16, aUtilMetal     , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,   1.0F, NBT_RESISTANCE,   6.0F, NBT_TANK_CAPACITY,      12800000L, NBT_PLASMAPROOF, F, NBT_GASPROOF, T, NBT_ACIDPROOF, T, NBT_MAGICPROOF, T                                                          ), " h ", "PSP", "PSP", 'P', OP.plateDense.dat(aMat), 'S', OP.stickLong.dat(aMat));
         aMat = MT.Netherite;        kRegistry0.add("Netherite Compress Gas Drum"                          , "ktfruaddon: Energy", 10053, 1304, aClass, 0, 16, aUtilMetal     , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,   1.0F, NBT_RESISTANCE,   9.0F, NBT_TANK_CAPACITY,      25600000L, NBT_PLASMAPROOF, T, NBT_GASPROOF, T, NBT_ACIDPROOF, T, NBT_MAGICPROOF, T                                                          ), " h ", "PSP", "PSP", 'P', OP.plateDense.dat(aMat), 'S', OP.stickLong.dat(aMat));
         aMat = MT.TungstenSteel;    kRegistry0.add("Tungstensteel Compress Gas Drum"                      , "ktfruaddon: Energy", 10054, 1304, aClass, 0, 16, aUtilMetal     , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,   1.0F, NBT_RESISTANCE,  12.5F, NBT_TANK_CAPACITY,      51200000L, NBT_PLASMAPROOF, F, NBT_GASPROOF, T, NBT_ACIDPROOF, F, NBT_MAGICPROOF, T                                                          ), " h ", "PSP", "PSP", 'P', OP.plateDense.dat(aMat), 'S', OP.stickLong.dat(aMat));
+
+        //Artisan Tank: normal fluid storage with temperature-preserving crucible input.
+        aMat = MT.TungstenSteel;    kRegistry0.add("Artisan Tank", "kTFRUAddon: Machines", 10055, 1304, ArtisanTank.class, 0, 1, aUtilMetal, UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS, 1.0F, NBT_RESISTANCE, 12.5F, NBT_TANK_CAPACITY, ArtisanTank.CAPACITY, NBT_GASPROOF, T, NBT_ACIDPROOF, T, NBT_PLASMAPROOF, F, NBT_MAGICPROOF, F), " h ", "PSP", "PSP", 'P', OP.plateDouble.dat(aMat), 'S', OP.stickLong.dat(aMat));
+        ItemTickRegistry.register(kRegistry0.getItem(10055), 20, ArtisanTank::coolItem);
 
         i=10100;
         //Small Diesel Engine
