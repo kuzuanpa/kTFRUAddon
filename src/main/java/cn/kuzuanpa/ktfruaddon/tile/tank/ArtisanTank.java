@@ -1,5 +1,7 @@
 package cn.kuzuanpa.ktfruaddon.tile.tank;
 
+import gregapi.block.multitileentity.IMultiTileEntity.IMTE_OnItemUseFirst;
+import gregapi.block.multitileentity.MultiTileEntityItemInternal;
 import gregapi.code.TagData;
 import gregapi.data.FL;
 import gregapi.data.LH;
@@ -14,9 +16,11 @@ import gregapi.tileentity.machines.ITileEntityMold;
 import gregapi.util.UT;
 import gregapi.util.WD;
 import gregtech.tileentity.tanks.MultiTileEntityBarrelMetal;
+import gregtech.tileentity.tools.MultiTileEntityFaucet;
 import mcp.mobius.waila.api.IWailaConfigHandler;
 import mcp.mobius.waila.api.IWailaDataAccessor;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -24,6 +28,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.IFluidTank;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -34,8 +39,9 @@ import static cn.kuzuanpa.ktfruaddon.ktfruaddon.kTileRegistry0;
 import static gregapi.data.CS.*;
 
 /** A portable fluid drum which receives the actual temperature of crucible pours. */
-public class ArtisanTank extends MultiTileEntityBarrelMetal implements ITileEntityMold, ITileEntityCrucible, ITileEntityTemperature, ITileEntityEnergy {
+public class ArtisanTank extends MultiTileEntityBarrelMetal implements ITileEntityMold, ITileEntityCrucible, ITileEntityTemperature, ITileEntityEnergy, IMTE_OnItemUseFirst {
     public static final long CAPACITY = 96000;
+    public static final long MAX_FLUID_OUTPUT_TEMPERATURE_EXCESS = 100;
     private static final String NBT_COOLING_TICKS = "ktfru.cooling.ticks", NBT_COOLING_TIME = "ktfru.cooling.time";
     private static final List<TagData> ENERGY_TYPES = Collections.unmodifiableList(Arrays.asList(TD.Energy.HU, TD.Energy.CU));
     protected long mTemperature = DEF_ENV_TEMP;
@@ -75,6 +81,33 @@ public class ArtisanTank extends MultiTileEntityBarrelMetal implements ITileEnti
     @Override public long getTemperatureMax(byte aSide) {return mMeltingPoint;}
     @Override public boolean canBeSealed() {return F;}
     @Override public byte getMaxStackSize(ItemStack aStack, byte aDefault) {return 1;}
+
+    /** Ordinary fluid transfers discard the stored temperature, so only allow a small excess. */
+    private boolean canOutputFluid() {
+        if (!mTank.has()) return F;
+        long tFluidTemperature = FL.temperature(mTank);
+        return mTemperature >= tFluidTemperature && mTemperature - tFluidTemperature <= MAX_FLUID_OUTPUT_TEMPERATURE_EXCESS;
+    }
+
+    @Override
+    public FluidStack tapDrain(byte aSide, int aMaxDrain, boolean aDoDrain) {
+        return canOutputFluid() ? super.tapDrain(aSide, aMaxDrain, aDoDrain) : NF;
+    }
+
+    @Override
+    protected IFluidTank getFluidTankDrainable2(byte aSide, FluidStack aFluidToDrain) {
+        return canOutputFluid() ? super.getFluidTankDrainable2(aSide, aFluidToDrain) : null;
+    }
+
+    @Override
+    public FluidStack drain(ItemStack aStack, int aMaxDrain, boolean aDoDrain) {
+        return canOutputFluid() ? super.drain(aStack, aMaxDrain, aDoDrain) : NF;
+    }
+
+    @Override
+    public int removeFluidFromConnectedTank(byte aSide, FluidStack aFluid, boolean aOnlyRemoveIfItCanRemoveAllAtOnce) {
+        return canOutputFluid() ? super.removeFluidFromConnectedTank(aSide, aFluid, aOnlyRemoveIfItCanRemoveAllAtOnce) : 0;
+    }
 
     @Override public boolean isEnergyType(TagData aEnergyType, byte aSide, boolean aEmitting) {return !aEmitting && ENERGY_TYPES.contains(aEnergyType);}
     @Override public boolean isEnergyAcceptingFrom(TagData aEnergyType, byte aSide, boolean aTheoretical) {return isEnergyType(aEnergyType, aSide, F);}
@@ -121,15 +154,43 @@ public class ArtisanTank extends MultiTileEntityBarrelMetal implements ITileEnti
     }
 
     @Override
+    public boolean onItemUseFirst(MultiTileEntityItemInternal aItem, ItemStack aStack, EntityPlayer aPlayer, World aWorld,
+                                  int aX, int aY, int aZ, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (aWorld.isRemote || aPlayer.isSneaking() || !SIDES_TOP[aSide]) return F;
+        TileEntity tTarget = WD.te(aWorld, aX, aY, aZ, F);
+        if (!(tTarget instanceof ITileEntityCrucible)) return F;
+        if (aStack.stackSize == 1 && aPlayer.canPlayerEdit(aX, aY, aZ, aSide, aStack)) {
+            // A crucible can also receive cooled material and reheat it.
+            boolean tTransferred = mTank.has()
+                    ? tTarget instanceof ITileEntityMold && transferToMold((ITileEntityMold) tTarget, aSide, F)
+                    : ((ITileEntityCrucible) tTarget).fillMoldAtSide(this, aSide, SIDE_TOP);
+            if (tTransferred) {
+                mCoolingTime = aWorld.getTotalWorldTime();
+                UT.NBT.set(aStack, writeItemNBT(aStack.hasTagCompound() ? aStack.getTagCompound() : UT.NBT.make()));
+                aPlayer.inventory.markDirty();
+            }
+        }
+        // Rejected transfers must not fall through to another transfer via the ordinary fluid-container path.
+        return T;
+    }
+
+    @Override
     public boolean fillMoldAtSide(ITileEntityMold aMold, byte aSide, byte aSideOfMold) {
+        return transferToMold(aMold, aSideOfMold, T);
+    }
+
+    private boolean transferToMold(ITileEntityMold aMold, byte aSideOfMold, boolean aRequireMolten) {
         FluidStack tFluid = mTank.getFluid();
         if (aMold == null || aMold == this || FL.zero(tFluid) || !mTank.has()) return F;
         OreDictMaterialStack tData = OreDictMaterial.FLUID_MAP.get(tFluid.getFluid().getName());
-        if (tData == null || tData.mMaterial.mLiquid == null || !FL.equal(tFluid, tData.mMaterial.mLiquid)
-                || mTemperature < tData.mMaterial.mMeltingPoint) return F;
+        if (tData == null || !FL.equal(tFluid, tData.mMaterial.mLiquid)
+                || (aRequireMolten && mTemperature < FL.temperature(tFluid))) return F;
         long tUnits = UT.Code.units(mTank.amount(), tData.mMaterial.mLiquid.amount, tData.mMaterial.mLiquidUnit, F);
         if (tUnits <= 0) return F;
-        long tUsed = aMold.fillMold(new OreDictMaterialStack(tData.mMaterial, tUnits), mTemperature, aSideOfMold);
+        OreDictMaterialStack tMaterial = new OreDictMaterialStack(tData.mMaterial, tUnits);
+        long tUsed = aMold instanceof MultiTileEntityFaucet
+                ? ((MultiTileEntityFaucet) aMold).fillMold(tMaterial, mTemperature, aSideOfMold, canOutputFluid())
+                : aMold.fillMold(tMaterial, mTemperature, aSideOfMold);
         if (tUsed <= 0 || tUsed > tUnits) return F;
         long tRemaining = mTank.amount() - UT.Code.units(tUsed, tData.mMaterial.mLiquidUnit, tData.mMaterial.mLiquid.amount, T);
         // Casting transfers material independently of the ordinary fluid port's rate limit.
@@ -164,7 +225,7 @@ public class ArtisanTank extends MultiTileEntityBarrelMetal implements ITileEnti
                 byte tSide = FL.lighter(mTank.getFluid()) ? SIDE_TOP : SIDE_BOTTOM;
                 DelegatorTileEntity<TileEntity> tTarget = getAdjacentTileEntity(tSide);
                 if (tTarget.mTileEntity instanceof ITileEntityMold) fillMoldAtSide((ITileEntityMold) tTarget.mTileEntity, tSide, tTarget.mSideOfTileEntity);
-                else if (FL.move(mTank, getAdjacentTank(tSide)) > 0) updateInventory();
+                else if (canOutputFluid() && FL.move(mTank, getAdjacentTank(tSide)) > 0) updateInventory();
             }
         }
     }
