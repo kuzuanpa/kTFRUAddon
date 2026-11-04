@@ -2289,3 +2289,16 @@ ktfru.item.research.0.1021.tooltip=记录指定刻痕改写与其他位置的对
 
 ktfru.item.research.0.1022=刻金局域隔离记录
 ktfru.item.research.0.1022.tooltip=记录局部扰动后相邻刻痕的复查结果；交研究物品台用于刻金性质研究。
+
+ktfru.multitileentity.30044=粉末存储控制器
+ktfru.multitileentity.31209=粉末存储单元
+ktfru.dust_storage.forms=仅接受粉块、粉、小堆粉、小撮粉和 1/72 粉。
+ktfru.dust_storage.capacity=每个存储层容纳 16 种材料；支持 1～32 层，最多 512 种。无需供能。
+ktfru.dust_storage.structure=5×3：不锈钢实体底座（正面中央为控制器），上方每层中间一排放三个粉末存储单元、周围不锈钢墙，顶部不锈钢实体封顶。
+ktfru.dust_storage.io=存储总线或物品管道连接控制器，所有面均支持粉末输入和输出。
+ktfru.dust_storage.exposure=默认仅输出普通粉；手持其他粉形态右键主方块，切换该材料该形态的额外输出，不消耗手中物品。
+ktfru.dust_storage.exposure_enabled=已开启额外输出：%s
+ktfru.dust_storage.exposure_disabled=已关闭额外输出：%s
+ktfru.dust_storage.shared=五种形态共用同一份材料量；原版接口每种形态最多显示 2,147,483,647 个。
+ktfru.dust_storage.retained=拆卸时内容保留在控制器物品中；缩小结构不会删除已存材料。
+ktfru.dust_storage.status=存储层数：%s | 材料种类：%s / %s
