@@ -64,6 +64,7 @@ public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlo
     protected final StateMgr mState = new StateMgr(STATE_IDLE);
     protected long mPulseEnergy;
     protected int mCooldown;
+    protected Recipe.RecipeMap mRecipes = recipeMaps.LaserFusion;
     /** Recipe core; the target pellet, the gases and the shot transaction all live in it. */
     protected KortexWorker kortex;
     protected Recipe mLastRecipe;
@@ -87,10 +88,9 @@ public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlo
         if (nbt.hasKey(NBT_PULSE_ENERGY)) mPulseEnergy = nbt.getLong(NBT_PULSE_ENERGY);
         if (nbt.hasKey(NBT_COOLDOWN)) mCooldown = nbt.getInteger(NBT_COOLDOWN);
         if (nbt.hasKey(NBT_STATE)) mState.set(nbt.getByte(NBT_STATE));
-        Recipe.RecipeMap mRecipes = recipeMaps.LaserFusion;
         if (nbt.hasKey(NBT_FUELMAP)) mRecipes = Recipe.RecipeMap.RECIPE_MAPS.get(nbt.getString(NBT_FUELMAP));
         for (int i = 0; i < mTanks.length; i++) mTanks[i].readFromNBT(nbt, NBT_TANK + "." + i).setCapacity(8000);
-        kortex = new KortexWorker(this, 0, mRecipes, T);
+        kortex = new KortexWorker(this, 0, mRecipes, T).setProgressDrivenExternally();
         kortex.fluidInputs = mInputTanks;
         kortex.readFromNBT(nbt);
     }
@@ -125,11 +125,10 @@ public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlo
 
     /** Fires at most one shot per call; the worker consumes the pellet and gases once the machine cleared the pulse. */
     private void tryFirePulse() {
-        if (kortex.itemInputs.length > 0) kortex.itemInputs[0] = slot(0) == null ? null : ST.copy(slot(0));
+        for (int i = 0; i < kortex.itemInputs.length; i++) kortex.itemInputs[i] = slot(i) == null ? null : ST.copy(slot(i));
         kortex.mEnergyStored = 0;
-        kortex.mEnergyCapacity = Long.MAX_VALUE;
+        kortex.mEnergyCapacity = 0;
         kortex.run();
-        kortex.mEnergyStored = 0;
     }
 
     // Recipe bridge
@@ -155,7 +154,9 @@ public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlo
     @Override
     public void receiveOutputs(FluidTankGT[] fluidTanks, ItemStack[] items) {
         if (kortex.itemInputs.length > 0) {
-            if (kortex.itemInputs[0] == null) slotKill(0); else slot(0, kortex.itemInputs[0]);
+            for (int i = 0; i < kortex.itemInputs.length; i++) {
+                if (kortex.itemInputs[i] == null) slotKill(i); else slot(i, kortex.itemInputs[i]);
+            }
         }
         for (FluidTankGT tTank : fluidTanks) if (tTank.has()) {
             for (FluidTankGT tTarget : mOutputTanks) if (tTarget.fillAll(tTank.get())) {tTank.setEmpty(); break;}
@@ -163,9 +164,18 @@ public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlo
         for (int i = 0; i < items.length; i++) {
             ItemStack tOutput = items[i];
             if (tOutput == null) continue;
-            items[i] = null;
-            if (mLastRecipe != null && getRandomNumber(10000) > mLastRecipe.getOutputChance(i)) continue;
-            if (slot(1) == null) slot(1, tOutput.copy()); else slot(1).stackSize += tOutput.stackSize;
+            if (mLastRecipe != null && getRandomNumber(10000) > mLastRecipe.getOutputChance(i)) {
+                items[i] = null;
+                continue;
+            }
+            int tSlot = mRecipes.mInputItemsCount + i;
+            if (slot(tSlot) == null) {
+                slot(tSlot, tOutput.copy());
+                items[i] = null;
+            } else if (ST.equal(slot(tSlot), tOutput, T) && slot(tSlot).stackSize + tOutput.stackSize <= getInventoryStackLimit()) {
+                slot(tSlot).stackSize += tOutput.stackSize;
+                items[i] = null;
+            }
         }
     }
 
@@ -176,15 +186,17 @@ public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlo
             for (FluidTankGT tank : mOutputTanks) if ((tank.isEmpty() || tank.contains(output)) && tank.amount() + output.amount <= tank.getCapacity()) { fits = true; break; }
             if (!fits) return false;
         }
-        for (ItemStack output : recipe.mOutputs) {
+        for (int i = 0; i < recipe.mOutputs.length; i++) {
+            ItemStack output = recipe.mOutputs[i];
             if (output == null) continue;
-            if (slot(1) != null && !ST.equal(slot(1), output, T)) return false;
-            if (slot(1) != null && slot(1).stackSize + output.stackSize > getInventoryStackLimit()) return false;
+            int tSlot = mRecipes.mInputItemsCount + i;
+            if (slot(tSlot) != null && !ST.equal(slot(tSlot), output, T)) return false;
+            if (slot(tSlot) != null && slot(tSlot).stackSize + output.stackSize > getInventoryStackLimit()) return false;
         }
         return true;
     }
 
-    @Override public ItemStack[] getDefaultInventory(NBTTagCompound nbt) { return new ItemStack[2]; }
+    @Override public ItemStack[] getDefaultInventory(NBTTagCompound nbt) { return new ItemStack[mRecipes.mInputItemsCount + mRecipes.mOutputItemsCount]; }
     @Override protected IFluidTank getFluidTankFillable2(byte side, FluidStack fluid) {
         for (FluidTankGT tank : mInputTanks) if (tank.isEmpty() || tank.contains(fluid)) return tank;
         return null;

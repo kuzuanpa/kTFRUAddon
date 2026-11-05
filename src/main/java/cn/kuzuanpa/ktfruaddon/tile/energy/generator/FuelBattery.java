@@ -107,7 +107,6 @@ public class FuelBattery extends TileEntityBase09FacingSingle implements IFluidH
         mTanks[4].readFromNBT(aNBT, NBT_TANK+".4").setCapacity(mElectrolyteRequired);
         kortex = new KortexWorker(this, 0, mRecipes, true);
         kortex.fluidInputs = mTanksRecipe;
-        kortex.fluidOutputs = mTanksOutput;
         kortex.readFromNBT(aNBT);
     }
 
@@ -171,14 +170,11 @@ public class FuelBattery extends TileEntityBase09FacingSingle implements IFluidH
         doRecipe();
     }
 
-    /** One generator batch; the worker only runs parallel if the whole scaled output still fits the energy buffer. */
     private void doRecipe() {
         mActivity.mActive = F;
         syncWorkerInput();
-        kortex.mEnergyStored = 0;
         kortex.mEnergyCapacity = mEfficiency <= 0 ? 0 : UT.Code.units(Math.max(0, mRate * 2 - mEnergy), mEfficiency, 10000, F);
         kortex.run();
-        kortex.mEnergyStored = 0;
     }
 
     private void syncWorkerInput() {
@@ -196,7 +192,9 @@ public class FuelBattery extends TileEntityBase09FacingSingle implements IFluidH
         for (int i = 0; i < tRecipe.mFluidOutputs.length && i < kortex.fluidOutputs.length; i++) {
             FluidStack tOutput = tRecipe.mFluidOutputs[i];
             if (tOutput == null || tOutput.amount <= 0) continue;
-            tMax = Math.min(tMax, (kortex.fluidOutputs[i].capacity() - kortex.fluidOutputs[i].amount()) / tOutput.amount);
+            FluidTankGT tTarget = mTanksOutput[i];
+            if (!tTarget.isEmpty() && !tTarget.contains(tOutput)) return 0;
+            tMax = Math.min(tMax, (tTarget.capacity() - tTarget.amount()) / tOutput.amount);
         }
         return (int) Math.min(tMax, Integer.MAX_VALUE);
     }
@@ -206,11 +204,18 @@ public class FuelBattery extends TileEntityBase09FacingSingle implements IFluidH
 
     @Override
     public void receiveOutputs(FluidTankGT[] fluidTanks, ItemStack[] items) {
+        for (int i = 0; i < fluidTanks.length && i < mTanksOutput.length; i++) transferFluid(fluidTanks[i], mTanksOutput[i]);
         for (int i = 0; i < kortex.itemInputs.length; i++) {
             if (kortex.itemInputs[i] == null) slotKill(i); else slot(i, kortex.itemInputs[i]);
         }
         mEnergy += UT.Code.units(Math.abs(kortex.mEnergyStored), 10000, mEfficiency, F);
         kortex.mEnergyStored = 0;
+    }
+
+    private static void transferFluid(FluidTankGT aFrom, FluidTankGT aTo) {
+        if (aFrom == null || aTo == null || !aFrom.has()) return;
+        int tMoved = aTo.fill(aFrom.get(aFrom.amount()), T);
+        if (tMoved > 0) aFrom.remove(tMoved);
     }
 
     @Override

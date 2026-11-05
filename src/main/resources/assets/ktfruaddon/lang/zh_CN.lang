@@ -135,6 +135,7 @@ ktfru.text.common.side.right=右侧
 ktfru.text.common.side.top=顶面
 ktfru.text.common.side.bottom=底面
 ktfru.text.common.overclocking=启用超频
+ktfru.text.common.overclocking.speed=超频速度系数
 ktfru.text.common.input=输入
 ktfru.text.common.output=输出
 ktfru.text.common.inventory=物品栏

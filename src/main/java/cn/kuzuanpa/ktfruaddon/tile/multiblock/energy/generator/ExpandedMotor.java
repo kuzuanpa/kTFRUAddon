@@ -28,7 +28,6 @@ import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.kTileNBT;
 import gregapi.block.multitileentity.IMultiTileEntity;
 import gregapi.code.TagData;
-import gregapi.data.FL;
 import gregapi.data.FM;
 import gregapi.data.LH;
 import gregapi.data.TD;
@@ -47,7 +46,6 @@ import gregapi.tileentity.energy.ITileEntityEnergy;
 import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.tileentity.multiblocks.*;
 import gregapi.util.UT;
-import gregapi.util.WD;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -97,8 +95,7 @@ public class ExpandedMotor extends TileEntityBase10MultiBlockBase implements IMu
 		for (int i = 0; i < mTanksOutput.length; i++) mTanksOutput[i].readFromNBT(aNBT, NBT_TANK+"."+i).setCapacity(mRateMax*16);
 		mInputTank.readFromNBT(aNBT, NBT_TANK).setCapacity(mRateMax*4);
 		kortex = new KortexWorker(this, 0, mRecipes, true);
-		kortex.fluidInputs = new FluidTankGT[] {mInputTank};
-		kortex.fluidOutputs = mTanksOutput;
+		kortex.fluidInputs[0].setCapacity(mInputTank.capacity());
 		kortex.readFromNBT(aNBT);
 		structure = new LayerStructure(StructureContext.Axis.Y).layerRule("AB")
 				.fixedLayer('A',
@@ -200,21 +197,24 @@ public class ExpandedMotor extends TileEntityBase10MultiBlockBase implements IMu
 		for (int i = 0; i < tRecipe.mFluidOutputs.length && i < kortex.fluidOutputs.length; i++) {
 			FluidStack tOutput = tRecipe.mFluidOutputs[i];
 			if (tOutput == null || tOutput.amount <= 0) continue;
-			tMax = Math.min(tMax, (kortex.fluidOutputs[i].capacity() - kortex.fluidOutputs[i].amount()) / tOutput.amount);
+			FluidTankGT tTarget = mTanksOutput[i];
+			if (!tTarget.isEmpty() && !tTarget.contains(tOutput)) return 0;
+			tMax = Math.min(tMax, (tTarget.capacity() - tTarget.amount()) / tOutput.amount);
 		}
 		return (int) Math.min(tMax, Integer.MAX_VALUE);
 	}
 
 	@Override
 	public void receiveOutputs(FluidTankGT[] fluidTanks, ItemStack[] items) {
-		for (FluidTankGT tank : fluidTanks) if (tank.has()) {
-			ChunkCoordinates pos = getOffset(OPOS[mFacing], 3);
-			pos.posY+=1;
-			FL.move(tank, WD.te(worldObj,pos,mFacing,false));
-			if (FL.gas(tank) && !WD.hasCollide(worldObj, pos)) tank.setEmpty();
-		}
+		for (int i = 0; i < fluidTanks.length && i < mTanksOutput.length; i++) transferFluid(fluidTanks[i], mTanksOutput[i]);
 		mEnergyStored += kortex.mEnergyStored;
 		kortex.mEnergyStored = 0;
+	}
+
+	private static void transferFluid(FluidTankGT aFrom, FluidTankGT aTo) {
+		if (aFrom == null || aTo == null || !aFrom.has()) return;
+		int tMoved = aTo.fill(aFrom.get(aFrom.amount()), T);
+		if (tMoved > 0) aFrom.remove(tMoved);
 	}
 
 	public ITileEntityUnloadable mEmittingTo = null;
@@ -278,7 +278,7 @@ public class ExpandedMotor extends TileEntityBase10MultiBlockBase implements IMu
 		if(isStateChanged) updateClientData();
 	}
 
-	@Override protected IFluidTank getFluidTankFillable2(byte aSide, FluidStack aFluidToFill) {return !mForcedStopped && kortex.recipeMap.containsInput(aFluidToFill, this, NI) ? mInputTank : null;}
+	@Override protected IFluidTank getFluidTankFillable2(byte aSide, FluidStack aFluidToFill) {return !mForcedStopped && kortex.recipeMap.containsInput(aFluidToFill, this, NI) ? kortex.fluidInputs[0] : null;}
 	@Override protected IFluidTank[] getFluidTanks2(byte aSide) {return mTanks;}
 
 	@Override

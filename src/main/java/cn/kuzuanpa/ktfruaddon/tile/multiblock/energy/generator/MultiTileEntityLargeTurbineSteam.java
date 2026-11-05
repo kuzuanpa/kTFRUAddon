@@ -45,7 +45,7 @@ public class MultiTileEntityLargeTurbineSteam extends MultiTileEntityLargeTurbin
 	public FluidTankGT[] mTanks = new FluidTankGT[] {new FluidTankGT(), new FluidTankGT()};
 	/** Recipe core; one run turns 170 mB steam into 1 mB distilled water and 85 RU. */
 	public KortexWorker kortex;
-	public IWailaInfoProvider tankInfoInput = new InfoTank(LH.get(I18nHandler.INPUT), "", mTanks[0]);
+	public IWailaInfoProvider tankInfoInput = new InfoTank(LH.get(I18nHandler.INPUT), "", ZL_FT);
 	public IWailaInfoProvider tankInfoOutput = new InfoTank(LH.get(I18nHandler.OUTPUT), "", mTanks[1]);
 	
 	@Override
@@ -53,9 +53,10 @@ public class MultiTileEntityLargeTurbineSteam extends MultiTileEntityLargeTurbin
 		super.readFromNBT2(aNBT);
 		for (int i = 0; i < mTanks.length; i++) mTanks[i].readFromNBT(aNBT, NBT_TANK+"."+i);
 		mTanks[0].setCapacity(mRateMax*200);
-		mTanks[1].setCapacity(mRateMax*4).setVoidExcess();
+		mTanks[1].setCapacity(mRateMax*4);
 		kortex = new KortexWorker(this, 0, recipeMaps.SteamTurbine, true);
-		kortex.fluidInputs = new FluidTankGT[] {mTanks[0]};
+		kortex.fluidInputs[0].setCapacity(mRateMax*200);
+		tankInfoInput = new InfoTank(LH.get(I18nHandler.INPUT), "", kortex.fluidInputs);
 		kortex.readFromNBT(aNBT);
 	}
 	
@@ -120,8 +121,7 @@ public class MultiTileEntityLargeTurbineSteam extends MultiTileEntityLargeTurbin
 	@Override
 	public void receiveOutputs(FluidTankGT[] fluidTanks, ItemStack[] items) {
 		for (FluidTankGT tank : fluidTanks) if (tank.has()) {
-			mTanks[1].fillAll(tank.get());
-			tank.setEmpty();
+			if (mTanks[1].fillAll(tank.get())) tank.setEmpty();
 		}
 		mEnergyStored += kortex.mEnergyStored;
 		kortex.mEnergyStored = 0;
@@ -134,12 +134,12 @@ public class MultiTileEntityLargeTurbineSteam extends MultiTileEntityLargeTurbin
 		usingCheckedTurbine=prefixList.turbineLargeSteamChecked.contains(slot(0));
 		ST.set(slot(0), prefixList.turbineLargeSteamDamaged.mat(OreDictMaterial.get(meta),1));
 	}
-	@Override protected IFluidTank getFluidTankFillable2(byte aSide, FluidStack aFluidToFill) {return !mForcedStopped && FL.steam(aFluidToFill) ? mTanks[0] : null;}
+	@Override protected IFluidTank getFluidTankFillable2(byte aSide, FluidStack aFluidToFill) {return !mForcedStopped && FL.steam(aFluidToFill) ? kortex.fluidInputs[0] : null;}
 	@Override protected IFluidTank getFluidTankDrainable2(byte aSide, FluidStack aFluidToDrain) {return mTanks[1];}
 	@Override protected IFluidTank[] getFluidTanks2(byte aSide) {return mTanks;}
 
 
-	@Override public boolean getStateRunningPossible() {return super.getStateRunningPossible() && !mTanks[0].isEmpty();}
+	@Override public boolean getStateRunningPossible() {return super.getStateRunningPossible() && !kortex.fluidInputs[0].isEmpty();}
 
 	@Override
 	public boolean isItemValidForSlot(int aSlot, ItemStack aStack) {

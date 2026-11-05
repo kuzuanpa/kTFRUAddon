@@ -130,11 +130,6 @@ public class MultiTileEntityLargeTurbineGas extends MultiTileEntityLargeTurbine 
 
 	@Override
 	protected IFluidTank getFluidTankDrainable2(byte aSide, FluidStack aFluidToDrain) {
-		if (aFluidToDrain == null) {
-			for (int i=0,j; i < kortex.fluidOutputs.length; i++) if (kortex.fluidOutputs[j = ((int)(SERVER_TIME/20)+i) % kortex.fluidOutputs.length].has()) return kortex.fluidOutputs[j];
-		} else {
-			for (int i = 0; i < kortex.fluidOutputs.length; i++) if (kortex.fluidOutputs[i].contains(aFluidToDrain)) return kortex.fluidOutputs[i];
-		}
 		return null;
 	}
 

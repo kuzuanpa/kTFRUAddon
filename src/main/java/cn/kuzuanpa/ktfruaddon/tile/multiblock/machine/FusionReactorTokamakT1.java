@@ -294,13 +294,23 @@ public class FusionReactorTokamakT1 extends TileEntityBase10MultiBlockBase imple
         for (int i = 0; i < items.length; i++) {
             ItemStack tItem = items[i];
             if (tItem == null) continue;
-            items[i] = null;
-            if (mCurrentRecipe != null && getRandomNumber(10000) > mCurrentRecipe.getOutputChance(i)) continue;
-            if (addStackToSlot(3 + i, tItem.copy())) mSuccessful = true;
+            if (mCurrentRecipe != null && getRandomNumber(10000) > mCurrentRecipe.getOutputChance(i)) {
+                items[i] = null;
+                continue;
+            }
+            if (addStackToSlot(3 + i, tItem.copy())) {
+                items[i] = null;
+                mSuccessful = true;
+            }
         }
         for (FluidTankGT tTank : fluidTanks) if (tTank.has()) {
-            for (FluidTankGT tTarget : mTanksOutput) if (tTarget.canFillAll(tTank.get()) && tTarget.fill(tTank.get(), true) > 0) {mSuccessful = true; break;}
-            tTank.setEmpty();
+            for (FluidTankGT tTarget : mTanksOutput) {
+                int tMoved = tTarget.fill(tTank.get(), true);
+                if (tMoved <= 0) continue;
+                tTank.remove(tMoved);
+                mSuccessful = true;
+                if (tTank.isEmpty()) break;
+            }
         }
     }
 

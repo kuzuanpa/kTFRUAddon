@@ -1495,6 +1495,7 @@ ktfru.text.common.side.right=Right
 ktfru.text.common.side.top=Top
 ktfru.text.common.side.bottom=Bottom
 ktfru.text.common.overclocking=Enable Overclocking
+ktfru.text.common.overclocking.speed=Overclocking speed factor
 ktfru.text.common.input=Input
 ktfru.text.common.output=Output
 ktfru.text.common.inventory=Inventory

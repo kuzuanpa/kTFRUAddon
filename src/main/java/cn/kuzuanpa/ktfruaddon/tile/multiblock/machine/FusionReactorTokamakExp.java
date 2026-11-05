@@ -263,15 +263,21 @@ public class FusionReactorTokamakExp extends TileEntityBase10MultiBlockBase impl
             if (kortex.itemInputs[i] == null) slotKill(i); else slot(i, kortex.itemInputs[i]);
         }
         for (FluidTankGT tTank : fluidTanks) if (tTank.has()) {
-            for (FluidTankGT tTarget : mTanksOutput) if (tTarget.fill(tTank.get(), true) > 0) break;
-            tTank.setEmpty();
+            for (FluidTankGT tTarget : mTanksOutput) {
+                int tMoved = tTarget.fill(tTank.get(), true);
+                if (tMoved <= 0) continue;
+                tTank.remove(tMoved);
+                if (tTank.isEmpty()) break;
+            }
         }
         for (int i = 0; i < items.length; i++) {
             ItemStack tItem = items[i];
             if (tItem == null) continue;
-            items[i] = null;
-            if (mCurrentRecipe != null && getRandomNumber(10000) > mCurrentRecipe.getOutputChance(i)) continue;
-            addStackToSlot(1, tItem.copy());
+            if (mCurrentRecipe != null && getRandomNumber(10000) > mCurrentRecipe.getOutputChance(i)) {
+                items[i] = null;
+                continue;
+            }
+            if (addStackToSlot(1, tItem.copy())) items[i] = null;
         }
     }
 

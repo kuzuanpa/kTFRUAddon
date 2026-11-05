@@ -64,8 +64,7 @@ public abstract class HeaterBase extends TileEntityBase10MultiBlockBase implemen
         mTanks[0].readFromNBT(aNBT, NBT_TANK+".0").setCapacity(80000);
         mTanks[1].readFromNBT(aNBT, NBT_TANK+".1").setCapacity(80000);
         kortex = new KortexWorker(this, 0, recipeMaps.FluidHeating, F).setMaxProgressPerTick(1);
-        kortex.fluidInputs = new FluidTankGT[] {mTanks[0]};
-        kortex.fluidOutputs = new FluidTankGT[] {mTanks[1]};
+        kortex.fluidInputs[0].setCapacity(mTanks[0].capacity());
         kortex.readFromNBT(aNBT);
     }
     public void writeToNBT2(NBTTagCompound aNBT) {
@@ -124,7 +123,10 @@ public abstract class HeaterBase extends TileEntityBase10MultiBlockBase implemen
         if (tRecipe == null || tRecipe.mFluidInputs.length != 1 || tRecipe.mFluidOutputs.length != 1) return 0;
         long tMax = tRate / aEUT;
         FluidStack tOutput = tRecipe.mFluidOutputs[0];
-        if (tOutput != null && tOutput.amount > 0) tMax = Math.min(tMax, (kortex.fluidOutputs[0].capacity() - kortex.fluidOutputs[0].amount()) / tOutput.amount);
+        if (tOutput != null && tOutput.amount > 0) {
+            if (!mTanks[1].isEmpty() && !mTanks[1].contains(tOutput)) return 0;
+            tMax = Math.min(tMax, (mTanks[1].capacity() - mTanks[1].amount()) / tOutput.amount);
+        }
         return (int) Math.min(tMax, Integer.MAX_VALUE);
     }
 
@@ -132,15 +134,24 @@ public abstract class HeaterBase extends TileEntityBase10MultiBlockBase implemen
 
     @Override public void onRecipeFinish(int aKortexID, long aEUT, long aDuration, long aParallel) {mActivity.mActive = F;}
 
-    /** The worker writes into the output tank, so push it out right away to keep the next batch flowing. */
-    @Override public void receiveOutputs(FluidTankGT[] fluidTanks, ItemStack[] items) {doOutputFluid();}
+    @Override
+    public void receiveOutputs(FluidTankGT[] fluidTanks, ItemStack[] items) {
+        for (int i = 0; i < fluidTanks.length; i++) transferFluid(fluidTanks[i], mTanks[1]);
+        doOutputFluid();
+    }
+
+    private static void transferFluid(FluidTankGT aFrom, FluidTankGT aTo) {
+        if (aFrom == null || aTo == null || !aFrom.has()) return;
+        int tMoved = aTo.fill(aFrom.get(aFrom.amount()), T);
+        if (tMoved > 0) aFrom.remove(tMoved);
+    }
 
     @Override
     public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
         if (aTool.equals(TOOL_thermometer)) aChatReturn.add("Temperature: " + getTemperature()+"/"+(961+DEFAULT_ENVIRONMENT_TEMPERATURE)+"K");
         if (aTool.equals(TOOL_magnifyingglass)){
-            if(mTanks[0].getFluid()!=null&&mTanks[1].getFluid()!=null)aChatReturn.add("Tanks: " + mTanks[0].getFluid().getUnlocalizedName()+":"+mTanks[0].getFluid().amount+"/"+mTanks[1].getFluid().getUnlocalizedName()+":"+mTanks[1].getFluid().amount);
-            else if(mTanks[0].getFluid()!=null)aChatReturn.add("Tanks: " + mTanks[0].getFluid().getUnlocalizedName()+":"+mTanks[0].getFluid().amount);
+            if(kortex.fluidInputs[0].getFluid()!=null&&mTanks[1].getFluid()!=null)aChatReturn.add("Tanks: " + kortex.fluidInputs[0].getFluid().getUnlocalizedName()+":"+kortex.fluidInputs[0].getFluid().amount+"/"+mTanks[1].getFluid().getUnlocalizedName()+":"+mTanks[1].getFluid().amount);
+            else if(kortex.fluidInputs[0].getFluid()!=null)aChatReturn.add("Tanks: " + kortex.fluidInputs[0].getFluid().getUnlocalizedName()+":"+kortex.fluidInputs[0].getFluid().amount);
         }
         if (aTool.equals(TOOL_screwdriver)) {
             workingMode= (short) (workingMode==0?1:0);
@@ -153,7 +164,7 @@ public abstract class HeaterBase extends TileEntityBase10MultiBlockBase implemen
     @Override protected IFluidTank[] getFluidTanks(MultiTileEntityMultiBlockPart aPart, byte aSide) {return mTanks;}
     @Override
     public IFluidTank getFluidTankFillable2(byte aSide, FluidStack aFluidToFill) {
-        return mTanks[0] ;
+        return kortex == null ? null : kortex.fluidInputs[0];
     }
     @Override
     public IFluidTank getFluidTankDrainable2(byte aSide, FluidStack aFluidToDrain) {

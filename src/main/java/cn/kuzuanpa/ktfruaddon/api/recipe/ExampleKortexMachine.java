@@ -40,7 +40,7 @@ public class ExampleKortexMachine extends TileEntityBase09FacingSingle  implemen
             Recipe.RecipeMap mRecipes = FM.Gas;
             if (aNBT.hasKey(NBT_INPUT)) mRate = aNBT.getLong(NBT_INPUT);
             if (aNBT.hasKey(NBT_RECIPEMAP)) mRecipes = Recipe.RecipeMap.RECIPE_MAPS.get(aNBT.getString(NBT_RECIPEMAP));
-            kortex = new KortexWorker(this, mRecipes).setTankSize(mRate*4,mRate*16).setEnergyCapacity(mRate);
+            kortex = new KortexWorker(this, mRecipes).setItemSlotsCount(0, 0).setTankSize(mRate*4,mRate*16).setEnergyCapacity(mRate);
             kortex.readFromNBT(aNBT);
         }
 
@@ -77,24 +77,18 @@ public class ExampleKortexMachine extends TileEntityBase09FacingSingle  implemen
     }
 
         @Override protected IFluidTank getFluidTankFillable2(byte aSide, FluidStack aFluidToFill) {
-            if(!kortex.recipeMap.containsInput(aFluidToFill, this, NI))return null;
             if (aFluidToFill == null) {
-                for (int i = 0; i < kortex.fluidInputs.length; i++) if (kortex.fluidInputs[i].isEmpty()) return kortex.fluidOutputs[i];
-            } else {
-                for (int i = 0; i < kortex.fluidInputs.length; i++) if (kortex.fluidInputs[i].contains(aFluidToFill)) return kortex.fluidOutputs[i];
-                //no tank found, return first empty tank
-                for (int i = 0; i < kortex.fluidInputs.length; i++) if (kortex.fluidInputs[i].isEmpty()) return kortex.fluidOutputs[i];
+                for (FluidTankGT tank : kortex.fluidInputs) if (tank.isEmpty()) return tank;
+                return null;
             }
+            if (!kortex.recipeMap.containsInput(aFluidToFill, this, NI)) return null;
+            for (FluidTankGT tank : kortex.fluidInputs) if (tank.contains(aFluidToFill)) return tank;
+            for (FluidTankGT tank : kortex.fluidInputs) if (tank.isEmpty()) return tank;
             return null;
         }
 
         @Override
         protected IFluidTank getFluidTankDrainable2(byte aSide, FluidStack aFluidToDrain) {
-            if (aFluidToDrain == null) {
-                for (int i = 0; i < kortex.fluidOutputs.length; i++) if (kortex.fluidOutputs[i].has()) return kortex.fluidOutputs[i];
-            } else {
-                for (int i = 0; i < kortex.fluidOutputs.length; i++) if (kortex.fluidOutputs[i].contains(aFluidToDrain)) return kortex.fluidOutputs[i];
-            }
             return null;
         }
 
@@ -109,7 +103,6 @@ public class ExampleKortexMachine extends TileEntityBase09FacingSingle  implemen
                 ChunkCoordinates pos = getOffset(OPOS[mFacing], 4);
                 pos.posY-=1;
                 FL.move(tank, WD.te(worldObj,pos,mFacing,false));
-                if (FL.gas(tank) && !WD.hasCollide(worldObj, pos)) tank.setEmpty();
             }
         }
     @Override
