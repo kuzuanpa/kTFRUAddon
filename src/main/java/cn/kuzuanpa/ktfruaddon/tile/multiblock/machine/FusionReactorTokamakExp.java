@@ -447,6 +447,7 @@ public class FusionReactorTokamakExp extends TileEntityBase10MultiBlockBase impl
     private ChunkCoordinates lastFailedPos=null;
     @Override
     public void addToolTips(List<String> aList, ItemStack aStack, boolean aF3_H) {
+        if (kortex != null) kortex.addOverclockingToolTip(aList);
         aList.add(LH.Chat.CYAN+LH.get(HAS_PROJECTOR_STRUCTURE));
         aList.add(LH.Chat.RED+String.format(LH.get(I18nHandler.TOKAMAK_TOOLTIP_POWER), "2048 / 8192 / 16384"));
         aList.add(LH.Chat.YELLOW+String.format(LH.get(I18nHandler.TOKAMAK_TOOLTIP_START), "1048576 / 4194304"));

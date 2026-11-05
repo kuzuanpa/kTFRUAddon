@@ -84,6 +84,13 @@ public abstract class HeaterBase extends TileEntityBase10MultiBlockBase implemen
     public abstract long getHotLiquidRecipeRate();
 
     public abstract void overheat();
+
+    @Override
+    public void addToolTips(List<String> aList, ItemStack aStack, boolean aF3_H) {
+        if (kortex != null) kortex.addOverclockingToolTip(aList);
+        super.addToolTips(aList, aStack, aF3_H);
+    }
+
     public void onTick2(long aTimer, boolean aIsServerSide) {
         super.onTick2(aTimer,aIsServerSide);
         if (!aIsServerSide||!mStructureOkay) return;

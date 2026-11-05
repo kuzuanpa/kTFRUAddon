@@ -233,6 +233,7 @@ public class ExpandedMotor extends TileEntityBase10MultiBlockBase implements IMu
 	@Override public boolean canDrop(int aInventorySlot) {return T;}
 	@Override
 	public void addToolTips(List<String> aList, ItemStack aStack, boolean aF3_H) {
+		if (kortex != null) kortex.addOverclockingToolTip(aList);
 		aList.add((LH.Chat.RED + LH.get("gt.lang.energy.output") + ": " + LH.Chat.WHITE + this.mRate + " " + LH.Chat.WHITE +(mRateMax > mRate ?"(up to "+mRateMax+" )":"") + mEnergyTypeEmitted.getLocalisedChatNameShort()+ LH.Chat.WHITE+"/A * "+ LH.Chat.CYAN + mAmpere +"A/t"));
 		aList.add(LH.Chat.GRAY+ LH.get(LH.TOOL_TO_TOGGLE_SCREWDRIVER));
 		super.addToolTips(aList, aStack, aF3_H);

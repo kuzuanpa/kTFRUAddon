@@ -23,6 +23,7 @@ public class I18nHandler {
             , SIDE_RIGHT ="ktfru.text.common.side.right"
             , SIDE_LEFT  ="ktfru.text.common.side.left"
             , OVERCLOCKING="ktfru.text.common.overclocking"
+            , OVERCLOCKING_SPEED="ktfru.text.common.overclocking.speed"
             , INPUT="ktfru.text.common.input"
             , OUTPUT="ktfru.text.common.output"
             , INVENTORY="ktfru.text.common.inventory"

@@ -27,6 +27,7 @@ import gregapi.util.ST;
 import gregapi.util.UT;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidHandler;
 
@@ -34,6 +35,14 @@ import static gregapi.data.CS.*;
 import static gregapi.data.CS.T;
 
 public class FlawDetector extends MultiTileEntityBasicMachine {
+    private int mFlawOverclockingLoss = 8;
+
+    @Override
+    public void readFromNBT2(NBTTagCompound aNBT) {
+        super.readFromNBT2(aNBT);
+        if (aNBT.hasKey(NBT_OVERCLOCKING_LOSS)) mFlawOverclockingLoss = Math.max(1, aNBT.getInteger(NBT_OVERCLOCKING_LOSS));
+    }
+
     public int checkRecipe(boolean aApplyRecipe, boolean aUseAutoIO) {
         mCouldUseRecipe = F;
         if (mRecipes == null) return DID_NOT_FIND_RECIPE;
@@ -124,7 +133,11 @@ public class FlawDetector extends MultiTileEntityBasicMachine {
                 mMinEnergy = Math.max(1, (mEnergyTypeAccepted == TD.Energy.RF ? tRecipe.mEUt * RF_PER_EU * tMaxProcessCount : mEnergyTypeAccepted == TD.Energy.TU ? tRecipe.mEUt : tRecipe.mEUt * tMaxProcessCount));
                 mMaxProgress = Math.max(1, UT.Code.units(mMinEnergy * Math.max(1, tRecipe.mDuration), mEfficiency, 10000, T));
             }
-            if (!mCheapOverclocking) while (mMinEnergy < mInputMin && mMinEnergy * 4 <= mInputMax) {mMinEnergy *= 4; mMaxProgress *= 2;}
+            long minEnergy = mMinEnergy;
+            while (minEnergy < mInputMin && minEnergy * 4 <= mInputMax) {
+                minEnergy *= 4;
+                mMaxProgress = Math.max(1, UT.Code.units(mMaxProgress, 4, mFlawOverclockingLoss, T));
+            }
         }
 
         removeAllDroppableNullStacks();

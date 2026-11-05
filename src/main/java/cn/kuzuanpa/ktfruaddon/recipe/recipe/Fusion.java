@@ -84,7 +84,7 @@ public class Fusion {
 
         // R03/R04 refinement loop. Each fusion product has an explicit, limited
         // downstream use; no recipe returns a target pellet, energy, or an ore.
-        recipeMaps.NeutronAbsorption.addRecipe1(F, 8192, 600, ItemList.NeutronRichBismuth.get(2),
+        recipeMaps.HeatMixer.addRecipeX(F, 8192, 600, ST.array(ItemList.NeutronRichBismuth.get(2)),
                 FL.array(FL.MatterNeutral.make(U100)), ZL_FS, ItemList.NuclearTargetSubstrate.get(1));
         recipeMaps.Assembler.addRecipeX(F, 8192, 600,
                 ST.array(ItemList.MetastableTantalum.get(2), OP.wireFine.mat(MT.Pt, 16), OP.plate.mat(MT.Naquadah, 1)),

@@ -223,6 +223,7 @@ public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlo
     @Override public boolean isInsideStructure(int x, int y, int z) { return getStructure().isInsideStructure(this, mFacing, x, y, z); }
     @Override public boolean onTickCheck(long timer) { return super.onTickCheck(timer) || mState.isChangedAndClear(); }
     @Override public void addToolTips(List<String> tips, ItemStack stack, boolean f3) {
+        if (kortex != null) kortex.addOverclockingToolTip(tips);
         tips.add(LH.Chat.CYAN + LH.get(I18nHandler.HAS_PROJECTOR_STRUCTURE));
         tips.add(LH.Chat.WHITE + LH.get(I18nHandler.LASER_FUSION_TOOLTIP_PULSE));
         tips.add(LH.Chat.WHITE + LH.get(I18nHandler.LASER_FUSION_TOOLTIP_PEAK));

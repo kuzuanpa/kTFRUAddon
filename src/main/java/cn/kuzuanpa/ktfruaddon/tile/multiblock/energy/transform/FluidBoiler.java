@@ -194,6 +194,7 @@ public class FluidBoiler extends TileEntityBase10MultiBlockBase implements IMult
     }
     @Override
     public void addToolTips(List<String> aList, ItemStack aStack, boolean aF3_H) {
+        if (kortex != null) kortex.addOverclockingToolTip(aList);
         aList.add(LH.Chat.CYAN+LH.get(HAS_PROJECTOR_STRUCTURE));
         aList.add(LH.Chat.WHITE+LH.get("ktfru.tooltip.multiblock.fluid_boiler.0"));
         aList.add(LH.Chat.WHITE+LH.get("ktfru.tooltip.multiblock.fluid_boiler.1"));

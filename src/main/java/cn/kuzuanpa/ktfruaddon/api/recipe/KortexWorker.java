@@ -1,6 +1,7 @@
 package cn.kuzuanpa.ktfruaddon.api.recipe;
 
 import cn.kuzuanpa.ktfruaddon.api.code.StateMgr;
+import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import gregapi.data.FL;
 import gregapi.data.LH;
@@ -8,6 +9,7 @@ import gregapi.fluid.FluidTankGT;
 import gregapi.recipes.Recipe;
 import gregapi.recipes.Recipe.RecipeMap;
 import gregapi.util.ST;
+import gregapi.util.UT;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -17,6 +19,7 @@ import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fluids.FluidStack;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 
 import static gregapi.data.CS.*;
@@ -37,6 +40,7 @@ public class KortexWorker {
     protected boolean outputBlocked = false, resetProgressWhenPowerLost = true, consumeInputsOnFinish = false, progressDrivenExternally = false;
     protected long maxProgressPerTick = Long.MAX_VALUE;
     public long mEnergyStored = 0, mEnergyCapacity = 0, mProgress = 0, mMaxProgress = 0, mCurrentParallel = 0, mRecipeEUt = 0, mInputTankSize = 16000,mOutputTankSize = 16000;
+    public int mOverclockingLoss = 8;
     protected ItemStack[] mRecipeOutputItems = ZL_IS;
     protected FluidStack[] mRecipeOutputFluids = ZL_FS;
 
@@ -91,6 +95,19 @@ public class KortexWorker {
         maxProgressPerTick = Math.max(1L, aMaxProgressPerTick);
         return this;
     }
+    public KortexWorker setOverclockingLoss(int aLoss) {
+        mOverclockingLoss = Math.max(1, aLoss);
+        return this;
+    }
+    public boolean isOverclockingApplicable() {
+        return !isInstant && !progressDrivenExternally;
+    }
+    public void addOverclockingToolTip(List<String> aList) {
+        if (!isOverclockingApplicable()) return;
+        float speed = 4F / mOverclockingLoss;
+        String value = speed == (int)speed ? Integer.toString((int)speed) : String.format("%.2f", speed);
+        aList.add(LH.Chat.YELLOW + LH.get(I18nHandler.OVERCLOCKING_SPEED) + ": " + value + "x");
+    }
     public boolean hasActiveRecipe(){
         return mMaxProgress > 0;
     }
@@ -106,7 +123,9 @@ public class KortexWorker {
     public boolean canStartRecipe(){
         if (hasActiveRecipe()) return true;
         Recipe recipe = findRecipe();
-        return recipe != null && recipe.mDuration > 0 && calculateParallelAndConsume(recipe, machine.getMaxParallel(id, recipe.mEUt, recipe.mDuration), false) > 0;
+        if (recipe == null || recipe.mDuration <= 0) return false;
+        long duration = getOverclockedDuration(recipe);
+        return calculateParallelAndConsume(recipe, recipe.mEUt, duration, machine.getMaxParallel(id, recipe.mEUt, duration), false) > 0;
     }
     public ItemStack[] getRecipeOutputItems(){
         return mRecipeOutputItems;
@@ -145,12 +164,13 @@ public class KortexWorker {
         if (recipe == null || recipe.mDuration <= 0) return STATE_NO_RECIPE;
 
         lastRecipe = recipe;
-        int parallel = calculateParallelAndConsume(recipe, machine.getMaxParallel(id, recipe.mEUt,recipe.mDuration), !consumeInputsOnFinish);
+        long duration = getOverclockedDuration(recipe);
+        int parallel = calculateParallelAndConsume(recipe, recipe.mEUt, duration, machine.getMaxParallel(id, recipe.mEUt, duration), !consumeInputsOnFinish);
 
         if (parallel <= 0) return mState.get();
 
         this.mRecipeEUt = recipe.mEUt;
-        this.mMaxProgress = recipe.mDuration;
+        this.mMaxProgress = duration;
         this.mProgress = 0;
         this.mCurrentParallel = parallel;
         cacheRecipeOutputs(recipe, parallel);
@@ -170,7 +190,7 @@ public class KortexWorker {
         return injected;
     }
 
-    private int calculateParallelAndConsume(Recipe aRecipe, int aMaxParallel, boolean aConsume) {
+    private int calculateParallelAndConsume(Recipe aRecipe, long aEUT, long aDuration, int aMaxParallel, boolean aConsume) {
         if(aMaxParallel <= 0){
             mState.set(STATE_MACHINE_LIMITED);
             return 0;
@@ -178,10 +198,10 @@ public class KortexWorker {
         int rPossibleParallel = aMaxParallel;
         if (!progressDrivenExternally) {
             //If consuming, quota = stored; If generating, quota = space left;
-            long energyQuota = aRecipe.mEUt >0 ? mEnergyStored : mEnergyCapacity - mEnergyStored;
-            rPossibleParallel = (int) Math.min(aMaxParallel, Math.floorDiv(energyQuota, Math.abs(isInstant? aRecipe.mEUt * aRecipe.mDuration : aRecipe.mEUt)));// energy parallel limit
+            long energyQuota = aEUT >0 ? mEnergyStored : mEnergyCapacity - mEnergyStored;
+            rPossibleParallel = (int) Math.min(aMaxParallel, Math.floorDiv(energyQuota, Math.abs(isInstant? aEUT * aDuration : aEUT)));// energy parallel limit
             if(rPossibleParallel <= 0){
-                mState.set(aRecipe.mEUt >0?STATE_ENERGY_SHORTAGE:STATE_OUTPUT_BLOCKED_ENERGY);
+                mState.set(aEUT >0?STATE_ENERGY_SHORTAGE:STATE_OUTPUT_BLOCKED_ENERGY);
                 return 0;
             }
         }
@@ -217,6 +237,23 @@ public class KortexWorker {
 
         consumeRecipeInputs(aRecipe, rPossibleParallel);
         return rPossibleParallel;
+    }
+    private int getOverclockingLevels(Recipe aRecipe) {
+        if (!isOverclockingApplicable() || aRecipe.mEUt <= 0) return 0;
+        long available = Math.min(mEnergyStored, mEnergyCapacity);
+        long eut = aRecipe.mEUt;
+        int levels = 0;
+        while (eut <= available / 4) {
+            eut *= 4;
+            levels++;
+        }
+        return levels;
+    }
+    private long getOverclockedDuration(Recipe aRecipe) {
+        // Keep the recipe's EUt as the running minimum. Only the progress duration is penalized.
+        long duration = aRecipe.mDuration;
+        for (int i = getOverclockingLevels(aRecipe); i > 0; i--) duration = Math.max(1, UT.Code.units(duration, 4, mOverclockingLoss, T));
+        return duration;
     }
     private void consumeRecipeInputs(Recipe aRecipe, int aParallel) {
         if (aRecipe.mFluidInputs != null) for (FluidStack recipeFluid : aRecipe.mFluidInputs) {
@@ -330,6 +367,7 @@ public class KortexWorker {
         nbt.setLong("rProg", mProgress);
         nbt.setLong("rMax", mMaxProgress);
         nbt.setLong("rPara", mCurrentParallel);
+        nbt.setInteger("oLoss", mOverclockingLoss);
 
         if (mRecipeOutputItems.length > 0) {
             NBTTagList list = new NBTTagList();
@@ -351,6 +389,8 @@ public class KortexWorker {
         mProgress = nbt.getLong("rProg");
         mMaxProgress = nbt.getLong("rMax");
         mCurrentParallel = nbt.getLong("rPara");
+        if (aNBT.hasKey(NBT_OVERCLOCKING_LOSS)) mOverclockingLoss = Math.max(1, aNBT.getInteger(NBT_OVERCLOCKING_LOSS));
+        else if (nbt.hasKey("oLoss")) mOverclockingLoss = Math.max(1, nbt.getInteger("oLoss"));
 
         if (nbt.hasKey("rItems")) {
             NBTTagList list = nbt.getTagList("rItems", Constants.NBT.TAG_COMPOUND);

@@ -555,6 +555,7 @@ public class QuantumCommunicationRelay extends TileEntityBaseControlledMachine i
 
     @Override
     public void addToolTips(List<String> aList, ItemStack aStack, boolean aF3_H) {
+        if (kortex != null) kortex.addOverclockingToolTip(aList);
         aList.add(LH.Chat.CYAN + LH.get(I18nHandler.HAS_PROJECTOR_STRUCTURE));
         aList.add(LH.Chat.WHITE + LH.get("ktfru.tooltip.multiblock.quantumrelay.1"));
         aList.add(LH.Chat.WHITE + LH.get("ktfru.tooltip.multiblock.quantumrelay.2"));

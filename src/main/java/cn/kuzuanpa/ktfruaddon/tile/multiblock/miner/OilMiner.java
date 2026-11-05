@@ -85,7 +85,6 @@ public class OilMiner extends TileEntityBase10MultiBlockBase implements IMultiBl
     @Override
     public void addToolTips(List<String> aList, ItemStack aStack, boolean aF3_H) {
         super.addToolTips(aList, aStack, aF3_H);
-        aList.add(LH.Chat.YELLOW+LH.get(LH.CHEAP_OVERCLOCKING));
         LH.addEnergyToolTips(this, aList, mEnergyTypeAccepted, null, null, null);
         aList.add(LH.Chat.CYAN+LH.get(I18nHandler.HAS_PROJECTOR_STRUCTURE));
         aList.add(LH.Chat.WHITE+LH.get(I18nHandler.OIL_MINER_0));

@@ -75,6 +75,7 @@ public class MultiTileEntityLargeTurbineSteam extends MultiTileEntityLargeTurbin
 
 	@Override
 	public void addToolTips(List<String> aList, ItemStack aStack, boolean aF3_H) {
+		if (kortex != null) kortex.addOverclockingToolTip(aList);
 		aList.add(Chat.CYAN     + LH.get(LH.STRUCTURE) + ":");
 
 		aList.add(Chat.WHITE    + LH.get("gt.tooltip.multiblock.steamturbine.1") + MultiTileEntityRegistry.getRegistry(getMultiTileEntityRegistryID()).getLocal(mTurbineWalls));

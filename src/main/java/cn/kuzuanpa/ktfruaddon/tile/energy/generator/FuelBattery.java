@@ -128,6 +128,7 @@ public class FuelBattery extends TileEntityBase09FacingSingle implements IFluidH
 
     @Override
     public void addToolTips(List<String> aList, ItemStack aStack, boolean aF3_H) {
+        if (kortex != null) kortex.addOverclockingToolTip(aList);
         aList.add(Chat.CYAN     + LH.get(LH.RECIPES) + ": " + Chat.WHITE + LH.get(kortex.recipeMap.mNameInternal));
         aList.add(Chat.GREEN    + LH.get(LH.FLUID_INPUT)+ ": " + Chat.WHITE + LH.get(I18nHandler.SIDE_RIGHT)+", "+LH.get(I18nHandler.SIDE_LEFT));
         aList.add(Chat.RED      + LH.get(LH.FLUID_OUTPUT)+ ": " + Chat.WHITE + LH.get(I18nHandler.SIDE_BOTTOM)+" "+LH.get(I18nHandler.AUTO));

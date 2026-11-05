@@ -43,10 +43,9 @@ public class NuclearAttachmentNeutronLiquidBreeder extends MultiTileEntityReacto
     public long mNeutrons = 0;
     public boolean mForcedStopped = false;
     public FluidTankGT mTankOutput = new FluidTankGT(64000);
-    /** Recipe core; its tanks are this machine's own tanks, its "energy" is the neutrons gathered this tick. */
+    /** Recipe core; its input tank is the machine input, its "energy" is the neutrons gathered this tick. */
     public KortexWorker kortex;
-    public IWailaInfoProvider tankInfoI = new InfoTank(LH.get(I18nHandler.INPUT), "", mTanks[0]);
-    public IWailaInfoProvider tankInfoO = new InfoTank(LH.get(I18nHandler.OUTPUT), "", mTanks[1], mTankOutput);
+    public IWailaInfoProvider tankInfoI, tankInfoO;
 
     // NBT
     @Override
@@ -61,31 +60,38 @@ public class NuclearAttachmentNeutronLiquidBreeder extends MultiTileEntityReacto
         super.readFromNBT2(aNBT);
         mNeutrons = aNBT.getLong("neutrons");
         kortex = new KortexWorker(this, 0, recipeMaps.NeutronAbsorption, true);
-        kortex.fluidInputs = new FluidTankGT[] {mTanks[0]};
-        kortex.fluidOutputs = new FluidTankGT[] {mTanks[1], mTankOutput};
+        kortex.fluidInputs[0].setCapacity(mTanks[0].capacity());
+        kortex.fluidOutputs[0].setCapacity(mTanks[1].capacity());
+        kortex.fluidOutputs[1].setCapacity(mTankOutput.capacity());
         kortex.readFromNBT(aNBT);
+        tankInfoI = new InfoTank(LH.get(I18nHandler.INPUT), "", kortex.fluidInputs);
+        tankInfoO = new InfoTank(LH.get(I18nHandler.OUTPUT), "", mTanks[1], mTankOutput);
     }
 
     @Override
     protected IFluidTank getFluidTankFillable2(byte aSide, FluidStack aFluidToFill) {
-        return mTanks[0];
+        return kortex == null ? null : kortex.fluidInputs[0];
     }
 
     public int funnelFill(byte aSide, FluidStack aFluid, boolean aDoFill) {
-        return this.mTanks[0].fill(aFluid, aDoFill);
+        return kortex == null ? 0 : kortex.fluidInputs[0].fill(aFluid, aDoFill);
     }
     @Override
     public void onServerTickPost(boolean b) {
         if (mTankOutput.has()) FL.move(mTankOutput, WD.te(worldObj,xCoord,yCoord-1,zCoord,mFacing,false));
 
-        // The neutrons reflected by the reactor rods this tick are the worker's entire energy budget for one tick.
-        kortex.mEnergyStored = 0;
-        kortex.mEnergyCapacity = mNeutrons;
-        if (!mForcedStopped) kortex.run();
+        long tNeutrons = mNeutrons;
+        mNeutrons = 0;
         kortex.mEnergyStored = 0;
         kortex.mEnergyCapacity = 0;
-
-        mNeutrons = 0;
+        if (!mForcedStopped) {
+            // Positive-EUt instant recipes spend mEnergyStored, not spare capacity.
+            kortex.mEnergyStored = tNeutrons;
+            kortex.mEnergyCapacity = tNeutrons;
+            kortex.run();
+        }
+        kortex.mEnergyStored = 0;
+        kortex.mEnergyCapacity = 0;
     }
 
     // Recipe bridge
@@ -99,12 +105,27 @@ public class NuclearAttachmentNeutronLiquidBreeder extends MultiTileEntityReacto
         for (int i = 0; i < tRecipe.mFluidOutputs.length && i < kortex.fluidOutputs.length; i++) {
             FluidStack tOutput = tRecipe.mFluidOutputs[i];
             if (tOutput == null || tOutput.amount <= 0) continue;
-            tMax = Math.min(tMax, (kortex.fluidOutputs[i].capacity() - kortex.fluidOutputs[i].amount()) / tOutput.amount);
+            FluidTankGT tTarget = i == 0 ? mTanks[1] : mTankOutput;
+            if (!tTarget.isEmpty() && !tTarget.contains(tOutput)) return 0;
+            tMax = Math.min(tMax, (tTarget.capacity() - tTarget.amount()) / tOutput.amount);
         }
         return (int) Math.min(tMax, Integer.MAX_VALUE);
     }
-    /** The worker writes straight into this machine's tanks, so there is nothing left to hand over. */
-    @Override public void receiveOutputs(FluidTankGT[] fluidTanks, ItemStack[] items) {}
+
+    @Override
+    public void receiveOutputs(FluidTankGT[] fluidTanks, ItemStack[] items) {
+        for (int i = 0; i < fluidTanks.length && i < 2; i++) transferFluid(fluidTanks[i], i == 0 ? mTanks[1] : mTankOutput);
+    }
+
+    private static void transferFluid(FluidTankGT aFrom, FluidTankGT aTo) {
+        if (aFrom == null || aTo == null || !aFrom.has()) return;
+        int tMoved = aTo.fill(aFrom.get(aFrom.amount()), T);
+        if (tMoved > 0) aFrom.remove(tMoved);
+    }
+
+    private FluidTankGT getInputTank() {
+        return kortex == null ? mTanks[0] : kortex.fluidInputs[0];
+    }
 
     @Override
     public int getReactorRodNeutronReflection(int aSlot, int aNeutrons, boolean aModerated) {
@@ -115,7 +136,8 @@ public class NuclearAttachmentNeutronLiquidBreeder extends MultiTileEntityReacto
 
     @Override
     public IPacket getClientDataPacket(boolean aSendAll) {
-        if (aSendAll) return getClientDataPacketByteArray(aSendAll, (byte) UT.Code.getR(mRGBa), (byte)UT.Code.getG(mRGBa), (byte)UT.Code.getB(mRGBa), getVisualData(), getDirectionData(), UT.Code.toByteS(FL.id_(mTanks[0]), 0), UT.Code.toByteS(FL.id_(mTanks[0]), 1)
+        FluidTankGT tInput = getInputTank();
+        if (aSendAll) return getClientDataPacketByteArray(aSendAll, (byte) UT.Code.getR(mRGBa), (byte)UT.Code.getG(mRGBa), (byte)UT.Code.getB(mRGBa), getVisualData(), getDirectionData(), UT.Code.toByteS(FL.id_(tInput), 0), UT.Code.toByteS(FL.id_(tInput), 1)
                  );
         return getClientDataPacketByte(aSendAll, getVisualData());
     }
@@ -125,7 +147,8 @@ public class NuclearAttachmentNeutronLiquidBreeder extends MultiTileEntityReacto
         super.receiveDataByteArray(aData, aNetworkHandler);
         int i = 5;
         if (aData.length <= i) return T;
-        mTanks[0].setFluid(FL.make(UT.Code.combine(aData[i++], aData[i++]), mTanks[0].getCapacity()));
+        FluidTankGT tInput = getInputTank();
+        tInput.setFluid(FL.make(UT.Code.combine(aData[i++], aData[i++]), tInput.getCapacity()));
          return T;
     }
 
@@ -139,14 +162,15 @@ public class NuclearAttachmentNeutronLiquidBreeder extends MultiTileEntityReacto
         mTextures[ 3] = BlockTextureMulti.get(BlockTextureDefault.get(sColoreds[3], mRGBa), BlockTextureDefault.get(sOverlays[3]));
         mTextures[ 4] = BlockTextureMulti.get(BlockTextureDefault.get(sColoreds[4], mRGBa), BlockTextureDefault.get(sOverlays[4]));
         mTextures[ 5] = BlockTextureMulti.get(BlockTextureDefault.get(sColoreds[5], mRGBa), BlockTextureDefault.get(sOverlays[5]));
-        mTextures[6] = (mTanks[0].has() ? BlockTextureFluid.get(mTanks[0]) : null);
+        FluidTankGT tInput = getInputTank();
+        mTextures[6] = (tInput.has() ? BlockTextureFluid.get(tInput) : null);
 
         return 7;
     }
 
     @Override
     public boolean usesRenderPass2(int aRenderPass, boolean[] aShouldSideBeRendered) {
-        return aRenderPass < 6 || (aRenderPass == 6 && mTanks[0].has());
+        return aRenderPass < 6 || (aRenderPass == 6 && getInputTank().has());
     }
 
     @Override
@@ -190,6 +214,12 @@ public class NuclearAttachmentNeutronLiquidBreeder extends MultiTileEntityReacto
         list.add(tankInfoI);
         list.add(tankInfoO);
         return list;
+    }
+
+    @Override
+    public void addToolTips(List<String> aList, ItemStack aStack, boolean aF3_H) {
+        if (kortex != null) kortex.addOverclockingToolTip(aList);
+        super.addToolTips(aList, aStack, aF3_H);
     }
 
     @Override
