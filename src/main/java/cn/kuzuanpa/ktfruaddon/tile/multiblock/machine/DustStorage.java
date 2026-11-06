@@ -40,6 +40,7 @@ import static gregapi.data.CS.*;
 public class DustStorage extends TileEntityBase10MultiBlockBase implements IWailaTile {
     private static final String CONTENTS = "ktfru.dust.materials";
     private static final String EXPOSED_FORMS = "ktfru.dust.exposed_forms";
+    private static final String TARGET_LAYERS = "ktfru.dust.target_layers";
     private static final int EXTRA_FORM_MASK = ((1 << DustForms.COUNT) - 1) & ~(1 << DustForms.NORMAL);
     private static final int INVENTORY_SIZE = 1 + MaterialStorage.MAX_TYPES * DustForms.COUNT;
     private final MaterialStorage storage = new MaterialStorage();
@@ -75,6 +76,8 @@ public class DustStorage extends TileEntityBase10MultiBlockBase implements IWail
             .where('P', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18002)))
             .where('D', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31209)))
             .setOffset(-2, 0, 0);
+
+    public DustStorage() { storageLayers.setExtraData("1"); }
 
     @Override public byte getDefaultSide() { return SIDE_FRONT; }
     @Override public boolean[] getValidSides() { return SIDES_HORIZONTAL; }
@@ -125,6 +128,7 @@ public class DustStorage extends TileEntityBase10MultiBlockBase implements IWail
                 if (view != null && view.material == material && view.form == form) views[slot] = null;
             }
             changed();
+            causeBlockUpdate();
             return form;
         }
         return -1;
@@ -132,6 +136,8 @@ public class DustStorage extends TileEntityBase10MultiBlockBase implements IWail
 
     @Override public void readFromNBT2(NBTTagCompound nbt) {
         super.readFromNBT2(nbt);
+        int targetLayers = nbt.hasKey(TARGET_LAYERS) ? nbt.getInteger(TARGET_LAYERS) : 1;
+        structure.setExtraData('S', String.valueOf(Math.max(1, Math.min(MaterialStorage.MAX_LAYERS, targetLayers))));
         storage.clear();
         exposedForms.clear();
         NBTTagList settings = nbt.getTagList(EXPOSED_FORMS, 10);
@@ -178,6 +184,7 @@ public class DustStorage extends TileEntityBase10MultiBlockBase implements IWail
             settings.appendTag(tag);
         }
         nbt.setTag(EXPOSED_FORMS, settings);
+        nbt.setInteger(TARGET_LAYERS, storageLayers.extraData);
     }
 
     @Override public void writeToNBT2(NBTTagCompound nbt) { super.writeToNBT2(nbt); writeContents(nbt); }
@@ -195,16 +202,46 @@ public class DustStorage extends TileEntityBase10MultiBlockBase implements IWail
             int[] pos = StructureContext.convertCoord(mFacing, xCoord, yCoord, zCoord, x, 0, z);
             if (!worldObj.blockExists(pos[0], pos[1], pos[2])) return mStructureOkay;
         }
-        // Builder wand defaults to the current height, or one storage layer for a new silo.
-        storageLayers.extraData = player != null || inventory != null ? Math.max(1, layerCount) : 0;
-        ChunkCoordinates failed;
+        if (player != null || inventory != null) {
+            checkStorageStructure(new StructureContext(this, StructureContext.StringBaseMode.SET, worldObj, xCoord, yCoord, zCoord, mFacing, player, inventory));
+        }
+        // SET can stop early when building materials run out. Capacity always comes from a real check.
+        return checkStorageStructure(new StructureContext(this, StructureContext.StringBaseMode.CHECK,
+                worldObj, xCoord, yCoord, zCoord, mFacing, null, null)) == null;
+    }
+
+    private ChunkCoordinates checkStorageStructure(StructureContext context) {
+        int previousRepeatCount = storageLayers.repeatCount;
+        boolean checking = context.mode == StructureContext.StringBaseMode.CHECK
+                || context.mode == StructureContext.StringBaseMode.CHECK_ASYNC;
         try {
-            failed = structure.checkStructure(new StructureContext(this,
-                    player != null || inventory != null ? StructureContext.StringBaseMode.SET : StructureContext.StringBaseMode.CHECK,
-                    worldObj, xCoord, yCoord, zCoord, mFacing, player, inventory));
-        } finally { storageLayers.extraData = 0; }
-        layerCount = failed == null ? storageLayers.repeatCount : 0;
-        return failed == null;
+            ChunkCoordinates failed = structure.checkStructure(context);
+            // ExpandableLayer otherwise accepts a shorter valid prefix. A selected height is exact.
+            if (checking && failed == null && storageLayers.repeatCount != storageLayers.extraData)
+                failed = context.failedPos;
+            if (checking) layerCount = failed == null ? storageLayers.repeatCount : 0;
+            return failed;
+        } finally {
+            if (!checking) storageLayers.repeatCount = previousRepeatCount;
+        }
+    }
+
+    @Override public long onToolClick2(String tool, long durability, long quality, Entity player, List<String> chat,
+                                      IInventory inventory, boolean sneaking, ItemStack stack, byte side, float hitX, float hitY, float hitZ) {
+        if (TOOL_screwdriver.equals(tool)) {
+            if (!isServerSide()) return 0;
+            int target = Math.max(1, Math.min(MaterialStorage.MAX_LAYERS, storageLayers.extraData + (sneaking ? -1 : 1)));
+            if (target != storageLayers.extraData) {
+                structure.setExtraData('S', String.valueOf(target));
+                layerCount = 0;
+                onStructureChange();
+                changed();
+                causeBlockUpdate();
+            }
+            if (chat != null) chat.add(StatCollector.translateToLocalFormatted("ktfru.dust_storage.target", target));
+            return 1000;
+        }
+        return super.onToolClick2(tool, durability, quality, player, chat, inventory, sneaking, stack, side, hitX, hitY, hitZ);
     }
 
     @Override public boolean isInsideStructure(int x, int y, int z) { return structure.isInsideStructure(this, mFacing, x, y, z); }
@@ -327,11 +364,12 @@ public class DustStorage extends TileEntityBase10MultiBlockBase implements IWail
 
     @Override public void addToolTips(List<String> list, ItemStack stack, boolean f3) {
         super.addToolTips(list, stack, f3);
-        for (String suffix : new String[]{"forms", "capacity", "structure", "io", "exposure", "shared", "retained"})
+        for (String suffix : new String[]{"forms", "capacity", "structure", "target_hint", "io", "exposure", "shared", "retained"})
             list.add(StatCollector.translateToLocal("ktfru.dust_storage." + suffix));
     }
 
     @Override public void onMagnifyingGlass2(List<String> list) {
+        list.add(StatCollector.translateToLocalFormatted("ktfru.dust_storage.target", storageLayers.extraData));
         list.add(StatCollector.translateToLocalFormatted("ktfru.dust_storage.status", layerCount, storage.size(), getMaterialCapacity()));
     }
 
@@ -347,12 +385,12 @@ public class DustStorage extends TileEntityBase10MultiBlockBase implements IWail
             return true;
         }
         if (held != null && held.getItem() instanceof ItemProjector) {
-            storageLayers.extraData = Math.max(1, layerCount);
-            try { structure.checkStructure(new StructureContext(this, StructureContext.StringBaseMode.PROJECT,
-                    worldObj, xCoord, yCoord, zCoord, mFacing, player, null)); }
-            finally { storageLayers.extraData = 0; }
+            checkStorageStructure(new StructureContext(this, StructureContext.StringBaseMode.PROJECT,
+                    worldObj, xCoord, yCoord, zCoord, mFacing, player, null));
         } else {
             checkStructure(true);
+            player.addChatMessage(new ChatComponentText(StatCollector.translateToLocalFormatted(
+                    "ktfru.dust_storage.target", storageLayers.extraData)));
             player.addChatMessage(new ChatComponentText(StatCollector.translateToLocalFormatted(
                     "ktfru.dust_storage.status", layerCount, storage.size(), getMaterialCapacity())));
         }
@@ -362,10 +400,13 @@ public class DustStorage extends TileEntityBase10MultiBlockBase implements IWail
     @Override public NBTTagCompound getWailaNBT(TileEntity te, NBTTagCompound nbt) {
         nbt.setInteger("dust.layers", layerCount);
         nbt.setInteger("dust.types", storage.size());
+        nbt.setInteger("dust.target_layers", storageLayers.extraData);
         return nbt;
     }
     @Override public List<String> getWailaBody(List<String> tip, IWailaDataAccessor accessor, IWailaConfigHandler config) {
         int layers = accessor.getNBTData().getInteger("dust.layers");
+        tip.add(StatCollector.translateToLocalFormatted("ktfru.dust_storage.target",
+                accessor.getNBTData().getInteger("dust.target_layers")));
         tip.add(StatCollector.translateToLocalFormatted("ktfru.dust_storage.status", layers,
                 accessor.getNBTData().getInteger("dust.types"), layers * MaterialStorage.TYPES_PER_LAYER));
         return tip;

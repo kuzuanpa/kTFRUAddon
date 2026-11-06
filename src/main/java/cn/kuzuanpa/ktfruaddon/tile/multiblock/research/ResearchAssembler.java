@@ -69,11 +69,15 @@ public class ResearchAssembler extends MultiResearchRequiredBasicMachine impleme
             .where('W', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18009, MultiTileEntityMultiBlockPart.EVERYTHING)))
             .setOffset(0, 0, 0);
 
+    protected IStringBaseStructure getStructure() {
+        return structure;
+    }
+
     @Override
     public boolean checkStructure2(ChunkCoordinates aClickedAt, Entity aPlayer, IInventory aInventory) {
         int tX = xCoord, tY = yCoord, tZ = zCoord;
         if (!worldObj.blockExists(tX, tY, tZ)) return mStructureOkay;
-        lastFailedPos = structure.checkStructure(new StructureContext(this, (aPlayer != null || aInventory != null) ? StructureContext.StringBaseMode.SET : StructureContext.StringBaseMode.CHECK, worldObj, xCoord, yCoord, zCoord, mFacing, aPlayer, aInventory));
+        lastFailedPos = getStructure().checkStructure(new StructureContext(this, (aPlayer != null || aInventory != null) ? StructureContext.StringBaseMode.SET : StructureContext.StringBaseMode.CHECK, worldObj, xCoord, yCoord, zCoord, mFacing, aPlayer, aInventory));
         return lastFailedPos == null;
     }
 
@@ -85,7 +89,7 @@ public class ResearchAssembler extends MultiResearchRequiredBasicMachine impleme
 
         ItemStack equippedItem = aPlayer.getCurrentEquippedItem();
         if (equippedItem != null && equippedItem.getItem() instanceof ItemProjector) {
-            structure.checkStructure(new StructureContext(this, StructureContext.StringBaseMode.PROJECT, worldObj, xCoord, yCoord, zCoord, mFacing, aPlayer, null));
+            getStructure().checkStructure(new StructureContext(this, StructureContext.StringBaseMode.PROJECT, worldObj, xCoord, yCoord, zCoord, mFacing, aPlayer, null));
             return true;
         }
         return super.onBlockActivated3(aPlayer, aSide, aHitX, aHitY, aHitZ);
@@ -106,7 +110,7 @@ public class ResearchAssembler extends MultiResearchRequiredBasicMachine impleme
 
     @Override
     public boolean isInsideStructure(int aX, int aY, int aZ) {
-        return structure.isInsideStructure(this, mFacing, aX, aY, aZ);
+        return getStructure().isInsideStructure(this, mFacing, aX, aY, aZ);
     }
 
     @Override

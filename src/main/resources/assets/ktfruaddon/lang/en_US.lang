@@ -1969,11 +1969,21 @@ ktfru.item.research.0.1021.tooltip=Compares selected rewritten marks with the re
 ktfru.item.research.0.1022=Etched Gold Isolation Record
 ktfru.item.research.0.1022.tooltip=Records neighbouring marks after a controlled local perturbation. Submit at a research item table for Etched Gold Properties.
 
+ktfru.multitileentity.30045=Early Research Assembler
+ktfru.early_research_assembler.structure=3 wide x 2 deep x 2 high: controller at the front left, crafting table at the front center, 7 Bronze Walls. Use a projector for placement.
+ktfru.early_research_assembler.database=Place a Research Database two blocks behind the controller, beyond the rear wall; insert the research data that unlocks the output.
+ktfru.early_research_assembler.io=Auto item input from the controller's left; output beyond the right end of the workbench. Auto fluid input above the controller; Bronze Walls also support item/fluid IO and EU input.
+ktfru.early_research_assembler.power=EU input: 8-64 EU per packet, 32 EU recommended. Uses research assembly recipes up to 64 EU/t.
+ktfru.early_research_assembler.no_database=Missing Research Database behind the workbench.
+ktfru.early_research_assembler.research_locked=The connected database has not unlocked this recipe's output.
+
 ktfru.multitileentity.30044=Dust Storage Controller
 ktfru.multitileentity.31209=Dust Storage Cell
 ktfru.dust_storage.forms=Accepts only dust blocks, dusts, small dusts, tiny dusts and 1/72 dusts.
 ktfru.dust_storage.capacity=16 materials per storage layer; 1-32 layers, up to 512 materials. No power required.
 ktfru.dust_storage.structure=5x3: solid stainless-steel base (controller at front center), storage layers with three Dust Storage Cells in the center row, solid stainless-steel cap.
+ktfru.dust_storage.target_hint=Set the target storage layers with a screwdriver: right-click +1, sneak-right-click -1 (1-32, default 1). Checking, building and projection use this setting.
+ktfru.dust_storage.target=Target storage layers: %s
 ktfru.dust_storage.io=Connect storage buses or item pipes to the controller; all sides support dust input and output.
 ktfru.dust_storage.exposure=Outputs ordinary dust by default. Right-click with another dust form to toggle that material's extra output; the held item is not consumed.
 ktfru.dust_storage.exposure_enabled=Additional output enabled: %s

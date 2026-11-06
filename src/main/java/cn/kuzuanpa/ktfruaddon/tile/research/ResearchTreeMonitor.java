@@ -132,6 +132,8 @@ public class ResearchTreeMonitor extends TileEntityBase09FacingSingle implements
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {
         super.onTick2(aTimer, aIsServerSide);
+        if(!aIsServerSide)return;
+
         if(aTimer % 40 == 0)theTree.needUpdate = true;
         theTree.update();
         if(theTree.needUpdate){
