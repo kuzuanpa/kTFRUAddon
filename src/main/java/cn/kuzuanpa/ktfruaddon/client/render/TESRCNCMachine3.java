@@ -13,53 +13,28 @@
  *
  */
 
-
 package cn.kuzuanpa.ktfruaddon.client.render;
 
 import cn.kuzuanpa.ktfruaddon.api.tile.util.utils;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.machine.CNCMachine3;
-import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.client.model.AdvancedModelLoader;
-import net.minecraftforge.client.model.IModelCustom;
 import net.minecraftforge.common.util.ForgeDirection;
 import org.lwjgl.opengl.GL11;
 
 import static net.minecraftforge.common.util.ForgeDirection.VALID_DIRECTIONS;
-import static org.lwjgl.opengl.GL11.*;
 
-public class TESRCNCMachine3 extends TileEntitySpecialRenderer {
-    IModelCustom model = AdvancedModelLoader.loadModel(new ResourceLocation("ktfruaddon:models/CNCMachine3.obj"));
+public class TESRCNCMachine3 extends WorldLitTESR {
+    WorldLitModel model = new WorldLitModel(new ResourceLocation("ktfruaddon:models/CNCMachine3.obj"));
     ResourceLocation texture = new ResourceLocation("ktfruaddon:textures/specialRend/CNCMachine3.png");
-    private static int bodyList;
-
-    public TESRCNCMachine3() {
-        bodyList = GL11.glGenLists(3);
-        GL11.glNewList(bodyList, GL11.GL_COMPILE);
-        model.renderPart("base");
-        GL11.glEndList();
-        GL11.glNewList(bodyList+1, GL11.GL_COMPILE);
-        model.renderPart("head");
-        GL11.glEndList();
-        GL11.glNewList(bodyList+2, GL11.GL_COMPILE);
-        model.renderPart("processingItem");
-        GL11.glEndList();
-    }
 
     @Override
-    public void renderTileEntityAt(TileEntity t, double x,
-                                   double y, double z, float f) {
+    protected void renderTileEntity(TileEntity t, double x,
+                                   double y, double z, float f, WorldRenderContext context) {
         if(! (t instanceof CNCMachine3))return;
         CNCMachine3 tile = (CNCMachine3)t;
         if(!tile.mStructureOkay)return;
         GL11.glPushMatrix();
-
-        glEnable(GL_BLEND);
-        glEnable(GL_LIGHTING);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-        glEnable(GL_DEPTH_TEST);
-        glDepthMask(true);
 
         //Rotate and move the specialRend into position
         GL11.glTranslatef((float) utils.getXOffset(tile.mFacing,-1.5D,1D),0,(float)utils.getZOffset(tile.mFacing,-1.5D,1D));
@@ -70,29 +45,18 @@ public class TESRCNCMachine3 extends TileEntitySpecialRenderer {
         GL11.glRotatef(-90,0,1,0);
 
         bindTexture(texture);
-        GL11.glCallList(bodyList);
+        model.renderPart(context, "base");
 
-        if(!tile.invempty()||tile.mActive) GL11.glCallList(bodyList+2);
+        if(!tile.invempty()||tile.mActive) model.renderPart(context, "processingItem");
 
-        if(tile.mActive||tile.processTime>0) {
-            int maxProcessTime = 2000;
-            float factor = 0.5F - Math.abs((tile.processTime / (float) tile.proTime) - 0.5F);
-            if (tile.processTime > 0)
-                GL11.glTranslatef(tile.headMoveToX / 10000F * factor, (Math.max(8 * Math.abs((tile.processTime / (float) tile.proTime) - 0.5F), 3.21F) - 4F), (tile.headMoveToZ / 10000F * factor));
-
-            if (tile.processTime-- < -100) {
-                tile.processTime = tile.rng(maxProcessTime / 2) + maxProcessTime / 2;
-                tile.proTime = tile.processTime;
-                tile.headMoveToX = tile.rng(20000);
-                tile.headMoveToZ = tile.rng(20000) - 10000;
-            }
-        }else {
-            tile.processTime=0;
+        if (tile.processTime > 0 && tile.proTime > 0) {
+            float progress = Math.max(0, tile.processTime - f) / tile.proTime;
+            float factor = 0.5F - Math.abs(progress - 0.5F);
+            GL11.glTranslatef(tile.headMoveToX / 10000F * factor,
+                    Math.max(8 * Math.abs(progress - 0.5F), 3.21F) - 4F,
+                    tile.headMoveToZ / 10000F * factor);
         }
-
-
-        GL11.glCallList(bodyList+1);
-        if(tile.processTime>100&&tile.rng(4)==0)tile.getWorldObj().spawnParticle("splash",utils.getRealX(tile.mFacing,tile.xCoord+0.5,1.8,1),tile.yCoord+1.3,utils.getRealZ(tile.mFacing,tile.zCoord+0.5,1.8,1),tile.rng(8)/32F,tile.rng(8)/32F,tile.rng(8)/32F);
+        model.renderPart(context, "head");
 
         GL11.glColor4f(1,1,1,1);
         GL11.glPopMatrix();

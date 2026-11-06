@@ -20,28 +20,21 @@ import gregapi.render.IIconContainer;
 import gregapi.render.TextureSet;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureMap;
-import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IIcon;
 import net.minecraftforge.common.util.ForgeDirection;
 import org.lwjgl.opengl.GL11;
 
 import static net.minecraftforge.common.util.ForgeDirection.VALID_DIRECTIONS;
-import static org.lwjgl.opengl.GL11.*;
 
-public class TESRDummyCrucibleScreen extends TileEntitySpecialRenderer {
-    int bodyList = 0;
+public class TESRDummyCrucibleScreen extends WorldLitTESR {
     public TESRDummyCrucibleScreen(){
     }
     @Override
-    public void renderTileEntityAt(TileEntity til, double x, double y, double z, float f) {
+    protected void renderTileEntity(TileEntity til, double x, double y, double z, float f, WorldRenderContext context) {
         if (! (til instanceof DummyCrucibleScreen)) return;
         DummyCrucibleScreen tile = (DummyCrucibleScreen)til;
         GL11.glPushMatrix();
-        //Initial setup
-        glEnable(GL_BLEND);
-        glEnable(GL_LIGHTING);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
         GL11.glTranslated(x + .5f, y, z + 0.5f);
         ForgeDirection front = VALID_DIRECTIONS[tile.mFacing];
@@ -52,14 +45,15 @@ public class TESRDummyCrucibleScreen extends TileEntitySpecialRenderer {
         bindTexture(container.getTextureFile());
         IIcon icon = container.getIcon(0);
         Tessellator tessellator = Tessellator.instance;
-        tessellator.startDrawingQuads();
         if(tile.clientMat != null)GL11.glColor4ub((byte) tile.clientMat.mRGBaSolid[0], (byte) tile.clientMat.mRGBaSolid[1], (byte) tile.clientMat.mRGBaSolid[2], (byte) tile.clientMat.mRGBaSolid[3]);
-        tessellator.setNormal(0,1,0);
-        tessellator.addVertexWithUV(0, 0.2, 0.2, icon.getMinU(), icon.getMaxV());
-        tessellator.addVertexWithUV(0, 0.2, 0.8, icon.getMaxU(), icon.getMaxV());
-        tessellator.addVertexWithUV(0, 0.8, 0.8, icon.getMaxU(), icon.getMinV());
-        tessellator.addVertexWithUV(0, 0.8, 0.2, icon.getMinU(), icon.getMinV());
+        context.beginPart();
+        tessellator.startDrawingQuads();
+        context.vertex(tessellator, 0, 0.2, 0.2, -1, 0, 0, icon.getMinU(), icon.getMaxV(), false);
+        context.vertex(tessellator, 0, 0.2, 0.8, -1, 0, 0, icon.getMaxU(), icon.getMaxV(), false);
+        context.vertex(tessellator, 0, 0.8, 0.8, -1, 0, 0, icon.getMaxU(), icon.getMinV(), false);
+        context.vertex(tessellator, 0, 0.8, 0.2, -1, 0, 0, icon.getMinU(), icon.getMinV(), false);
         tessellator.draw();
+        context.endPart();
 
         GL11.glColor4f(1f, 1f, 1f, 1f);
 

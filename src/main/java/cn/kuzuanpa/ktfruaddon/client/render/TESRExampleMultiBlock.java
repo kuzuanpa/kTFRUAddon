@@ -13,47 +13,29 @@
  *
  */
 
-
-
 package cn.kuzuanpa.ktfruaddon.client.render;
 
 import cn.kuzuanpa.ktfruaddon.api.tile.base.ModelRenderBaseMultiBlockMachine;
-import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.client.model.AdvancedModelLoader;
-import net.minecraftforge.client.model.IModelCustom;
 import net.minecraftforge.common.util.ForgeDirection;
 import org.lwjgl.opengl.GL11;
 
 import static net.minecraftforge.common.util.ForgeDirection.VALID_DIRECTIONS;
-import static org.lwjgl.opengl.GL11.*;
 
-public class TESRExampleMultiBlock extends TileEntitySpecialRenderer {
-    IModelCustom model = AdvancedModelLoader.loadModel(new ResourceLocation("ktfruaddon:models/lathe.obj"));
+public class TESRExampleMultiBlock extends WorldLitTESR {
+    WorldLitModel model = new WorldLitModel(new ResourceLocation("ktfruaddon:models/lathe.obj"));
 
     ResourceLocation texture = new ResourceLocation("ktfruaddon:textures/specialRend/lathe.png");
 
-    private static int bodyList;
-
-    public TESRExampleMultiBlock() {
-        GL11.glNewList(bodyList = GL11.glGenLists(1), GL11.GL_COMPILE);
-        model.renderAll();
-        GL11.glEndList();
-    }
-
     @Override
-    public void renderTileEntityAt(TileEntity tile, double x,
-                                   double y, double z, float f) {
+    protected void renderTileEntity(TileEntity tile, double x,
+                                   double y, double z, float f, WorldRenderContext context) {
         ModelRenderBaseMultiBlockMachine multiBlockTile = (ModelRenderBaseMultiBlockMachine)tile;
         boolean rendNow =false;
 
         GL11.glPushMatrix();
-
-        glEnable(GL_BLEND);
-        glEnable(GL_LIGHTING);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
         //Rotate and move the model into position
         GL11.glTranslated(x + .5f, y, z + 0.5f);
@@ -62,7 +44,7 @@ public class TESRExampleMultiBlock extends TileEntitySpecialRenderer {
         GL11.glTranslated(-.5f, 5f, -2.5f);
 
         bindTexture(texture);
-        GL11.glCallList(bodyList);
+        model.renderAll(context);
 
         ItemStack outputStack;
         if(multiBlockTile.mActive) {
@@ -71,20 +53,19 @@ public class TESRExampleMultiBlock extends TileEntitySpecialRenderer {
 
             bindTexture(texture);
 
-
             GL11.glPushMatrix();
             if(progress < 0.95f)
                 GL11.glTranslatef(0f, 0f, progress/.95f);
             else
                 GL11.glTranslatef(0f, 0f, (1 - progress)/.05f);
 
-            model.renderOnly("Tray");
+            model.renderPart(context, "Tray");
             GL11.glPopMatrix();
 
             GL11.glPushMatrix();
             GL11.glTranslatef(.5f, 1.5625f, 0f);
             GL11.glRotatef(progress*1500, 0, 0, 1);
-            model.renderOnly("Cylinder");
+            model.renderPart(context, "Cylinder");
 
             int color;
             //Check for rare bug when outputs is null, usually occurs if player opens machine within 1st tick
@@ -95,16 +76,16 @@ public class TESRExampleMultiBlock extends TileEntitySpecialRenderer {
 
             GL11.glColor3d((0xff & color >> 16)/256f, (0xff & color >> 8)/256f , (color & 0xff)/256f);
 
-            model.renderOnly("rod");
+            model.renderPart(context, "rod");
             GL11.glPopMatrix();
 
             GL11.glColor4f(1f, 1f, 1f, 1f);
         }
         else {
             bindTexture(texture);
-                model.renderPart("body");
+                model.renderPart(context, "body");
 
-            model.renderPart("Tray");
+            model.renderPart(context, "Tray");
             //specialRend.renderAllExcept("rod", "Cylinder");
         }
         GL11.glPopMatrix();

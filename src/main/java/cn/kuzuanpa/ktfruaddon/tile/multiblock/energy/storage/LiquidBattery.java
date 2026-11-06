@@ -139,9 +139,9 @@ public class LiquidBattery extends MultiAdaptiveOutputBattery implements IMultiB
         super.onTick2(aTimer, aIsServerSide);
 
         if (!aIsServerSide) {
+            if (aTimer % 20 == 0) disableTESR = Blocks.stonebrick.equals(worldObj.getBlock(xCoord, yCoord - 2, zCoord));
             if (aTimer > 5 && !disableTESR && mTank.has()) {
                 if (aTimer % 200 == 0) mRenderSpaceDirty = true;                                        // 周期性自愈
-                if (aTimer % 20 == 0 && Blocks.stonebrick.equals(worldObj.getBlock(xCoord, yCoord - 2, zCoord))) disableTESR = true;
                 if (mRenderSpaceDirty) {mRenderSpaceDirty = false; StructureScheduler.checkLocally(this, worldObj);}
             }
             return;
@@ -382,7 +382,7 @@ public class LiquidBattery extends MultiAdaptiveOutputBattery implements IMultiB
             layeredTESRRenderSpace.put((short) (layer + params.y()), space);
             layers++;
         }
-        boundForSink[0] = geo.sinkMinX; boundForSink[1] = params.y(); boundForSink[3] = geo.sinkMaxX; boundForSink[4] = params.y() + layers; boundForSink[2] = geo.sinkMinZ; boundForSink[5] = geo.sinkMaxZ;
+        boundForSink[0] = geo.sinkMinX; boundForSink[1] = params.y(); boundForSink[3] = geo.sinkMaxX + 1; boundForSink[4] = params.y() + layers; boundForSink[2] = geo.sinkMinZ; boundForSink[5] = geo.sinkMaxZ + 1;
     }
 
     // ---- IStructureMachine: worker 侧 ----
@@ -551,54 +551,46 @@ public class LiquidBattery extends MultiAdaptiveOutputBattery implements IMultiB
 
     @Override
     public AxisAlignedBB getRenderBoundingBox() {
-        return AxisAlignedBB.getBoundingBox(boundForSink[0],boundForSink[1],boundForSink[2],boundForSink[3],boundForSink[4],boundForSink[5]);
+        if (boundForSink[0] > boundForSink[3] || boundForSink[1] > boundForSink[4] || boundForSink[2] > boundForSink[5])
+            return AxisAlignedBB.getBoundingBox(xCoord, yCoord, zCoord, xCoord + 1, yCoord + 1, zCoord + 1);
+        return AxisAlignedBB.getBoundingBox(boundForSink[0], boundForSink[1], boundForSink[2], boundForSink[3], boundForSink[4], boundForSink[5]);
     }
 
     @Override
     public IPacket getClientDataPacket(boolean aSendAll) {
-        IPacket packet = aSendAll ?
-                mTank.getFluid() == null ?
-                getClientDataPacketByteArray(aSendAll, (byte) UT.Code.getR(mRGBa), (byte)UT.Code.getG(mRGBa), (byte)UT.Code.getB(mRGBa), getVisualData(), getDirectionData())
-                :
-                getClientDataPacketByteArray(aSendAll, (byte) UT.Code.getR(mRGBa), (byte)UT.Code.getG(mRGBa), (byte)UT.Code.getB(mRGBa), getVisualData(), getDirectionData(),
-                        UT.Code.toByteS(liquidYLevelRender,0),UT.Code.toByteS(liquidYLevelRender,1),
-                        UT.Code.toByteI(mTank.getFluid().getFluidID(),0), UT.Code.toByteI(mTank.getFluid().getFluidID(),1), UT.Code.toByteI(mTank.getFluid().getFluidID(),2), UT.Code.toByteI(mTank.getFluid().getFluidID(),3)
-                )
-
-            : mTank.getFluid() == null ?
-                super.getClientDataPacket(aSendAll)
-                :
-                getClientDataPacketByteArray(aSendAll, getVisualData(),
-                UT.Code.toByteS(liquidYLevelRender,0),UT.Code.toByteS(liquidYLevelRender,1),
-                UT.Code.toByteI(mTank.getFluid().getFluidID(),0), UT.Code.toByteI(mTank.getFluid().getFluidID(),1), UT.Code.toByteI(mTank.getFluid().getFluidID(),2), UT.Code.toByteI(mTank.getFluid().getFluidID(),3),
-                (byte) (isStoredEnergyChanged?1:0)
-        );
-        if(isStructureChanged) isStructureChanged =false;
+        int fluidID = mTank.has() ? mTank.getFluid().getFluidID() : -1;
+        IPacket packet = aSendAll
+                ? getClientDataPacketByteArray(true, (byte) UT.Code.getR(mRGBa), (byte) UT.Code.getG(mRGBa), (byte) UT.Code.getB(mRGBa),
+                    getVisualData(), getDirectionData(), UT.Code.toByteS(liquidYLevelRender, 0), UT.Code.toByteS(liquidYLevelRender, 1),
+                    UT.Code.toByteI(fluidID, 0), UT.Code.toByteI(fluidID, 1), UT.Code.toByteI(fluidID, 2), UT.Code.toByteI(fluidID, 3))
+                : getClientDataPacketByteArray(false, getVisualData(), UT.Code.toByteS(liquidYLevelRender, 0), UT.Code.toByteS(liquidYLevelRender, 1),
+                    UT.Code.toByteI(fluidID, 0), UT.Code.toByteI(fluidID, 1), UT.Code.toByteI(fluidID, 2), UT.Code.toByteI(fluidID, 3),
+                    (byte) (isStructureChanged ? 1 : 0));
+        isStructureChanged = false;
         return packet;
     }
 
-    public boolean receiveDataByteArray(byte[] aData, INetworkHandler aNetworkHandler){
-        Fluid fluid;
-        if(aData.length == 11){
-            super.receiveDataByteArray(aData, aNetworkHandler);
-            liquidYLevelRender = UT.Code.combine(aData[5],aData[6]);
-            fluid = FluidRegistry.getFluid(UT.Code.combine(aData[7],aData[8],aData[9],aData[10]));
-            if(fluid == null)fluid = FL.Water.fluid();
-            mTank.fill(new FluidStack(fluid,1));
-            isStructureChanged=true;
-            return true;
-        } else if (aData.length == 8) {
-            liquidYLevelRender = UT.Code.combine(aData[1],aData[2]);
-            fluid = FluidRegistry.getFluid(UT.Code.combine(aData[3],aData[4],aData[5],aData[6]));
-            if(fluid == null)fluid = FL.Water.fluid();
-            mTank.fill(new FluidStack(fluid,1));
-            if(aData[7]==1) isStructureChanged=true;
-            return super.receiveDataByte(aData[0],aNetworkHandler);
-        }else if (aData.length == 5) {
-            super.receiveDataByteArray(aData, aNetworkHandler);
-            isStructureChanged=true;
-            return true;
-        }else return super.receiveDataByte(aData[0],aNetworkHandler);
+    @Override
+    public boolean receiveDataByteArray(byte[] aData, INetworkHandler aNetworkHandler) {
+        if (aData.length == 11 || aData.length == 8) {
+            boolean full = aData.length == 11;
+            int offset = full ? 5 : 1;
+            Fluid oldFluid = mTank.fluid();
+            liquidYLevelRender = UT.Code.combine(aData[offset], aData[offset + 1]);
+            Fluid fluid = FluidRegistry.getFluid(UT.Code.combine(aData[offset + 2], aData[offset + 3], aData[offset + 4], aData[offset + 5]));
+            // This is a client snapshot, not an insertion into the old tank contents.
+            mTank.setFluid(fluid == null ? null : new FluidStack(fluid, 1));
+            if (full || oldFluid != fluid || aData[7] == 1) mRenderSpaceDirty = true;
+            if (full) return super.receiveDataByteArray(aData, aNetworkHandler);
+            return super.receiveDataByte(aData[0], aNetworkHandler);
+        }
+        // Accept the legacy empty full packet as well.
+        if (aData.length == 5) {
+            mTank.setEmpty();
+            mRenderSpaceDirty = true;
+            return super.receiveDataByteArray(aData, aNetworkHandler);
+        }
+        return aData.length == 1 && super.receiveDataByte(aData[0], aNetworkHandler);
     }
 
     public final static short sizeX = 3, sizeY = 2, sizeZ = 1;

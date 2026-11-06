@@ -35,6 +35,7 @@ import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.Vec3;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -43,12 +44,18 @@ import static gregapi.data.CS.*;
 import static net.minecraftforge.common.util.ForgeDirection.VALID_DIRECTIONS;
 
 public class WaterMill extends TileEntityBase09FacingSingle implements ITileEntityEnergy{
+    @Override
+    public AxisAlignedBB getRenderBoundingBox() {
+        return AxisAlignedBB.getBoundingBox(xCoord - 1, yCoord - 1, zCoord - 1, xCoord + 2, yCoord + 2, zCoord + 2);
+    }
+
     public String getTileEntityName() {
         return "ktfru.multitileentity.energy.generator.watermill";
     }
 
 
     public float rotateTorque = 0;
+    public float clientAngle, prevClientAngle;
 
     public short rottenTimer = 0, rottenTimeTotal = 9600;
     public boolean isRotten = false;
@@ -86,9 +93,19 @@ public class WaterMill extends TileEntityBase09FacingSingle implements ITileEnti
     public void onTick2(long aTimer, boolean isServerside) {
         if((isServerside && rottenTimer > rottenTimeTotal)||isRotten) {
             rotateTorque = 0;
+            if (!isServerside) prevClientAngle = clientAngle;
             return;
         }
         if(aTimer % 10 == 0) rotateTorque = getRotateTorque();
+        if (!isServerside) {
+            prevClientAngle = clientAngle;
+            if (rotateTorque != 0) clientAngle += Math.signum(rotateTorque) * 5;
+            if (Math.abs(clientAngle) >= 360) {
+                float turn = Math.signum(clientAngle) * 360;
+                clientAngle -= turn; prevClientAngle -= turn;
+            }
+        }
+
 
         if ( transferredAmpere > transferrAmpereMax - (Math.abs(rotateTorque) < 0.1f? 0: 1)/*Self 1A*/ )overcharge(8, TD.Energy.RU);
         transferredAmpereLast=transferredAmpere;

@@ -48,6 +48,7 @@ import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChunkCoordinates;
 import zmaster587.libVulpes.items.ItemProjector;
@@ -55,6 +56,11 @@ import zmaster587.libVulpes.items.ItemProjector;
 import static gregapi.data.CS.*;
 
 public class SunHeaterMirrorLarge extends TileEntityBase10MultiBlockBase implements IMultiTileEntity.IMTE_SyncDataByteArray {
+    @Override
+    public AxisAlignedBB getRenderBoundingBox() {
+        return AxisAlignedBB.getBoundingBox(xCoord - 3, yCoord - 2, zCoord - 3, xCoord + 4, yCoord + 6, zCoord + 4);
+    }
+
     public String getTileEntityName() {
         return "ktfru.multitileentity.multiblock.sunheater.mirror.large";
     }

@@ -13,12 +13,12 @@
  */
 package cn.kuzuanpa.ktfruaddon.tile.machine;
 
-
 import com.bioxx.tfc.Core.GTRecipes;
 import com.bioxx.tfc.TileEntities.TEAnvil;
 import com.bioxx.tfc.api.Crafting.AnvilReq;
 import gregapi.code.TagData;
 import gregapi.cover.ICover;
+import gregapi.data.MT;
 import gregapi.data.OP;
 import gregapi.data.TD;
 import gregapi.render.ITexture;
@@ -38,6 +38,7 @@ import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.AxisAlignedBB;
 
 import java.util.List;
 
@@ -49,7 +50,13 @@ public class TFCPresser extends TileEntityBase09FacingSingle implements ITileEnt
     public long mEnergy = 0;
     public byte raisingTimer = -41;
     public float TESRRasingTimer = -41;
+    public float prevTESRRasingTimer = -41;
     public int mCost = 16;
+    @Override
+    public AxisAlignedBB getRenderBoundingBox() {
+        return AxisAlignedBB.getBoundingBox(xCoord, yCoord - 1, zCoord, xCoord + 1, yCoord + 2, zCoord + 1);
+    }
+
     public String getTileEntityName() {
         return "ktfru.multitileentity.machine.tfc.presser";
     }
@@ -60,6 +67,18 @@ public class TFCPresser extends TileEntityBase09FacingSingle implements ITileEnt
 
     @Override
     public void onTick2(long aTimer, boolean isServerside) {
+        if (!isServerside) {
+            prevTESRRasingTimer = TESRRasingTimer;
+            if (raisingTimer > -40) TESRRasingTimer += (raisingTimer + 1 - TESRRasingTimer) * 0.330078125F;
+            else TESRRasingTimer = raisingTimer;
+            if (raisingTimer == 1 && !displayedParticles) {
+                ItemStack particle = OP.ingotDouble.mat(MT.Fe, 0);
+                worldObj.spawnParticle("iconcrack_" + ST.id(particle) + "_" + ST.meta(particle),
+                        xCoord + 0.5, yCoord - 0.5, zCoord + 0.5, rng(10) / 50F - 0.1F, 0.1, rng(10) / 50F - 0.1F);
+            }
+            displayedParticles = raisingTimer == 1;
+            return;
+        }
         //auto output
         if(OP.plate.contains(slot(0)) && WD.te(worldObj,xCoord,yCoord-2,zCoord,false)!=null && ST.move(delegator(SIDE_BOTTOM), new DelegatorTileEntity<>(WD.te(worldObj,xCoord,yCoord-2,zCoord,false),SIDE_TOP)) != 0) slotKill(0);
         if(mEnergy>mCost)mEnergy -= mCost;

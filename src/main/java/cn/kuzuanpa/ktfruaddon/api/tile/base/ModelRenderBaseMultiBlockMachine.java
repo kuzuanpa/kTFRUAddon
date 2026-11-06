@@ -36,7 +36,7 @@ public abstract class ModelRenderBaseMultiBlockMachine extends TileEntityBase10M
         }return true;
     }
     @Override public boolean shouldRenderInPass(int pass) {
-        return pass == 1;
+        return pass == 0;
     }
 
     @Override public ITexture getTexture2(Block aBlock, int aRenderPass, byte aSide, boolean[] aShouldSideBeRendered) {

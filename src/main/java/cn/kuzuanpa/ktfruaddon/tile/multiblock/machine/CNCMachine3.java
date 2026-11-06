@@ -51,6 +51,23 @@ public class  CNCMachine3 extends ModelRenderBaseMultiBlockMachine {
     //values used by TESR
     public int processTime, proTime, headMoveToX, headMoveToZ;
 
+    @Override
+    public void onTick2(long aTimer, boolean aIsServerSide) {
+        super.onTick2(aTimer, aIsServerSide);
+        if (aIsServerSide) return;
+        if (mActive || processTime > 0) {
+            if (--processTime < -33) {
+                // Approximately the former 1000..2000 frames at 60 FPS, now at a fixed 20 TPS.
+                processTime = proTime = 333 + rng(334);
+                headMoveToX = rng(20000);
+                headMoveToZ = rng(20000) - 10000;
+            }
+        } else processTime = 0;
+        if (mStructureOkay && processTime > 33 && rng(4) == 0)
+            worldObj.spawnParticle("splash", utils.getRealX(mFacing, xCoord + 0.5, 1.8, 1), yCoord + 1.3,
+                    utils.getRealZ(mFacing, zCoord + 0.5, 1.8, 1), rng(8) / 32F, rng(8) / 32F, rng(8) / 32F);
+    }
+
     //Structure
     ChunkCoordinates lastFailedPos=null;
     static IStringBaseStructure structure = new LayerStructure(StructureContext.Axis.Y).layerRule("ABC")
@@ -118,7 +135,9 @@ public class  CNCMachine3 extends ModelRenderBaseMultiBlockMachine {
 
     @Override
     public AxisAlignedBB getRenderBoundingBox() {
-        return AxisAlignedBB.getBoundingBox((double)(this.xCoord - machineX), (double)(this.yCoord - 1), (double)(this.zCoord - machineZ), (double)(this.xCoord + machineX), (double)(this.yCoord + machineY), (double)(this.zCoord + machineZ));
+        int radius = Math.max(machineX, machineZ);
+        return AxisAlignedBB.getBoundingBox(xCoord - radius, yCoord - 1, zCoord - radius,
+                xCoord + radius + 1, yCoord + machineY + 1, zCoord + radius + 1);
     }
     @Override
     public double getMaxRenderDistanceSquared() {

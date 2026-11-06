@@ -52,7 +52,20 @@ import java.util.List;
 import static gregapi.data.CS.*;
 
 public class MaskAlignerUVPlus extends TileEntityBaseControlledMachine implements SpecialPartPredicate.IReceiveSpecialPart {
-    public float clientX,clientY;
+    public float clientX, clientY, prevClientX, prevClientY;
+
+    @Override
+    public void onTick2(long aTimer, boolean aIsServerSide) {
+        super.onTick2(aTimer, aIsServerSide);
+        if (aIsServerSide) return;
+        prevClientX = clientX; prevClientY = clientY;
+        int timer = (int) (aTimer % 512) / 8;
+        float targetX = mActive ? -(0.05F + (timer / 8) / 8F) : 0;
+        float targetY = mActive ? -(0.05F + (timer % 8) / 8F) : 0;
+        // Three former 60 FPS smoothing steps per game tick.
+        clientX += (targetX - clientX) * 0.488F;
+        clientY += (targetY - clientY) * 0.488F;
+    }
     ChunkCoordinates lastFailedPos=null;
     static IStringBaseStructure structure = new LayerStructure(StructureContext.Axis.Y).layerRule("ABC")
             .fixedLayer('A',
@@ -159,7 +172,7 @@ public class MaskAlignerUVPlus extends TileEntityBaseControlledMachine implement
 
     @Override
     public AxisAlignedBB getRenderBoundingBox() {
-        return AxisAlignedBB.getBoundingBox(xCoord-2,yCoord-1,zCoord-2,xCoord+2,yCoord+4,zCoord+2);
+        return AxisAlignedBB.getBoundingBox(xCoord-3,yCoord-1,zCoord-3,xCoord+4,yCoord+4,zCoord+4);
     }
     public static IIconContainer
             sTextureSides      = new Textures.BlockIcons.CustomIcon("machines/maskaligner/1/common"),

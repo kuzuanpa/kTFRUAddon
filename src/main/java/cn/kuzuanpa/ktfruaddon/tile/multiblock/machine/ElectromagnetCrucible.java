@@ -346,8 +346,9 @@ public class ElectromagnetCrucible extends TileEntityBase10MultiBlockBase implem
             }
             dos.writeByte(getVisualData());
             dos.writeFloat(mTemp);
-            dos.writeBoolean(mContentChanged);
-            if(mContentChanged){
+            boolean sendContent = aSendAll || mContentChanged;
+            dos.writeBoolean(sendContent);
+            if(sendContent){
             dos.writeInt(mContent.size());
             for (OreDictMaterialStack stack : mContent) {
                 dos.writeShort(stack.mMaterial.mTargetSmelting.mMaterial.mID);
@@ -355,7 +356,8 @@ public class ElectromagnetCrucible extends TileEntityBase10MultiBlockBase implem
                 dos.writeShort(stack.mMaterial.mMeltingPoint < mTemp ? -amount : amount);
             }
             }
-            mContentChanged = false;
+            // A full packet may target a newly joining player; keep pending broadcast changes.
+            if (!aSendAll) mContentChanged = false;
             dos.flush();
             return bos.toByteArray();
         }catch (IOException e){

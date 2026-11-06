@@ -13,13 +13,11 @@
  *
  */
 
-
 package cn.kuzuanpa.ktfruaddon.client.render;
 
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.machine.ElectromagnetCrucible;
 import gregapi.oredict.OreDictMaterial;
 import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -29,16 +27,16 @@ import java.util.Map;
 
 import static gregapi.data.CS.PX_P;
 import static net.minecraftforge.common.util.ForgeDirection.VALID_DIRECTIONS;
-import static org.lwjgl.opengl.GL11.*;
 
-public class TESRElectromagnetCrucible extends TileEntitySpecialRenderer {
+public class TESRElectromagnetCrucible extends WorldLitTESR {
     ResourceLocation texture = new ResourceLocation("ktfruaddon:textures/ElectromagnetCrucible.png");
 
     @Override
-    public void renderTileEntityAt(TileEntity t, double x, double y, double z, float f) {
+    protected void renderTileEntity(TileEntity t, double x, double y, double z, float f, WorldRenderContext context) {
+        if (!(t instanceof ElectromagnetCrucible)) return;
         ElectromagnetCrucible tile = (ElectromagnetCrucible)t;
         boolean rendNow =false;
-        for (byte i = 1; i < 7; i++) {
+        for (byte i = 0; i < 6; i++) {
             if (tile.shouldSideBeRendered(i)) rendNow = true;
         }
         if (!rendNow||!tile.checkStructure(false))return;
@@ -46,10 +44,6 @@ public class TESRElectromagnetCrucible extends TileEntitySpecialRenderer {
         if(map.isEmpty()) return;
 
         GL11.glPushMatrix();
-
-        glEnable(GL_BLEND);
-        glEnable(GL_LIGHTING);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
         GL11.glTranslated(x + .5f, y, z + 0.5f);
         ForgeDirection front = VALID_DIRECTIONS[tile.mFacing];
@@ -63,22 +57,23 @@ public class TESRElectromagnetCrucible extends TileEntitySpecialRenderer {
             if(mat == null) continue;
             GL11.glColor4ub( (byte)mat.mRGBaSolid[0], (byte)mat.mRGBaSolid[1], (byte)mat.mRGBaSolid[2], (byte)mat.mRGBaSolid[3]);
             float height = (Math.abs(entry.getValue())/32000F)*PX_P[9];
-            drawTextureRect(Tessellator.instance, PX_P[8], index + PX_P[4], entry.getValue()>0? 0:0/*todo: different soild and molten*/, 0, -PX_P[4], height);
+            drawTextureRect(context, Tessellator.instance, PX_P[8], index + PX_P[4], entry.getValue()>0? 0:0/*todo: different soild and molten*/, 0, -PX_P[4], height);
             index+=height;
             GL11.glColor4f(1f, 1f, 1f, 1f);
         }
         GL11.glPopMatrix();
     }
 
-    public void drawTextureRect(Tessellator tessellator, float x, float y, float u, float v, float width, float height){
+    private void drawTextureRect(WorldRenderContext context, Tessellator tessellator, float x, float y, float u, float v, float width, float height){
         final float f  = 0.00390625F;
         final float f1 = 0.00390625F;
+        context.beginPart();
         tessellator.startDrawingQuads();
-        tessellator.setBrightness(15 << 20);
-        tessellator.addVertexWithUV(0, y + height, x, (u * f), (v + height) * f1);
-        tessellator.addVertexWithUV(0, y + height, x + width, (u + width) * f, (v + height) * f1);
-        tessellator.addVertexWithUV(0, y, x + width, (u + width) * f, v * f1);
-        tessellator.addVertexWithUV(0, y, x, (u * f), v * f1);
+        context.vertex(tessellator, 0, y + height, x, -1, 0, 0, (u * f), (v + height) * f1, false);
+        context.vertex(tessellator, 0, y + height, x + width, -1, 0, 0, (u + width) * f, (v + height) * f1, false);
+        context.vertex(tessellator, 0, y, x + width, -1, 0, 0, (u + width) * f, v * f1, false);
+        context.vertex(tessellator, 0, y, x, -1, 0, 0, (u * f), v * f1, false);
         tessellator.draw();
+        context.endPart();
     }
 }

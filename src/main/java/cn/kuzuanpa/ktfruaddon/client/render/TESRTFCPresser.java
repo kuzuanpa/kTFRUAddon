@@ -16,46 +16,22 @@
 package cn.kuzuanpa.ktfruaddon.client.render;
 
 import cn.kuzuanpa.ktfruaddon.tile.machine.TFCPresser;
-import gregapi.data.MT;
-import gregapi.data.OP;
-import gregapi.util.ST;
-import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.client.model.AdvancedModelLoader;
-import net.minecraftforge.client.model.IModelCustom;
 import net.minecraftforge.common.util.ForgeDirection;
 import org.lwjgl.opengl.GL11;
 
 import static net.minecraftforge.common.util.ForgeDirection.VALID_DIRECTIONS;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL11.GL_LIGHTING;
 
-public class TESRTFCPresser extends TileEntitySpecialRenderer {
-    IModelCustom model = AdvancedModelLoader.loadModel(new ResourceLocation("ktfruaddon:models/tfc_presser.obj"));
+public class TESRTFCPresser extends WorldLitTESR {
+    WorldLitModel model = new WorldLitModel(new ResourceLocation("ktfruaddon:models/tfc_presser.obj"));
     ResourceLocation texture = new ResourceLocation("ktfruaddon:textures/specialRend/TFCPresser.png");
 
-    private static int bodyLists;
-
-    public TESRTFCPresser() {
-        bodyLists = GL11.glGenLists(2);
-        GL11.glNewList(bodyLists, GL11.GL_COMPILE);
-        model.renderPart("body");
-        GL11.glEndList();
-        GL11.glNewList(bodyLists+1, GL11.GL_COMPILE);
-        model.renderPart("rod");
-        GL11.glEndList();
-    }
-
-
     @Override
-    public void renderTileEntityAt(TileEntity til, double x, double y, double z, float f) {
+    protected void renderTileEntity(TileEntity til, double x, double y, double z, float f, WorldRenderContext context) {
         if (! (til instanceof TFCPresser)) return;
         TFCPresser tile = (TFCPresser)til;
         GL11.glPushMatrix();
-        glEnable(GL_BLEND);
-        glEnable(GL_LIGHTING);
-        GL11.glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
         //Rotate and move the model into position
         GL11.glTranslated(x + .5f, y+ .6f, z + .5f);
@@ -63,23 +39,16 @@ public class TESRTFCPresser extends TileEntitySpecialRenderer {
         GL11.glRotatef((front.offsetX == 1 ? 180 : 0) + front.offsetZ*90f, 0, 1, 0);
 
         bindTexture(texture);
-        GL11.glCallList(bodyLists);
+        model.renderPart(context, "body");
 
         if(tile.raisingTimer > -40){
-            float raiseAmountToGo = (float) Math.floor(tile.raisingTimer + 1.0f);
-            float offset = raiseAmountToGo - tile.TESRRasingTimer;
-            float timer = ((tile.TESRRasingTimer + offset/8.0f)+42)/40.0f;
-            tile.TESRRasingTimer = (tile.TESRRasingTimer + offset/8.0f);
+            float interpolated = tile.prevTESRRasingTimer + (tile.TESRRasingTimer - tile.prevTESRRasingTimer) * f;
+            float timer = (interpolated + 42) / 40F;
             float factorDown = (float) Math.max(0.0f, Math.min(1.0f, 1-Math.pow(timer, 4f))) * .5f;
             float factorUp = Math.max(0.0f, Math.min(1.0f, timer* 1.3f - 1.6f)) * .5f;
             GL11.glTranslated(0, timer>1?factorUp-0.5 :factorDown - 0.5, 0);
-        }else tile.TESRRasingTimer = tile.raisingTimer;
-        if(tile.raisingTimer == 1 && !tile.displayedParticles){
-            tile.getWorld().spawnParticle("iconcrack_"+ ST.id(OP.ingotDouble.mat(MT.Fe,0))+"_"+ ST.meta(OP.ingotDouble.mat(MT.Fe,0)),tile.xCoord + 0.5f, tile.yCoord - 0.5f, tile.zCoord + 0.5f, tile.rng(10)/50f - 0.1f,0.1f,tile.rng(10)/50f - 0.1f);
-            tile.displayedParticles = true;
         }
-
-        GL11.glCallList(bodyLists+1);
+        model.renderPart(context, "rod");
 
         GL11.glColor4f(1f, 1f, 1f, 1f);
 

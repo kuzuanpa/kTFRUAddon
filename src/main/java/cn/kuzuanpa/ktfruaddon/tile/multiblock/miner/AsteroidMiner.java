@@ -139,7 +139,18 @@ public class AsteroidMiner extends TileEntityBase10MultiBlockBase implements ITi
 
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {
-        if(!aIsServerSide)return;
+        if (!aIsServerSide) {
+            if (clientRocketSendTimer > 0 && clientRocketSendTimer <= CLIENT_FLIGHT_TICKS) clientRocketSendTimer++;
+            if (clientRocketSendTimer < 0 && --clientRocketSendTimer <= -CLIENT_FLIGHT_TICKS) clientRocketSendTimer = 0;
+            float height = getClientRocketHeight(0);
+            if (mStructureOkay && clientRocketSendTimer != 0 && clientRocketSendTimer <= CLIENT_FLIGHT_TICKS && height > 0) {
+                double px = utils.getRealX(mFacing, xCoord, 1D, 4D) - 1 + rng(10) / 5F;
+                double pz = utils.getRealZ(mFacing, zCoord, 1D, 4D) - 1 + rng(10) / 5F;
+                worldObj.spawnParticle("smoke", px, yCoord + 0.9 + height, pz, rng(10) / 50F - 0.1F, -2, rng(10) / 50F - 0.1F);
+                worldObj.spawnParticle("flame", px, yCoord + 0.9 + height, pz, rng(10) / 50F - 0.1F, -2, rng(10) / 50F - 0.1F);
+            }
+            return;
+        }
 
         receivedEnergyLast=receivedEnergy;
         receivedEnergy=new ArrayList<>();
@@ -324,7 +335,18 @@ public class AsteroidMiner extends TileEntityBase10MultiBlockBase implements ITi
     public AxisAlignedBB getRenderBoundingBox() {
         ChunkCoordinates startPos = utils.getRealCoord(mFacing, xCoord, yCoord, zCoord, -1, -5, -1);
         ChunkCoordinates endPos = utils.getRealCoord(mFacing, xCoord, yCoord, zCoord, 1, 255, 5);
-        return AxisAlignedBB.getBoundingBox(startPos.posX, startPos.posY,startPos.posZ, endPos.posX,endPos.posY,endPos.posZ);
+        return AxisAlignedBB.getBoundingBox(Math.min(startPos.posX, endPos.posX), startPos.posY,
+                Math.min(startPos.posZ, endPos.posZ), Math.max(startPos.posX, endPos.posX) + 1,
+                yCoord + Math.max(16, getClientRocketHeight(1) + 16), Math.max(startPos.posZ, endPos.posZ) + 1);
+    }
+
+    public static final int CLIENT_FLIGHT_TICKS = 267;
+
+    public float getClientRocketHeight(float partialTick) {
+        float timer = (clientRocketSendTimer > 0 ? clientRocketSendTimer + partialTick
+                : clientRocketSendTimer < 0 ? clientRocketSendTimer - partialTick : 0) * 3;
+        return (float) (timer > 0 ? Math.pow(timer / 80F, 3)
+                : timer < 0 ? Math.pow(Math.max(0, 10 + timer / 80F), 2.4) : 0);
     }
 
     @Override
