@@ -224,8 +224,6 @@ public class DustStorage extends TileEntityBase10MultiBlockBase implements IWail
         }
     }
 
-    // Reserve stable slots for all five forms, but return contents only for enabled outputs.
-    // Keeping sided slot IDs stable also lets inventory adapters observe toggles without reconnecting.
     @Override public ItemStack[] getDefaultInventory(NBTTagCompound nbt) { return new ItemStack[INVENTORY_SIZE]; }
     @Override public boolean canSave(int slot) { return slot == 0; }
     @Override public int getSizeInventory() { return INVENTORY_SIZE; }
