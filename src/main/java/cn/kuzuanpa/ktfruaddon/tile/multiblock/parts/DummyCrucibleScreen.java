@@ -162,6 +162,11 @@ public class DummyCrucibleScreen extends TileEntityBase09FacingSingle implements
     @Override public void setDesign(int aDesign) {this.mDesign = aDesign;}
     @Override public int getDesign(){return mDesign;}
     @Override
+    public void onBlockAdded() {
+        notifyAround();
+    }
+
+    @Override
     public boolean breakBlock() {
         notifyTarget();
         return super.breakBlock();

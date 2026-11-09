@@ -173,6 +173,10 @@ public class WirelessEnergyReceiver extends TileEntityBase09FacingSingle impleme
     @Override public void setTargetPos(ChunkCoordinates aCoords) {mTargetPos = aCoords;}
     @Override public void setDesign(int aDesign) {this.mDesign = aDesign;}
     @Override public int getDesign() {return mDesign;}
+    @Override
+    public void onBlockAdded() {
+        notifyAround();
+    }
 
     @Override
     public boolean breakBlock() {

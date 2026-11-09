@@ -139,6 +139,7 @@ public class AsteroidMiner extends TileEntityBase10MultiBlockBase implements ITi
 
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {
+        super.onTick2(aTimer, aIsServerSide);
         if (!aIsServerSide) {
             if (clientRocketSendTimer > 0 && clientRocketSendTimer <= CLIENT_FLIGHT_TICKS) clientRocketSendTimer++;
             if (clientRocketSendTimer < 0 && --clientRocketSendTimer <= -CLIENT_FLIGHT_TICKS) clientRocketSendTimer = 0;

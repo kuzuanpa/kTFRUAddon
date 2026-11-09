@@ -102,6 +102,7 @@ public class SunHeaterMirrorLarge extends TileEntityBase10MultiBlockBase impleme
     public boolean[] getValidSides() {return SIDES_BACK;}
     @Override
     public void onTick2(long aTimer, boolean isServerside){
+        super.onTick2(aTimer, isServerside);
         if(isServerside&&target!=null) ITileEntityEnergy.Util.insertEnergyInto(TD.Energy.HU,SIDE_BOTTOM,generateRate,1,this,target);
 
         if(isServerside) return;

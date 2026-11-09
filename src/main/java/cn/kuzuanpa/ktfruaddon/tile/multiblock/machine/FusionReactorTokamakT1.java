@@ -171,6 +171,7 @@ public class FusionReactorTokamakT1 extends TileEntityBase10MultiBlockBase imple
     }
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {
+        super.onTick2(aTimer, aIsServerSide);
         if (!aIsServerSide) return;
         mSuccessful = false;
         mOutputRate = 0;

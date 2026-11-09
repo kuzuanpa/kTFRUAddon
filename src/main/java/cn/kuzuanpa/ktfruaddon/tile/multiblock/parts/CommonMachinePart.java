@@ -46,7 +46,8 @@ public class CommonMachinePart extends MultiTileEntityBasicMachine implements IM
     @Override
     public void writeToNBT2(NBTTagCompound aNBT) {
         super.writeToNBT2(aNBT);
-        IMultiBlockPart.writeToNBT(aNBT,mTargetPos,mDesign);
+        IMultiBlockPart.
+                writeToNBT(aNBT,mTargetPos,mDesign);
     }
 
     public ChunkCoordinates mTargetPos = null;
@@ -74,6 +75,11 @@ public class CommonMachinePart extends MultiTileEntityBasicMachine implements IM
     @Override public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
         if (machineControl().handleMeterTool(aTool, aChatReturn)) return 10000;
         return super.onToolClick2(aTool, aRemainingDurability, aQuality, aPlayer, aChatReturn, aPlayerInventory, aSneaking, aStack, aSide, aHitX, aHitY, aHitZ);
+    }
+
+    @Override
+    public void onBlockAdded() {
+        notifyAround();
     }
 
     @Override

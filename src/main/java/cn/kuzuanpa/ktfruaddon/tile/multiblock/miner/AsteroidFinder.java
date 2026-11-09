@@ -161,6 +161,7 @@ public class AsteroidFinder extends TileEntityBase10MultiBlockBase implements IT
 
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {
+        super.onTick2(aTimer, aIsServerSide);
         if(!aIsServerSide)return;
 
         receivedEnergyLast=receivedEnergy;

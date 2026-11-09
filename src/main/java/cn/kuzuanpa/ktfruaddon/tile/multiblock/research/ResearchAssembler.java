@@ -121,7 +121,7 @@ public class ResearchAssembler extends MultiResearchRequiredBasicMachine impleme
     @Override
     public DelegatorTileEntity<TileEntity> getItemOutputTarget(byte aSide) {
         DelegatorTileEntity<TileEntity> te = WD.te(this.worldObj, utils.getRealX(mFacing,xCoord,3,0), this.yCoord , utils.getRealZ(mFacing,zCoord,3,0), mFacing, false);
-        if (te == null || te.mTileEntity == null) return this.delegator(aSide);
+        if (te == null || te.mTileEntity == null) return this.delegator(SIDE_INVALID);
         return new DelegatorTileEntity<>(te.mTileEntity, OPOS[aSide]);
     }
 

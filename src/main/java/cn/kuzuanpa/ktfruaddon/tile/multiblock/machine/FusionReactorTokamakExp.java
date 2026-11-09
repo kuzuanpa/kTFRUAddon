@@ -154,6 +154,7 @@ public class FusionReactorTokamakExp extends TileEntityBase10MultiBlockBase impl
     }
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {
+        super.onTick2(aTimer, aIsServerSide);
         if (!aIsServerSide) return;
         mOutputRate = 0;
         if (!mStructureOkay){

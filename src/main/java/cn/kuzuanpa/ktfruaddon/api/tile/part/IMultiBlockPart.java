@@ -16,18 +16,23 @@
 
 package cn.kuzuanpa.ktfruaddon.api.tile.part;
 
-import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import gregapi.block.multitileentity.IMultiTileEntity;
 import gregapi.code.TagData;
+import gregapi.data.CS;
 import gregapi.data.LH;
+import gregapi.random.IHasWorldAndCoords;
 import gregapi.tileentity.base.TileEntityBase01Root;
 import gregapi.tileentity.data.ITileEntityProgress;
+import gregapi.tileentity.delegate.DelegatorTileEntity;
 import gregapi.tileentity.energy.ITileEntityEnergyDataCapacitor;
 import gregapi.tileentity.machines.ITileEntityRunningPowerSaving;
 import gregapi.tileentity.machines.ITileEntityRunningSuccessfully;
 import gregapi.tileentity.machines.ITileEntitySwitchableMode;
 import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.tileentity.multiblocks.ITileEntityMultiBlockController;
+import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 import gregapi.util.UT;
 import gregapi.util.WD;
 import mcp.mobius.waila.api.IWailaConfigHandler;
@@ -35,21 +40,34 @@ import mcp.mobius.waila.api.IWailaDataAccessor;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChunkCoordinates;
-import net.minecraft.world.World;
 
 import java.util.Collection;
 import java.util.List;
 
 import static gregapi.data.CS.*;
 
-/**A part is also a GT control facade: covers query the part itself instead of the controller,
- * so every capability has to be forwarded from the part to {@link #getTarget(boolean)}.**/
-public interface IMultiBlockPart extends IWailaTile, ITileEntityRunningSuccessfully, ITileEntityRunningPowerSaving,
+/**Any part that don't extend Gt's MultiTileEntityMultiBlockPart.
+ * You should call writeToNBT() and readTargetPosFromNBT() from Tile to save part infomations,
+ * and call notifyTarget() when breakBlock() or onBlockAdded()**/
+public interface IMultiBlockPart extends IHasWorldAndCoords, IWailaTile, ITileEntityRunningSuccessfully, ITileEntityRunningPowerSaving, IMultiTileEntity.IMTE_BreakBlock, IMultiTileEntity.IMTE_OnBlockAdded,
         ITileEntitySwitchableOnOff, ITileEntitySwitchableMode, ITileEntityProgress, ITileEntityEnergyDataCapacitor {
     ChunkCoordinates getTargetPos();
     default void notifyTarget(){
         ITileEntityMultiBlockController tTarget = getTarget(false);
         if (tTarget != null) tTarget.onStructureChange();
+    }
+    default void notifyAround(){
+        for(byte tSide : CS.ALL_SIDES_VALID) {
+            DelegatorTileEntity<TileEntity> tDelegator = this.getAdjacentTileEntity(tSide);
+            if (tDelegator.mTileEntity instanceof MultiTileEntityMultiBlockPart) {
+                ITileEntityMultiBlockController tController = ((MultiTileEntityMultiBlockPart)tDelegator.mTileEntity).getTarget(false);
+                if (tController != null) {
+                    tController.onStructureChange();
+                }
+            } else if (tDelegator.mTileEntity instanceof ITileEntityMultiBlockController) {
+                ((ITileEntityMultiBlockController)tDelegator.mTileEntity).onStructureChange();
+            }
+        }
     }
     void setTargetPos(ChunkCoordinates pos);
 
@@ -67,24 +85,20 @@ public interface IMultiBlockPart extends IWailaTile, ITileEntityRunningSuccessfu
     }
     /**@param aCheckValidity send checkStructure request to target to ensure structure is valid**/
     default ITileEntityMultiBlockController getTarget(boolean aCheckValidity) {
-        if (getTargetPos() == null) {
-            return null;
-        } else {
-            if (getTarget2() == null || getTarget2().isDead()) {
-                setTarget(null);
-                if (getWorld().blockExists(getTargetPos().posX, getTargetPos().posY, getTargetPos().posZ)) {
-                    TileEntity tTarget = WD.te(getWorld(), getTargetPos(), true);
-                    if (tTarget instanceof ITileEntityMultiBlockController && ((ITileEntityMultiBlockController) tTarget).isInsideStructure(getX(), getY(), getZ())) {
-                        setTarget((ITileEntityMultiBlockController) tTarget);
-                    } else {
-                        setTarget(null);
-                    }
+        if (getTargetPos() == null) return null;
+
+        if (getTarget2() == null || getTarget2().isDead()) {
+            setTarget(null);
+            if (getWorld().blockExists(getTargetPos().posX, getTargetPos().posY, getTargetPos().posZ)) {
+                TileEntity tTarget = WD.te(getWorld(), getTargetPos(), true);
+                if (tTarget instanceof ITileEntityMultiBlockController && ((ITileEntityMultiBlockController) tTarget).isInsideStructure(getX(), getY(), getZ())) {
+                    setTarget((ITileEntityMultiBlockController) tTarget);
+                } else {
+                    setTarget(null);
                 }
             }
-
-            return aCheckValidity && getTarget2() != null && !getTarget2().checkStructure(false) ? null : getTarget2();
         }
-
+        return aCheckValidity && getTarget2() != null && !getTarget2().checkStructure(false) ? null : getTarget2();
     }
     void setTarget(ITileEntityMultiBlockController target);
     default MachineControl machineControl() {return MachineControl.of(this);}
@@ -98,10 +112,6 @@ public interface IMultiBlockPart extends IWailaTile, ITileEntityRunningSuccessfu
     void setDesign(int design);
     int getDesign();
     ITileEntityMultiBlockController getTarget2();
-    int getX();
-    int getY();
-    int getZ();
-    World getWorld();
     short getMultiTileEntityID();
     short getMultiTileEntityRegistryID();
 

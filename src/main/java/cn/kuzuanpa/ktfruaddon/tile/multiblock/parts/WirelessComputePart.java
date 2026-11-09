@@ -211,12 +211,16 @@ public class WirelessComputePart extends TileEntityBase09FacingSingle implements
     }
 
     @Override
+    public void onBlockAdded() {
+        notifyAround();
+    }
+
+    @Override
     public boolean breakBlock() {
         if (isServerSide()) stop();
         notifyTarget();
         return super.breakBlock();
     }
-
     public void addToolTips(List<String> aList, ItemStack aStack, boolean aF3_H) {
         aList.add(LH.Chat.CYAN + mType.prefixedDesc(mMaxProvided));
         aList.add(LH.Chat.DGRAY + String.format("Wireless loss: %.2f%%", mLossRate * 100F));

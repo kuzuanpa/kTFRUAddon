@@ -105,6 +105,7 @@ public abstract class MultiBatteryBase extends TileEntityBase10MultiBlockBase im
     }
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {
+        super.onTick2(aTimer, aIsServerSide);
         if (!aIsServerSide) return;
         mActive = (mEnergyStored > mOutput);
         mOutputVoltageLast = 0;

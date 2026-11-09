@@ -116,6 +116,7 @@ public class ElectromagnetCrucible extends TileEntityBase10MultiBlockBase implem
     }
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {
+        super.onTick2(aTimer, aIsServerSide);
         if(!aIsServerSide)return;
         receivedEnergyLast = receivedEnergy;
         receivedEnergy = new ArrayList<>();

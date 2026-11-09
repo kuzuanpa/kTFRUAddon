@@ -130,6 +130,11 @@ public class TransformerPart extends TileEntityBase09FacingSingle implements IMu
     @Override public void setDesign(int aDesign) {this.mDesign = aDesign;}
     @Override public int getDesign(){return mDesign;}
     @Override
+    public void onBlockAdded() {
+        notifyAround();
+    }
+
+    @Override
     public boolean breakBlock() {
         notifyTarget();
         return super.breakBlock();

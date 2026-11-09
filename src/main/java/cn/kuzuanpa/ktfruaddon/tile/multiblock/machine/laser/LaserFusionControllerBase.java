@@ -108,6 +108,7 @@ public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlo
     protected final long getPeakEnergy() { return (long) laserArrayCount() * peakEnergyPerLaserArray(); }
 
     @Override public void onTick2(long timer, boolean serverSide) {
+        super.onTick2(timer, serverSide);
         if (!serverSide) return;
         if (!mStructureOkay) {
             mState.set(STATE_ERROR);
