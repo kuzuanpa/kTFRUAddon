@@ -21,6 +21,8 @@ import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputePower;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputeUserComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.IComputerClusterController;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.IComputerClusterUser;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.research.MultiResearchTableBase;
@@ -140,7 +142,7 @@ public abstract class AiResearchControllerBase extends MultiResearchTableBase im
     }
 
     protected void updateResearchAutomation() {
-        if (!mStructureOkay) {
+        if (!mStructureOkay || !getStateOnOff()) {
             stopWithStatus(STATUS_OFFLINE);
             return;
         }
@@ -217,6 +219,7 @@ public abstract class AiResearchControllerBase extends MultiResearchTableBase im
     // GUI / Tooltip
     @Override
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide()) return true;
         if (!mStructureOkay) aPlayer.addChatMessage(new ChatComponentText(LH.Chat.RED + LH.get(I18nHandler.STRUCTURE_ERR)));
         ItemStack equippedItem = aPlayer.getCurrentEquippedItem();
@@ -258,4 +261,15 @@ public abstract class AiResearchControllerBase extends MultiResearchTableBase im
     @Override public @Nullable UUID getUUID() {return computeUser.getUUID();}
     @Override public void setUUID(UUID uuid) {computeUser.setUUID(uuid);}
     @Override public void onComputerPowerReleased() {computeUser.onReleased(); requestedComputePower = 0L; computeStatus = STATUS_INSUFFICIENT;}
+
+    @Override public boolean isRunningPossible() {return getCurrentProject() != null;}
+    @Override public boolean isRunning() {return getStateOnOff() && computeStatus == STATUS_RUNNING;}
+    @Override public MachineStatus getStatusOverride() {
+        if (!getStateOnOff() || !mStructureOkay) return null;
+        if (computeStatus == STATUS_UNBOUND) return MachineStatus.COMPUTE_UNBOUND;
+        if (computeStatus == STATUS_OFFLINE) return MachineStatus.COMPUTE_OFFLINE;
+        if (computeStatus == STATUS_INSUFFICIENT) return MachineStatus.COMPUTE_INSUFFICIENT;
+        return null;
+    }
+
 }

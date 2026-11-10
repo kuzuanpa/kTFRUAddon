@@ -23,6 +23,8 @@ import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputePower;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ICircuitChangeableTileEntity;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.IComputePart;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -151,6 +153,11 @@ public class QuantumStateAnalysisStation extends MultiResearchTableBase implemen
     public void onTick2(long aTimer, boolean aIsServerSide) {
         super.onTick2(aTimer, aIsServerSide);
         if (!aIsServerSide) return;
+        if (!getStateOnOff()) {
+            getComputeNodes().forEach(IComputePart::stop);
+            computePowerEnough = false;
+            return;
+        }
         if (aTimer % 20 == 0 || monitor == null) updateMonitor();
         if (!mStructureOkay) {
             computePowerEnough = false;
@@ -210,6 +217,7 @@ public class QuantumStateAnalysisStation extends MultiResearchTableBase implemen
 
     @Override
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide()) return true;
         if (!mStructureOkay) aPlayer.addChatMessage(new ChatComponentText(LH.Chat.RED + LH.get(I18nHandler.STRUCTURE_ERR)));
         ItemStack equippedItem = aPlayer.getCurrentEquippedItem();
@@ -262,4 +270,14 @@ public class QuantumStateAnalysisStation extends MultiResearchTableBase implemen
     }
 
     @Override public String getTileEntityName() { return "ktfru.multitileentity.30081"; }
+
+    @Override public boolean isRunningPossible() {return getCurrentProject() != null && hasSample();}
+    @Override public boolean isRunning() {return getStateOnOff() && status == STATUS_RUNNING;}
+    @Override public MachineStatus getStatusOverride() {
+        if (!getStateOnOff() || !mStructureOkay) return null;
+        if (status == STATUS_NO_COMPUTE) return MachineStatus.COMPUTE_INSUFFICIENT;
+        if (status == STATUS_NO_SAMPLE) return MachineStatus.ITEM_SHORTAGE;
+        return null;
+    }
+
 }

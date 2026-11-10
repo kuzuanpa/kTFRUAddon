@@ -18,6 +18,9 @@ import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.recipe.IKortexHandler;
 import cn.kuzuanpa.ktfruaddon.api.recipe.KortexWorker;
 import cn.kuzuanpa.ktfruaddon.api.recipe.recipeMaps;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import gregapi.data.FL;
 import gregapi.data.LH;
 import gregapi.fluid.FluidTankGT;
@@ -26,10 +29,15 @@ import gregapi.network.IPacket;
 import gregapi.old.Textures;
 import gregapi.recipes.Recipe;
 import gregapi.render.*;
+import gregapi.tileentity.data.ITileEntityProgress;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.util.UT;
 import gregapi.util.WD;
 import gregtech.tileentity.energy.reactors.MultiTileEntityReactorCore;
 import net.minecraft.block.Block;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.Entity;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.FluidStack;
@@ -39,7 +47,7 @@ import java.util.List;
 
 import static gregapi.data.CS.*;
 
-public class NuclearAttachmentNeutronLiquidBreeder extends MultiTileEntityReactorCore implements IKortexHandler {
+public class NuclearAttachmentNeutronLiquidBreeder extends MultiTileEntityReactorCore implements IKortexHandler, IMachineStatus, ITileEntityProgress, IWailaTile, ITileEntitySwitchableOnOff {
     public long mNeutrons = 0;
     public boolean mForcedStopped = false;
     public FluidTankGT mTankOutput = new FluidTankGT(64000);
@@ -50,6 +58,7 @@ public class NuclearAttachmentNeutronLiquidBreeder extends MultiTileEntityReacto
     // NBT
     @Override
     public void writeToNBT2(NBTTagCompound aNBT) {
+        aNBT.setBoolean(NBT_STOPPED, mForcedStopped);
         super.writeToNBT2(aNBT);
         aNBT.setLong("neutrons", mNeutrons);
         kortex.writeToNBT(aNBT);
@@ -57,6 +66,7 @@ public class NuclearAttachmentNeutronLiquidBreeder extends MultiTileEntityReacto
 
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {
+        mForcedStopped = aNBT.getBoolean(NBT_STOPPED);
         super.readFromNBT2(aNBT);
         mNeutrons = aNBT.getLong("neutrons");
         kortex = new KortexWorker(this, 0, recipeMaps.NeutronAbsorption, true);
@@ -226,4 +236,27 @@ public class NuclearAttachmentNeutronLiquidBreeder extends MultiTileEntityReacto
     public String getTileEntityName() {
         return "ktfru.multitileentity.reactor.attachment.neutron_liquid_breeder";
     }
+
+    @Override public KortexWorker[] getKortexWorkers() {return kortex == null ? NO_WORKERS : new KortexWorker[]{kortex};}
+
+
+    @Override public long getProgressValue(byte side) {return kortex == null ? 0 : kortex.mProgress;}
+    @Override public long getProgressMax(byte side) {return Math.max(1, kortex == null ? 0 : kortex.mMaxProgress);}
+
+
+    @Override public boolean onBlockActivated3(EntityPlayer player, byte side, float hitX, float hitY, float hitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, player)) return true;
+        return super.onBlockActivated3(player, side, hitX, hitY, hitZ);
+    }
+
+
+    @Override public boolean getStateOnOff() {return !mForcedStopped;}
+    @Override public boolean setStateOnOff(boolean on) {mForcedStopped = !on; markDirty(); return on;}
+
+
+    @Override public long onToolClick2(String tool, long durability, long quality, Entity player, List<String> lines, IInventory inventory, boolean sneaking, ItemStack stack, byte side, float hitX, float hitY, float hitZ) {
+        if (isServerSide() && TOOL_magnifyingglass.equals(tool) && lines != null) MachineControl.of(this).getStatusReport().renderLines(lines);
+        return super.onToolClick2(tool, durability, quality, player, lines, inventory, sneaking, stack, side, hitX, hitY, hitZ);
+    }
+
 }

@@ -17,6 +17,9 @@
 package cn.kuzuanpa.ktfruaddon.api.tile.base;
 
 import cn.kuzuanpa.ktfruaddon.api.code.CodeTranslate;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.utilLimitedOutputTarget.*;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.utils;
 import cpw.mods.fml.common.FMLLog;
@@ -33,6 +36,7 @@ import gregapi.tileentity.delegate.DelegatorTileEntity;
 import gregapi.tileentity.multiblocks.TileEntityBase10MultiBlockMachine;
 import gregapi.util.OM;
 import gregapi.util.ST;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.fluids.Fluid;
@@ -40,10 +44,11 @@ import net.minecraftforge.fluids.FluidStack;
 import org.apache.logging.log4j.Level;
 
 import java.util.Arrays;
+import java.util.List;
 
 import static gregapi.data.CS.*;
 
-public abstract class TileEntityBaseLimitedOutputMachine extends TileEntityBase10MultiBlockMachine {
+public abstract class TileEntityBaseLimitedOutputMachine extends TileEntityBase10MultiBlockMachine implements IMachineStatus, IWailaTile {
     MultiTileEntityRegistry kRegistry = MultiTileEntityRegistry.getRegistry("ktfru.multitileentity");
 
     public ItemStackSet<ItemStackContainer> getItemFilter(DelegatorTileEntity<TileEntity> target){
@@ -136,4 +141,16 @@ public abstract class TileEntityBaseLimitedOutputMachine extends TileEntityBase1
     public String getTileEntityName() {
         return "ktfru.multitileentity.base.limitedoutput";
     }
+
+    @Override public void onMagnifyingGlass(List<String> aChatReturn) {
+        super.onMagnifyingGlass(aChatReturn);
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+    }
+
+
+    @Override public boolean onBlockActivated3(EntityPlayer player, byte side, float hitX, float hitY, float hitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, player)) return true;
+        return super.onBlockActivated3(player, side, hitX, hitY, hitZ);
+    }
+
 }

@@ -858,7 +858,11 @@ public class ResearchTrees {
                             .addTask(new MiniGameCurrentControlTask(1024))
                             .addTask(new MiniGameFillTask(768))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30068)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30079)));
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30079)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32040)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32041)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32042)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32043)));
 
                     //主线：时空计算 -> 核尺度理论 -> 强力物质生产 -> 零点场论
                     ResearchProject todo013 = new ResearchProject(tree, "强力物质理论", "时空计算让我们能够描述约束场的尺度与演化。以刻金为稳定的亚量子结构基准，在亚量子干涉仪中观测质子与中子的核束缚响应，并记录核尺度约束响应。将两类记录各提交八份，结合量子与时空计算建立强相互作用约束模型，为下一步强力物质生产提供理论依据。此时完成的是材料理论，尚未制造强力物质", Items.paper, 0, 62)

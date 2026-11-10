@@ -19,6 +19,7 @@ import cn.kuzuanpa.ktfruaddon.api.code.BoundingBox;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.base.TileEntityBaseControlledMachine;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -53,6 +54,7 @@ import java.util.List;
 
 import static gregapi.data.CS.SIDE_BOTTOM;
 import static gregapi.data.CS.T;
+
 public class MaskAlignerUV extends TileEntityBaseControlledMachine implements IMultiBlockInventory, SpecialPartPredicate.IReceiveSpecialPart {
     ChunkCoordinates lastFailedPos=null;
     static IStringBaseStructure structure = new LayerStructure(StructureContext.Axis.Y).layerRule("AB")
@@ -78,6 +80,7 @@ public class MaskAlignerUV extends TileEntityBaseControlledMachine implements IM
         return lastFailedPos==null;
     }
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide())return true;
 
         if(!mStructureOkay)aPlayer.addChatMessage(new ChatComponentText(LH.Chat.RED+LH.get(I18nHandler.STRUCTURE_ERR)));

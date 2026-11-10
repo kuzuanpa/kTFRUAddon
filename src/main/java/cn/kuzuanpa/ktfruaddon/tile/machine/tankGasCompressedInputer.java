@@ -14,11 +14,17 @@
  */
 
 
-
 package cn.kuzuanpa.ktfruaddon.tile.machine;
 
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.tile.ICompressGasTank;
+import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import gregapi.code.TagData;
 import gregapi.data.FL;
 import gregapi.data.LH;
@@ -32,9 +38,12 @@ import gregapi.render.ITexture;
 import gregapi.tileentity.base.TileEntityBase09FacingSingle;
 import gregapi.tileentity.delegate.DelegatorTileEntity;
 import gregapi.tileentity.energy.ITileEntityEnergy;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 import net.minecraft.block.Block;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.FluidStack;
@@ -46,7 +55,7 @@ import java.util.List;
 
 import static gregapi.data.CS.*;
 
-public class tankGasCompressedInputer extends TileEntityBase09FacingSingle implements ITileEntityEnergy,IFluidHandler {
+public class tankGasCompressedInputer extends TileEntityBase09FacingSingle implements ITileEntityEnergy,IFluidHandler, IMachineStatus, IWailaTile, ITileEntitySwitchableOnOff, IMachineMeter {
     public static TagData mEnergyTypeAccepted = TD.Energy.KU;
     public long mInput=0,mInputMin=0,mInputMax=0;
     public boolean hasEnergyInput = false;
@@ -63,6 +72,7 @@ public class tankGasCompressedInputer extends TileEntityBase09FacingSingle imple
     }
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {
+        control.readFromNBT(aNBT);
         super.readFromNBT2(aNBT);
 
         if (aNBT.hasKey(NBT_INPUT)) {mInput = aNBT.getLong(NBT_INPUT); mInputMin = mInput / 2; mInputMax = mInput * 2;}
@@ -114,6 +124,7 @@ public class tankGasCompressedInputer extends TileEntityBase09FacingSingle imple
 
     @Override
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         return false;
     }
 
@@ -126,8 +137,8 @@ public class tankGasCompressedInputer extends TileEntityBase09FacingSingle imple
     public IFluidTank[] getFluidTanks2(byte aSide) {
         return mTank.AS_ARRAY;
     }
-    @Override
-    public long doInject(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+    protected long doInjectUnmetered(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+        if (!getStateOnOff()) return 0;
         aSize = Math.abs(aSize);
         if (aSize > getEnergySizeInputMax(aEnergyType, aSide)) {
             if (aDoInject) overcharge(aSize, aEnergyType);
@@ -173,4 +184,47 @@ public class tankGasCompressedInputer extends TileEntityBase09FacingSingle imple
     public boolean canDrop(int aSlot) {
         return false;
     }
+
+    @Override public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.of(this).handleMeterTool(aTool, aChatReturn)) return 1;
+        if (isServerSide() && gregapi.data.CS.TOOL_magnifyingglass.equals(aTool) && aChatReturn != null) {
+            MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+            return 1;
+        }
+        return super.onToolClick2(aTool, aRemainingDurability, aQuality, aPlayer, aChatReturn, aPlayerInventory, aSneaking, aStack, aSide, aHitX, aHitY, aHitZ);
+    }
+
+
+    public final MachineControlComponent control = new MachineControlComponent(this, this::updateClientData);
+    @Override public boolean getStateOnOff() {return control.getStateOnOff();}
+    @Override public boolean setStateOnOff(boolean on) {control.setStateOnOff(on); markDirty(); return getStateOnOff();}
+
+
+    @Override public void writeToNBT2(NBTTagCompound aNBT) {
+        super.writeToNBT2(aNBT);
+        control.writeToNBT(aNBT);
+    }
+
+
+    @Override public boolean isRunningPossible() {return mTank.has();}
+    @Override public boolean isRunning() {return getStateOnOff() && (mState == 2);}
+
+
+    @Override public List<IWailaInfoProvider> getWailaInfos(List<IWailaInfoProvider> current) {
+        current.add(new InfoTank("", "", mTank));
+        return current;
+    }
+
+
+    protected final MachineMeterComponent meter = new MachineMeterComponent(this);
+    @Override public IMeterDetectable.MeterData[] getMeterReceived() {return meter.getMeterReceived();}
+    @Override public IMeterDetectable.MeterData[] getMeterEmitted() {return meter.getMeterEmitted();}
+
+
+    @Override public long doInject(TagData type, byte side, long size, long amount, boolean inject) {
+        long accepted = doInjectUnmetered(type, side, size, amount, inject);
+        if (inject) meter.received(type, size, accepted);
+        return accepted;
+    }
+
 }

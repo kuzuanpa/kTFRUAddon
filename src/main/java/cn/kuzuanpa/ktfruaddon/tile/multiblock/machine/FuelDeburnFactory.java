@@ -17,6 +17,9 @@ package cn.kuzuanpa.ktfruaddon.tile.multiblock.machine;
 
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -60,7 +63,7 @@ import java.util.List;
 
 import static gregapi.data.CS.*;
 
-public class FuelDeburnFactory extends TileEntityBase10MultiBlockMachine implements ITileEntityEnergy, IMultiBlockEnergy, ITileEntityTemperature, ITileEntityComputerizable {
+public class FuelDeburnFactory extends TileEntityBase10MultiBlockMachine implements ITileEntityEnergy, IMultiBlockEnergy, ITileEntityTemperature, ITileEntityComputerizable, IMachineStatus, IWailaTile {
 
     public long mTempMax = 4000, mMassTotal=1,mMassSelf=1,maxStrictEUt=1024,mMassLast=1;
     public float mTemp = C, recipeBestTemp= C, recipeFactor = 0.1F;
@@ -241,6 +244,7 @@ public class FuelDeburnFactory extends TileEntityBase10MultiBlockMachine impleme
     }
 
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide())return true;
 
         if(!mStructureOkay)aPlayer.addChatMessage(new ChatComponentText(LH.Chat.RED+LH.get(I18nHandler.STRUCTURE_ERR)));
@@ -564,4 +568,10 @@ public class FuelDeburnFactory extends TileEntityBase10MultiBlockMachine impleme
     public byte isProvidingWeakPower2(byte aSide) {return (byte) (7+(mTemp - recipeBestTemp)/50F);}
     @Override
     public String getTileEntityName() {return "ktfru.multitileentity.multiblock.fuel_deburner";}
+
+    @Override public void onMagnifyingGlass(List<String> aChatReturn) {
+        super.onMagnifyingGlass(aChatReturn);
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+    }
+
 }

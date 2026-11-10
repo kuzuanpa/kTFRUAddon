@@ -16,6 +16,10 @@ package cn.kuzuanpa.ktfruaddon.tile.multiblock.research;
 
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.research.task.IResearchTask;
+import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import gregapi.code.TagData;
@@ -24,7 +28,9 @@ import gregapi.data.TD;
 import gregapi.gui.ContainerClientDefault;
 import gregapi.gui.ContainerCommonDefault;
 import gregapi.tileentity.energy.ITileEntityEnergy;
+import gregapi.tileentity.energy.ITileEntityEnergyDataCapacitor;
 import gregapi.tileentity.multiblocks.IMultiBlockEnergy;
+import gregapi.tileentity.multiblocks.IMultiBlockEnergyDataCapacitor;
 import gregapi.tileentity.multiblocks.IMultiBlockInventory;
 import gregapi.util.UT;
 import net.minecraft.entity.Entity;
@@ -41,7 +47,7 @@ import java.util.List;
 
 import static gregapi.data.CS.NBT_ENERGY;
 
-public abstract class MultiResearchItemScopeBase extends MultiResearchTableBase implements ITileEntityEnergy, IMultiBlockEnergy, IMultiBlockInventory {
+public abstract class MultiResearchItemScopeBase extends MultiResearchTableBase implements ITileEntityEnergy, IMultiBlockEnergy, IMultiBlockInventory, ITileEntityEnergyDataCapacitor, IMultiBlockEnergyDataCapacitor, IMachineMeter {
     protected static final TagData ENERGY_TYPE = TD.Energy.EU;
     protected long mEnergyStored = 0;
     protected long mEnergyPerItem = 4096;
@@ -125,6 +131,7 @@ public abstract class MultiResearchItemScopeBase extends MultiResearchTableBase 
 
     @Override
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide()) return true;
         if (!mStructureOkay) aPlayer.addChatMessage(new ChatComponentText(LH.Chat.RED + LH.get(I18nHandler.STRUCTURE_ERR)));
 
@@ -188,8 +195,8 @@ public abstract class MultiResearchItemScopeBase extends MultiResearchTableBase 
         return aSlot == 0;
     }
 
-    @Override
-    public long doInject(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+    protected long doInjectUnmetered(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+        if (!getStateOnOff()) return 0;
         aSize = Math.abs(aSize);
         if (!ENERGY_TYPE.equals(aEnergyType) || aSize <= 0 || aAmount <= 0) return 0;
         if (aSize > mInputMax) {
@@ -261,4 +268,28 @@ public abstract class MultiResearchItemScopeBase extends MultiResearchTableBase 
     public Collection<TagData> getEnergyTypes(byte aSide) {
         return ENERGY_TYPE.AS_LIST;
     }
+
+    @Override public boolean isEnergyCapacitorType(TagData type, byte side) {return type == ENERGY_TYPE;}
+    @Override public Collection<TagData> getEnergyCapacitorTypes(byte side) {return ENERGY_TYPE.AS_LIST;}
+    @Override public long getEnergyStored(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mEnergyStored : 0;}
+    @Override public long getEnergyCapacity(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mEnergyCapacity : 0;}
+
+
+    protected final MachineMeterComponent meter = new MachineMeterComponent(this);
+    @Override public IMeterDetectable.MeterData[] getMeterReceived() {return meter.getMeterReceived();}
+    @Override public IMeterDetectable.MeterData[] getMeterEmitted() {return meter.getMeterEmitted();}
+
+
+    @Override public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.of(this).handleMeterTool(aTool, aChatReturn)) return 1;
+        return super.onToolClick2(aTool, aRemainingDurability, aQuality, aPlayer, aChatReturn, aPlayerInventory, aSneaking, aStack, aSide, aHitX, aHitY, aHitZ);
+    }
+
+
+    @Override public long doInject(TagData type, byte side, long size, long amount, boolean inject) {
+        long accepted = doInjectUnmetered(type, side, size, amount, inject);
+        if (inject) meter.received(type, size, accepted);
+        return accepted;
+    }
+
 }

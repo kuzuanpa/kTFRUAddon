@@ -92,7 +92,7 @@ public abstract class MultiTransformerBase extends MultiBatteryBase {
         long outputAmpere = (mMode == 0 ? amount : Math.min(mMode, amount));
         if (outputAmpere > 0) {
             long outputVoltage = Math.min(mOutputMax, energyConsume / outputAmpere);
-            long tAmountUsed = ITileEntityEnergy.Util.emitEnergyToSide(mEnergyTypeOut, getEmittingSide(), outputVoltage, outputAmpere, getEmittingTileEntity());
+            long tAmountUsed = meter.emitEnergyToSide(mEnergyTypeOut, getEmittingSide(), outputVoltage, outputAmpere, getEmittingTileEntity());
             mOutputAmpereLast = tAmountUsed;
             mOutputVoltageLast = outputVoltage;
             mEnergyStored -= outputVoltage * tAmountUsed * 10000 / mEfficiency;

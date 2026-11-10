@@ -17,7 +17,12 @@ package cn.kuzuanpa.ktfruaddon.tile.computerCluster.controller;
 import cn.kuzuanpa.ktfruaddon.api.code.SingleEntry;
 import cn.kuzuanpa.ktfruaddon.api.code.WorldPos;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.*;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.SpecialPartPredicate;
@@ -28,6 +33,7 @@ import gregapi.block.multitileentity.IMultiTileEntity;
 import gregapi.data.LH;
 import gregapi.network.INetworkHandler;
 import gregapi.network.IPacket;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.tileentity.multiblocks.TileEntityBase10MultiBlockBase;
 import gregapi.util.OM;
 import gregapi.util.UT;
@@ -54,7 +60,7 @@ import static cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.Constants.STATE_NO
 import static cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.Constants.STATE_OFFLINE;
 import static gregapi.data.CS.*;
 
-public class ControllerBase extends TileEntityBase10MultiBlockBase implements IReachabilityLimitedController, IMultiTileEntity.IMTE_SyncDataByteArray, SpecialPartPredicate.IReceiveSpecialPart {
+public class ControllerBase extends TileEntityBase10MultiBlockBase implements IReachabilityLimitedController, IMultiTileEntity.IMTE_SyncDataByteArray, SpecialPartPredicate.IReceiveSpecialPart, IMachineStatus, IWailaTile, ITileEntitySwitchableOnOff {
     @Override
     public String getTileEntityName() {
         return "ktfru.multitileentity.computecluster.controller.base";
@@ -66,6 +72,7 @@ public class ControllerBase extends TileEntityBase10MultiBlockBase implements IR
     boolean clusterRecoveryPending = false;
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {
+        control.readFromNBT(aNBT);
         super.readFromNBT2(aNBT);
         IComputerClusterController.readFromNBT(aNBT,this);
         clusterRecoveryPending = !clusterControllers.isEmpty();
@@ -75,6 +82,7 @@ public class ControllerBase extends TileEntityBase10MultiBlockBase implements IR
 
     @Override
     public void writeToNBT2(NBTTagCompound aNBT) {
+        control.writeToNBT(aNBT);
         super.writeToNBT2(aNBT);
         IComputerClusterController.writeToNBT(aNBT,this);
         aNBT.setByte(NBT_STATE, mState);
@@ -312,6 +320,7 @@ public class ControllerBase extends TileEntityBase10MultiBlockBase implements IR
 
     @Override
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if(isServerSide()) {
             if(!mStructureOkay) aPlayer.addChatMessage(new ChatComponentText(LH.Chat.RED+LH.get(I18nHandler.STRUCTURE_ERR)));
 
@@ -393,7 +402,7 @@ public class ControllerBase extends TileEntityBase10MultiBlockBase implements IR
      * keep them started, and a broken structure has to stop them again.
      */
     public void updateComputeParts() {
-        if (!mStructureOkay) stopComputeParts();
+        if (!mStructureOkay || !getStateOnOff()) stopComputeParts();
             //Parts do not persist their running state, a reloaded controller has to start them again.
             //The demand can change every cluster update, so also resize partially allocatable parts here.
         else startComputeParts();
@@ -465,7 +474,7 @@ public class ControllerBase extends TileEntityBase10MultiBlockBase implements IR
     public void updateProvidedComputePower() {
         long amount = 0L;
         //A broken structure or parts that never started must not keep feeding the cluster.
-        if (mStructureOkay && mState == STATE_NORMAL) for (IComputePart node : getComputeNodes()) {
+        if (getStateOnOff() && mStructureOkay && mState == STATE_NORMAL) for (IComputePart node : getComputeNodes()) {
             if(!node.getType().equals(mProvidedType))continue;
             if(!node.isActive())continue;
             amount += node.getComputePower();
@@ -570,6 +579,7 @@ public class ControllerBase extends TileEntityBase10MultiBlockBase implements IR
 
     @Override
     public void onMagnifyingGlass(List<String> aChatReturn) {
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
         super.onMagnifyingGlass(aChatReturn);
         if (lastFailedPos != null) aChatReturn.add(LH.get(I18nHandler.STRUCTURE_LAST_FAILED_POS) + " " + lastFailedPos);
     }
@@ -593,4 +603,18 @@ public class ControllerBase extends TileEntityBase10MultiBlockBase implements IR
 
     @Override public byte getDefaultSide() {return SIDE_FRONT;}
     @Override public boolean[] getValidSides() {return SIDES_HORIZONTAL;}
+
+    public final MachineControlComponent control = new MachineControlComponent(this, this::updateClientData);
+    @Override public boolean getStateOnOff() {return control.getStateOnOff();}
+    @Override public boolean setStateOnOff(boolean on) {control.setStateOnOff(on); if (!on) {stopComputeParts(); updateProvidedComputePower();} markDirty(); return getStateOnOff();}
+
+
+    @Override public boolean isRunningPossible() {return cluster != null && mProvidedAmount > 0;}
+    @Override public boolean isRunning() {return getStateOnOff() && mPartsStarted && mState == STATE_NORMAL;}
+    @Override public boolean isProcessing() {return isRunning() && cluster != null && getClusterComputeDemand(mProvidedAmount) > 0;}
+    @Override public MachineStatus getStatusOverride() {
+        if (!getStateOnOff() || !mStructureOkay) return null;
+        return mState == STATE_ERROR ? MachineStatus.COMPUTE_INSUFFICIENT : cluster == null ? MachineStatus.COMPUTE_UNBOUND : null;
+    }
+
 }

@@ -18,6 +18,13 @@ import Jama.EigenvalueDecomposition;
 import Jama.Matrix;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -36,7 +43,7 @@ import gregapi.render.BlockTextureDefault;
 import gregapi.render.BlockTextureMulti;
 import gregapi.render.IIconContainer;
 import gregapi.render.ITexture;
-import gregapi.tileentity.energy.ITileEntityEnergy;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 import gregapi.tileentity.multiblocks.TileEntityBase10MultiBlockBase;
 import gregapi.util.UT;
@@ -53,9 +60,11 @@ import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChunkCoordinates;
 import zmaster587.libVulpes.items.ItemProjector;
 
+import java.util.List;
+
 import static gregapi.data.CS.*;
 
-public class SunHeaterMirrorLarge extends TileEntityBase10MultiBlockBase implements IMultiTileEntity.IMTE_SyncDataByteArray {
+public class SunHeaterMirrorLarge extends TileEntityBase10MultiBlockBase implements IMultiTileEntity.IMTE_SyncDataByteArray, IMachineStatus, IWailaTile, ITileEntitySwitchableOnOff, IMachineMeter {
     @Override
     public AxisAlignedBB getRenderBoundingBox() {
         return AxisAlignedBB.getBoundingBox(xCoord - 3, yCoord - 2, zCoord - 3, xCoord + 4, yCoord + 6, zCoord + 4);
@@ -72,6 +81,7 @@ public class SunHeaterMirrorLarge extends TileEntityBase10MultiBlockBase impleme
 
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {
+        control.readFromNBT(aNBT);
         super.readFromNBT2(aNBT);
         if (aNBT.hasKey(NBT_TARGET)) {
             targetSunBoilerPos=new ChunkCoordinates(UT.Code.bindInt(aNBT.getLong(NBT_TARGET_X)),UT.Code.bindInt(aNBT.getLong(NBT_TARGET_Y)),UT.Code.bindInt(aNBT.getLong(NBT_TARGET_Z)));
@@ -90,6 +100,7 @@ public class SunHeaterMirrorLarge extends TileEntityBase10MultiBlockBase impleme
 
     @Override
     public void writeToNBT2(NBTTagCompound aNBT) {
+        control.writeToNBT(aNBT);
         super.writeToNBT2(aNBT);
         if (targetSunBoilerPos != null) {
             UT.NBT.setBoolean(aNBT, NBT_TARGET, T);
@@ -103,7 +114,7 @@ public class SunHeaterMirrorLarge extends TileEntityBase10MultiBlockBase impleme
     @Override
     public void onTick2(long aTimer, boolean isServerside){
         super.onTick2(aTimer, isServerside);
-        if(isServerside&&target!=null) ITileEntityEnergy.Util.insertEnergyInto(TD.Energy.HU,SIDE_BOTTOM,generateRate,1,this,target);
+        if(isServerside&&getStateOnOff()&&mStructureOkay&&target!=null) meter.insertEnergyInto(TD.Energy.HU,SIDE_BOTTOM,generateRate,1,this,target);
 
         if(isServerside) return;
 
@@ -276,6 +287,7 @@ public class SunHeaterMirrorLarge extends TileEntityBase10MultiBlockBase impleme
         return lastFailedPos==null;
     }
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide())return true;
 
         if(!mStructureOkay){
@@ -306,4 +318,30 @@ public class SunHeaterMirrorLarge extends TileEntityBase10MultiBlockBase impleme
         }
         return super.onBlockActivated3(aPlayer, aSide, aHitX, aHitY, aHitZ);
     }
+
+    @Override public void onMagnifyingGlass(List<String> aChatReturn) {
+        super.onMagnifyingGlass(aChatReturn);
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+    }
+
+
+    public final MachineControlComponent control = new MachineControlComponent(this, this::updateClientData);
+    @Override public boolean getStateOnOff() {return control.getStateOnOff();}
+    @Override public boolean setStateOnOff(boolean on) {control.setStateOnOff(on); markDirty(); return getStateOnOff();}
+
+
+    @Override public boolean isRunningPossible() {return target != null;}
+    @Override public boolean isRunning() {return getStateOnOff() && (isValid && target != null && generateRate > 0);}
+
+
+    protected final MachineMeterComponent meter = new MachineMeterComponent(this);
+    @Override public IMeterDetectable.MeterData[] getMeterReceived() {return meter.getMeterReceived();}
+    @Override public IMeterDetectable.MeterData[] getMeterEmitted() {return meter.getMeterEmitted();}
+
+
+    @Override public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.of(this).handleMeterTool(aTool, aChatReturn)) return 1;
+        return super.onToolClick2(aTool, aRemainingDurability, aQuality, aPlayer, aChatReturn, aPlayerInventory, aSneaking, aStack, aSide, aHitX, aHitY, aHitZ);
+    }
+
 }

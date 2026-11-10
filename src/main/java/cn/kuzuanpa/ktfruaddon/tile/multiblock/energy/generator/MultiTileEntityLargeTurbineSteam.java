@@ -16,17 +16,19 @@
 package cn.kuzuanpa.ktfruaddon.tile.multiblock.energy.generator;
 
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
-import cn.kuzuanpa.ktfruaddon.item.items.itemTurbine;
 import cn.kuzuanpa.ktfruaddon.api.material.prefix.prefixList;
 import cn.kuzuanpa.ktfruaddon.api.recipe.IKortexHandler;
 import cn.kuzuanpa.ktfruaddon.api.recipe.KortexWorker;
 import cn.kuzuanpa.ktfruaddon.api.recipe.recipeMaps;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
+import cn.kuzuanpa.ktfruaddon.item.items.itemTurbine;
 import gregapi.block.multitileentity.MultiTileEntityRegistry;
 import gregapi.data.FL;
 import gregapi.data.LH;
 import gregapi.data.LH.Chat;
 import gregapi.fluid.FluidTankGT;
 import gregapi.oredict.OreDictMaterial;
+import gregapi.tileentity.data.ITileEntityProgress;
 import gregapi.util.ST;
 import gregapi.util.UT;
 import net.minecraft.entity.Entity;
@@ -40,7 +42,7 @@ import java.util.List;
 
 import static gregapi.data.CS.*;
 
-public class MultiTileEntityLargeTurbineSteam extends MultiTileEntityLargeTurbine implements IKortexHandler {
+public class MultiTileEntityLargeTurbineSteam extends MultiTileEntityLargeTurbine implements IKortexHandler, IMachineStatus, ITileEntityProgress {
 	public static final int STEAM_PER_WATER = 170;
 	public FluidTankGT[] mTanks = new FluidTankGT[] {new FluidTankGT(), new FluidTankGT()};
 	/** Recipe core; one run turns 170 mB steam into 1 mB distilled water and 85 RU. */
@@ -154,4 +156,11 @@ public class MultiTileEntityLargeTurbineSteam extends MultiTileEntityLargeTurbin
 		return current;
 	}
 	@Override public String getTileEntityName() {return "ktfru.multitileentity.multiblock.turbine.steam";}
+
+    @Override public KortexWorker[] getKortexWorkers() {return kortex == null ? NO_WORKERS : new KortexWorker[]{kortex};}
+
+
+    @Override public long getProgressValue(byte side) {return kortex == null ? 0 : kortex.mProgress;}
+    @Override public long getProgressMax(byte side) {return Math.max(1, kortex == null ? 0 : kortex.mMaxProgress);}
+
 }

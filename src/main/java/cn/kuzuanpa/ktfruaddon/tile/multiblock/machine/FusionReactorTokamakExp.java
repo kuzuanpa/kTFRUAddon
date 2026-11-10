@@ -22,9 +22,17 @@ import cn.kuzuanpa.ktfruaddon.api.recipe.IKortexHandler;
 import cn.kuzuanpa.ktfruaddon.api.recipe.KortexWorker;
 import cn.kuzuanpa.ktfruaddon.api.recipe.recipeMaps;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputePower;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ICircuitChangeableTileEntity;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.IComputePart;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -49,7 +57,10 @@ import gregapi.render.BlockTextureMulti;
 import gregapi.render.IIconContainer;
 import gregapi.render.ITexture;
 import gregapi.tileentity.base.TileEntityBase01Root;
+import gregapi.tileentity.data.ITileEntityProgress;
 import gregapi.tileentity.energy.ITileEntityEnergy;
+import gregapi.tileentity.energy.ITileEntityEnergyDataCapacitor;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.tileentity.multiblocks.*;
 import gregapi.util.ST;
 import gregapi.util.UT;
@@ -72,7 +83,7 @@ import java.util.*;
 import static cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler.HAS_PROJECTOR_STRUCTURE;
 import static gregapi.data.CS.*;
 
-public class FusionReactorTokamakExp extends TileEntityBase10MultiBlockBase implements IMultiTileEntity.IMTE_SyncDataByteArray, ITileEntityEnergy, IMultiBlockEnergy, IMultiBlockFluidHandler, IMultiBlockInventory , SpecialPartPredicate.IReceiveSpecialPart, IKortexHandler {
+public class FusionReactorTokamakExp extends TileEntityBase10MultiBlockBase implements IMultiTileEntity.IMTE_SyncDataByteArray, ITileEntityEnergy, IMultiBlockEnergy, IMultiBlockFluidHandler, IMultiBlockInventory , SpecialPartPredicate.IReceiveSpecialPart, IKortexHandler, IMachineStatus, ITileEntityProgress, IWailaTile, ITileEntitySwitchableOnOff, IMachineMeter, ITileEntityEnergyDataCapacitor, IMultiBlockEnergyDataCapacitor {
     public static final byte STATE_STOPPED=0,STATE_CHARGING=1,STATE_RUNNING=2, STATE_ERROR=3,STATE_VOID_CHARGING=4;
     public static final short MAX_FIELD_STRENGTH=400, KEEP_CHARGE_EUt=512;
     public static final long MAX_CHARGE =16*1024L*1024L;
@@ -102,6 +113,7 @@ public class FusionReactorTokamakExp extends TileEntityBase10MultiBlockBase impl
 
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {
+        control.readFromNBT(aNBT);
         super.readFromNBT2(aNBT);
         if (aNBT.hasKey(NBT_INPUT)) mRate = aNBT.getLong(NBT_INPUT);
         if (aNBT.hasKey(NBT_STATE)) mState.set(aNBT.getByte(NBT_STATE));
@@ -133,6 +145,7 @@ public class FusionReactorTokamakExp extends TileEntityBase10MultiBlockBase impl
 
     @Override
     public void writeToNBT2(NBTTagCompound aNBT) {
+        control.writeToNBT(aNBT);
         super.writeToNBT2(aNBT);
 
         aNBT.setByte(NBT_STATE, mState.get());
@@ -157,6 +170,12 @@ public class FusionReactorTokamakExp extends TileEntityBase10MultiBlockBase impl
         super.onTick2(aTimer, aIsServerSide);
         if (!aIsServerSide) return;
         mOutputRate = 0;
+        if (!getStateOnOff()) {
+            stopNodes();
+            mRateCharging = mEnergyCharged = 0;
+            setState(STATE_STOPPED);
+            return;
+        }
         if (!mStructureOkay){
             if(mEnergyCharged>1024)onError();
             return;
@@ -322,16 +341,17 @@ public class FusionReactorTokamakExp extends TileEntityBase10MultiBlockBase impl
         return super.onTickCheck(aTimer) || mState.isChangedAndClear();
     }
 
-    @Override
-    public long doInject(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject ) {
+    protected long doInjectUnmetered(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject ) {
+        if (!getStateOnOff()) return 0;
         if(aEnergyType==mEnergyTypeCharging&& !mState.is(STATE_STOPPED) && !mState.is(STATE_ERROR)){
-            mRateCharging += aSize*aAmount;
+            if (aDoInject) mRateCharging += aSize*aAmount;
             return aAmount;
         }
         if(aEnergyType==mEnergyTypeAccepted&&mEnergy<mRate){
             if(aSize > mRate)return 0;
             long amountNeeded = (long)Math.ceil((mRate-mEnergy*1F)/aSize);
-            mEnergy+=amountNeeded*aSize;
+            amountNeeded = Math.min(aAmount, amountNeeded);
+            if (aDoInject) mEnergy+=amountNeeded*aSize;
             return amountNeeded;
         }
         return 0;
@@ -456,8 +476,6 @@ public class FusionReactorTokamakExp extends TileEntityBase10MultiBlockBase impl
     public void addToolTips(List<String> aList, ItemStack aStack, boolean aF3_H) {
         if (kortex != null) kortex.addOverclockingToolTip(aList);
         aList.add(LH.Chat.CYAN+LH.get(HAS_PROJECTOR_STRUCTURE));
-        aList.add(LH.Chat.RED+String.format(LH.get(I18nHandler.TOKAMAK_TOOLTIP_POWER), "2048 / 8192 / 16384"));
-        aList.add(LH.Chat.YELLOW+String.format(LH.get(I18nHandler.TOKAMAK_TOOLTIP_START), "1048576 / 4194304"));
         aList.add(LH.Chat.DGRAY+String.format(LH.get(I18nHandler.TOKAMAK_TOOLTIP_COMPUTE), computePowerNeeded));
         super.addToolTips(aList, aStack, aF3_H);
     }
@@ -468,6 +486,7 @@ public class FusionReactorTokamakExp extends TileEntityBase10MultiBlockBase impl
 
     @Override
     public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.of(this).handleMeterTool(aTool, aChatReturn)) return 1;
         long rReturn = super.onToolClick2(aTool, aRemainingDurability, aQuality, aPlayer, aChatReturn, aPlayerInventory, aSneaking, aStack, aSide, aHitX, aHitY, aHitZ);
         if (rReturn > 0) return rReturn;
         if (isClientSide()) return 0;
@@ -476,6 +495,7 @@ public class FusionReactorTokamakExp extends TileEntityBase10MultiBlockBase impl
 
     @Override
     public void onMagnifyingGlass(List<String> aChatReturn) {
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
         super.onMagnifyingGlass(aChatReturn);
         if(lastFailedPos != null)aChatReturn.add(LH.get(I18nHandler.STRUCTURE_LAST_FAILED_POS)+" "+ lastFailedPos.toString());
     }
@@ -638,6 +658,7 @@ public class FusionReactorTokamakExp extends TileEntityBase10MultiBlockBase impl
         return lastFailedPos==null;
     }
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide())return true;
 
         if(!mStructureOkay)aPlayer.addChatMessage(new ChatComponentText(LH.Chat.RED+LH.get(I18nHandler.STRUCTURE_ERR)));
@@ -650,4 +671,61 @@ public class FusionReactorTokamakExp extends TileEntityBase10MultiBlockBase impl
         openGUI(aPlayer, aSide);
         return true;
     }
+
+    @Override public KortexWorker[] getKortexWorkers() {return kortex == null ? NO_WORKERS : new KortexWorker[]{kortex};}
+
+
+    @Override public long getProgressValue(byte side) {return kortex == null ? 0 : kortex.mProgress;}
+    @Override public long getProgressMax(byte side) {return Math.max(1, kortex == null ? 0 : kortex.mMaxProgress);}
+
+
+    public final MachineControlComponent control = new MachineControlComponent(this, this::updateClientData);
+    @Override public boolean getStateOnOff() {return control.getStateOnOff();}
+    @Override public boolean setStateOnOff(boolean on) {control.setStateOnOff(on); markDirty(); return getStateOnOff();}
+
+
+    @Override public boolean isRunningPossible() {return mCurrentRecipe != null;}
+    @Override public boolean isRunning() {return getStateOnOff() && (mState.is(STATE_RUNNING));}
+
+
+    @Override public List<IWailaInfoProvider> getWailaInfos(List<IWailaInfoProvider> current) {
+        current.add(new InfoTank("", "", mTanks));
+        return current;
+    }
+
+
+    protected final MachineMeterComponent meter = new MachineMeterComponent(this);
+    @Override public IMeterDetectable.MeterData[] getMeterReceived() {return meter.getMeterReceived();}
+    @Override public IMeterDetectable.MeterData[] getMeterEmitted() {return meter.getMeterEmitted();}
+
+
+    @Override public long doInject(TagData type, byte side, long size, long amount, boolean inject) {
+        long accepted = doInjectUnmetered(type, side, size, amount, inject);
+        if (inject) meter.received(type, size, accepted);
+        return accepted;
+    }
+
+
+    @Override public MachineStatus getStatusOverride() {
+        if (!getStateOnOff() || !mStructureOkay) return null;
+        if (mState.is(STATE_ERROR)) return MachineStatus.CUSTOM;
+        if (!isComputePowerEnough) return MachineStatus.COMPUTE_INSUFFICIENT;
+        if (mState.is(STATE_CHARGING)) return MachineStatus.IGNITION_REQUIRED;
+        if (mState.is(STATE_VOID_CHARGING)) return MachineStatus.NO_RECIPE;
+        return null;
+    }
+
+
+    @Override public boolean isEnergyCapacitorType(TagData type, byte side) {return type == mEnergyTypeCharging;}
+    @Override public Collection<TagData> getEnergyCapacitorTypes(byte side) {return mEnergyTypeCharging.AS_LIST;}
+    @Override public long getEnergyStored(TagData type, byte side) {return type == mEnergyTypeCharging ? mEnergyCharged : 0;}
+    @Override public long getEnergyCapacity(TagData type, byte side) {return type == mEnergyTypeCharging ? MAX_CHARGE : 0;}
+    @Override public String getStatusDetail() {
+        if (!getStateOnOff() || !mStructureOkay) return null;
+        if (mState.is(STATE_ERROR)) return LH.get(I18nHandler.TOKAMAK_STATUS_ERROR);
+        if (!isComputePowerEnough) return String.format(LH.get(I18nHandler.TOKAMAK_STATUS_COMPUTE), computePowerNeeded);
+        if (mState.is(STATE_CHARGING)) return String.format(LH.get(I18nHandler.TOKAMAK_STATUS_IGNITION), mEnergyCharged, recipeChargeRequired);
+        return null;
+    }
+
 }

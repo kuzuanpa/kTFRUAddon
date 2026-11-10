@@ -20,6 +20,8 @@ import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputeUserComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.Constants;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ICircuitChangeableTileEntity;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.IComputerClusterController;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.kTileNBT;
 import gregapi.old.Textures;
 import gregapi.render.IIconContainer;
@@ -40,7 +42,7 @@ import java.util.UUID;
 import static gregapi.data.CS.PX_P;
 import static gregapi.data.CS.SIDES_VALID;
 
-public class MachineCodeUtil extends MultiTileEntityBasicMachine implements ICircuitChangeableTileEntity {
+public class MachineCodeUtil extends MultiTileEntityBasicMachine implements ICircuitChangeableTileEntity, IMachineStatus {
     public boolean mWantsCompute = false;
     protected Map<ComputePower, Long> mRequired = new HashMap<>();
     public final ComputeUserComponent computeUser = new ComputeUserComponent(this, this, this::getComputers);
@@ -93,6 +95,7 @@ public class MachineCodeUtil extends MultiTileEntityBasicMachine implements ICir
     // Interaction
     @Override
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide()) return false;
         if (aPlayer.isSneaking() && computeUser.bindFromUSB(aPlayer)) return true;
         mWantsCompute = !mWantsCompute;
@@ -149,4 +152,10 @@ public class MachineCodeUtil extends MultiTileEntityBasicMachine implements ICir
     public static IIconContainer
             sTextureCommon= new Textures.BlockIcons.CustomIcon("machines/cruciblemodel/common"),
             sTextureCommosn= new Textures.BlockIcons.CustomIcon("machines/cruciblemodel/commsson");
+
+    @Override public void onMagnifyingGlass(List<String> aChatReturn) {
+        super.onMagnifyingGlass(aChatReturn);
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+    }
+
 }

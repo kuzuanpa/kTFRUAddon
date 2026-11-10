@@ -14,18 +14,27 @@
 
 package cn.kuzuanpa.ktfruaddon.api.tile.base;
 
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.room.IRoomController;
 import cn.kuzuanpa.ktfruaddon.api.tile.room.IRoomRegion;
 import cn.kuzuanpa.ktfruaddon.api.tile.room.RoomContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.room.RoomManager;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.tileentity.multiblocks.TileEntityBase10MultiBlockBase;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ChunkCoordinates;
 
-public abstract class TileEntityBaseRoom extends TileEntityBase10MultiBlockBase implements IRoomController {
+import java.util.List;
+
+public abstract class TileEntityBaseRoom extends TileEntityBase10MultiBlockBase implements IRoomController, IMachineStatus, IWailaTile, ITileEntitySwitchableOnOff {
     private IRoomRegion roomRegion; private RoomContext roomContext;
     protected ChunkCoordinates lastRoomFailedPos;
     protected abstract IRoomRegion createRoomRegion();
@@ -79,4 +88,33 @@ public abstract class TileEntityBaseRoom extends TileEntityBase10MultiBlockBase 
     @Override public void onStructureChange() {unregisterRoom(); super.onStructureChange();}
     @Override public void invalidate() {unregisterRoom(); super.invalidate();}
     @Override public void onChunkUnload() {unregisterRoom(); super.onChunkUnload();}
+
+    @Override public void onMagnifyingGlass(List<String> aChatReturn) {
+        super.onMagnifyingGlass(aChatReturn);
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+    }
+
+
+    @Override public boolean onBlockActivated3(EntityPlayer player, byte side, float hitX, float hitY, float hitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, player)) return true;
+        return super.onBlockActivated3(player, side, hitX, hitY, hitZ);
+    }
+
+
+    public final MachineControlComponent control = new MachineControlComponent(this, this::updateClientData);
+    @Override public boolean getStateOnOff() {return control.getStateOnOff();}
+    @Override public boolean setStateOnOff(boolean on) {control.setStateOnOff(on); markDirty(); return getStateOnOff();}
+
+
+    @Override public void readFromNBT2(NBTTagCompound aNBT) {
+        super.readFromNBT2(aNBT);
+        control.readFromNBT(aNBT);
+    }
+
+
+    @Override public void writeToNBT2(NBTTagCompound aNBT) {
+        super.writeToNBT2(aNBT);
+        control.writeToNBT(aNBT);
+    }
+
 }

@@ -8,6 +8,14 @@ import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.recipe.IKortexHandler;
 import cn.kuzuanpa.ktfruaddon.api.recipe.KortexWorker;
 import cn.kuzuanpa.ktfruaddon.api.recipe.recipeMaps;
+import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import gregapi.block.multitileentity.IMultiTileEntity;
@@ -23,8 +31,12 @@ import gregapi.render.BlockTextureDefault;
 import gregapi.render.BlockTextureMulti;
 import gregapi.render.IIconContainer;
 import gregapi.render.ITexture;
+import gregapi.tileentity.data.ITileEntityProgress;
 import gregapi.tileentity.energy.ITileEntityEnergy;
+import gregapi.tileentity.energy.ITileEntityEnergyDataCapacitor;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.tileentity.multiblocks.IMultiBlockEnergy;
+import gregapi.tileentity.multiblocks.IMultiBlockEnergyDataCapacitor;
 import gregapi.tileentity.multiblocks.IMultiBlockFluidHandler;
 import gregapi.tileentity.multiblocks.IMultiBlockInventory;
 import gregapi.tileentity.multiblocks.TileEntityBase10MultiBlockBase;
@@ -55,7 +67,7 @@ import static gregapi.data.CS.*;
  */
 public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlockBase implements
         IMultiTileEntity.IMTE_SyncDataByteArray, ITileEntityEnergy, IMultiBlockEnergy,
-        IMultiBlockFluidHandler, IMultiBlockInventory, IKortexHandler {
+        IMultiBlockFluidHandler, IMultiBlockInventory, IKortexHandler, IMachineStatus, ITileEntityProgress, IWailaTile, ITileEntitySwitchableOnOff, ITileEntityEnergyDataCapacitor, IMultiBlockEnergyDataCapacitor, IMachineMeter {
     public static final byte STATE_IDLE = 0, STATE_CHARGING = 1, STATE_COOLING = 2, STATE_ERROR = 3;
     private static final String NBT_PULSE_ENERGY = "ktfru.laser.pulse_energy";
     private static final String NBT_COOLDOWN = "ktfru.laser.cooldown";
@@ -84,6 +96,7 @@ public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlo
     protected abstract String texturePath();
 
     @Override public void readFromNBT2(NBTTagCompound nbt) {
+        control.readFromNBT(nbt);
         super.readFromNBT2(nbt);
         if (nbt.hasKey(NBT_PULSE_ENERGY)) mPulseEnergy = nbt.getLong(NBT_PULSE_ENERGY);
         if (nbt.hasKey(NBT_COOLDOWN)) mCooldown = nbt.getInteger(NBT_COOLDOWN);
@@ -96,6 +109,7 @@ public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlo
     }
 
     @Override public void writeToNBT2(NBTTagCompound nbt) {
+        control.writeToNBT(nbt);
         super.writeToNBT2(nbt);
         UT.NBT.setNumber(nbt, NBT_PULSE_ENERGY, mPulseEnergy);
         nbt.setInteger(NBT_COOLDOWN, mCooldown);
@@ -109,7 +123,7 @@ public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlo
 
     @Override public void onTick2(long timer, boolean serverSide) {
         super.onTick2(timer, serverSide);
-        if (!serverSide) return;
+        if (!serverSide || !getStateOnOff()) return;
         if (!mStructureOkay) {
             mState.set(STATE_ERROR);
             return;
@@ -210,7 +224,8 @@ public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlo
 
     /** LU arrives through FUS-03 parts whose usage is ONLY_ENERGY_IN. */
     @Override public boolean isEnergyType(TagData type, byte side, boolean emitting) { return !emitting && type == TD.Energy.LU; }
-    @Override public long doInject(TagData type, byte side, long size, long amount, boolean inject) {
+    protected long doInjectUnmetered(TagData type, byte side, long size, long amount, boolean inject) {
+        if (!getStateOnOff()) return 0;
         size = Math.abs(size);
         if (type != TD.Energy.LU || size == 0 || size > maxPulseInputPacket() || amount <= 0 || !mStructureOkay || mCooldown > 0) return 0;
         long accepted = Math.min(amount, Math.max(0L, getPulseCapacity() - mPulseEnergy) / size);
@@ -243,6 +258,7 @@ public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlo
         super.addToolTips(tips, stack, f3);
     }
     @Override public boolean onBlockActivated3(EntityPlayer player, byte side, float hitX, float hitY, float hitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, player)) return true;
         if (!isServerSide()) return true;
         if (!mStructureOkay) player.addChatMessage(new ChatComponentText(LH.Chat.RED + LH.get(I18nHandler.STRUCTURE_ERR)));
         if (player.getCurrentEquippedItem() != null && player.getCurrentEquippedItem().getItem() instanceof ItemProjector) {
@@ -277,4 +293,70 @@ public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlo
         }
         return true;
     }
+
+    @Override public void onMagnifyingGlass(List<String> aChatReturn) {
+        super.onMagnifyingGlass(aChatReturn);
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+    }
+
+
+    @Override public KortexWorker[] getKortexWorkers() {return kortex == null ? NO_WORKERS : new KortexWorker[]{kortex};}
+
+
+    @Override public long getProgressValue(byte side) {return kortex == null ? 0 : kortex.mProgress;}
+    @Override public long getProgressMax(byte side) {return Math.max(1, kortex == null ? 0 : kortex.mMaxProgress);}
+
+
+    public final MachineControlComponent control = new MachineControlComponent(this, this::updateClientData);
+    @Override public boolean getStateOnOff() {return control.getStateOnOff();}
+    @Override public boolean setStateOnOff(boolean on) {control.setStateOnOff(on); markDirty(); return getStateOnOff();}
+
+
+    @Override public boolean isRunningPossible() {return kortex != null && kortex.findRecipe() != null;}
+    @Override public boolean isRunning() {return getStateOnOff() && kortex != null && kortex.didFinishThisTick();}
+
+
+    @Override public boolean isEnergyCapacitorType(TagData type, byte side) {return type == TD.Energy.LU;}
+    @Override public Collection<TagData> getEnergyCapacitorTypes(byte side) {return TD.Energy.LU.AS_LIST;}
+    @Override public long getEnergyStored(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mPulseEnergy : 0;}
+    @Override public long getEnergyCapacity(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? getPulseCapacity() : 0;}
+
+
+    @Override public List<IWailaInfoProvider> getWailaInfos(List<IWailaInfoProvider> current) {
+        current.add(new InfoTank("", "", mTanks));
+        return current;
+    }
+
+
+    protected final MachineMeterComponent meter = new MachineMeterComponent(this);
+    @Override public IMeterDetectable.MeterData[] getMeterReceived() {return meter.getMeterReceived();}
+    @Override public IMeterDetectable.MeterData[] getMeterEmitted() {return meter.getMeterEmitted();}
+
+
+    @Override public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.of(this).handleMeterTool(aTool, aChatReturn)) return 1;
+        return super.onToolClick2(aTool, aRemainingDurability, aQuality, aPlayer, aChatReturn, aPlayerInventory, aSneaking, aStack, aSide, aHitX, aHitY, aHitZ);
+    }
+
+
+    @Override public long doInject(TagData type, byte side, long size, long amount, boolean inject) {
+        long accepted = doInjectUnmetered(type, side, size, amount, inject);
+        if (inject) meter.received(type, size, accepted);
+        return accepted;
+    }
+
+
+    @Override public MachineStatus getStatusOverride() {
+        if (!getStateOnOff() || !mStructureOkay) return null;
+        if (mCooldown > 0) return MachineStatus.STANDBY;
+        Recipe recipe = kortex == null ? null : kortex.findRecipe();
+        if (recipe != null && mPulseEnergy < recipe.mSpecialValue) return MachineStatus.ENERGY_SHORTAGE;
+        return null;
+    }
+
+
+    @Override public String getStatusDetail() {
+        return getStateOnOff() && mStructureOkay && mCooldown > 0 ? String.format(LH.get("ktfru.machine.status.cooldown"), mCooldown) : null;
+    }
+
 }

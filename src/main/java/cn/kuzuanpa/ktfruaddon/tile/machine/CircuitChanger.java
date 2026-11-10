@@ -17,8 +17,10 @@ package cn.kuzuanpa.ktfruaddon.tile.machine;
 
 import cn.kuzuanpa.ktfruaddon.api.item.IComputerItem;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ICircuitChangeableTileEntity;
-import gregapi.old.Textures;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import gregapi.data.LH;
+import gregapi.old.Textures;
 import gregapi.render.IIconContainer;
 import gregapi.tileentity.machines.MultiTileEntityBasicMachine;
 import gregapi.util.ST;
@@ -32,7 +34,7 @@ import java.util.List;
 import static gregapi.data.CS.T;
 
 /**Swaps the compute cores of a machine item: holding a board inserts it, an empty hand pulls one back out.**/
-public class CircuitChanger extends MultiTileEntityBasicMachine {
+public class CircuitChanger extends MultiTileEntityBasicMachine implements IMachineStatus {
     // Tick
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {}
@@ -46,6 +48,7 @@ public class CircuitChanger extends MultiTileEntityBasicMachine {
     // Interaction
     @Override
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide()) return true;
         ItemStack machine = slot(0);
         ItemStack held = aPlayer.getCurrentEquippedItem();
@@ -123,4 +126,10 @@ public class CircuitChanger extends MultiTileEntityBasicMachine {
     public static IIconContainer
             sTextureCommon= new Textures.BlockIcons.CustomIcon("machines/cruciblemodel/common"),
             sTextureCommosn= new Textures.BlockIcons.CustomIcon("machines/cruciblemodel/commsson");
+
+    @Override public void onMagnifyingGlass(List<String> aChatReturn) {
+        super.onMagnifyingGlass(aChatReturn);
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+    }
+
 }

@@ -14,10 +14,10 @@
 
 package cn.kuzuanpa.ktfruaddon.tile.multiblock.example;
 
-import cn.kuzuanpa.ktfruaddon.api.tile.base.TileEntityBaseRoom;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.base.TileEntityBaseRoom;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
-import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.room.BoxRoomRegion;
 import cn.kuzuanpa.ktfruaddon.api.tile.room.IRoomRegion;
 import cn.kuzuanpa.ktfruaddon.api.tile.room.RoomCapability;
@@ -28,7 +28,6 @@ import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.ControllerPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
-import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import gregapi.block.multitileentity.MultiTileEntityRegistry;
 import gregapi.data.LH;
 import gregapi.tileentity.delegate.DelegatorTileEntity;
@@ -50,12 +49,7 @@ import static gregapi.data.CS.SIDE_BOTTOM;
 
 public class exampleMachineRoom extends TileEntityBaseRoom implements IMachineStatus, ITileEntitySwitchableOnOff, IWailaTile {
     MultiTileEntityRegistry k = GTTileEntityRegistry.ktfruaddon, g = GTTileEntityRegistry.gregtech;
-    public final MachineControlComponent control = new MachineControlComponent(this, this::updateClientData);
 
-    @Override public void readFromNBT2(NBTTagCompound aNBT) {super.readFromNBT2(aNBT); control.readFromNBT(aNBT);}
-    @Override public void writeToNBT2(NBTTagCompound aNBT) {super.writeToNBT2(aNBT); control.writeToNBT(aNBT);}
-    @Override public boolean getStateOnOff() {return control.getStateOnOff();}
-    @Override public boolean setStateOnOff(boolean aOnOff) {return control.setStateOnOff(aOnOff);}
     @Override public boolean isRunningPossible() {return getRoomContext() != null && control.getStateOnOff();}
     @Override public boolean isRunning() {return isRoomActive() && control.getStateOnOff();}
     @Override public boolean isProcessing() {return false;}
@@ -74,12 +68,12 @@ public class exampleMachineRoom extends TileEntityBaseRoom implements IMachineSt
         return current;
     }
     @Override public NBTTagCompound getWailaNBT(TileEntity te, NBTTagCompound aNBT) {
-        IWailaTile.super.getWailaNBT(te, aNBT);
+        super.getWailaNBT(te, aNBT);
         MachineStatusReport.writeWaila(this, aNBT);
         return aNBT;
     }
     @Override public List<String> getWailaBody(List<String> currentTip, IWailaDataAccessor accessor, IWailaConfigHandler config) {
-        return IWailaTile.super.getWailaBody(currentTip, accessor, config);
+        return super.getWailaBody(currentTip, accessor, config);
     }
 
     //change value there to set usage of every block.

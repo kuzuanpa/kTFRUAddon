@@ -15,9 +15,9 @@
 package cn.kuzuanpa.ktfruaddon.tile.research;
 
 import cn.kuzuanpa.ktfruaddon.api.research.task.ItemConsumeTaskSimple;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.kTileNBT;
 import gregapi.block.multitileentity.IMultiTileEntity;
-import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import gregapi.gui.ContainerClientDefault;
 import gregapi.gui.ContainerCommonDefault;
 import gregapi.old.Textures;
@@ -89,6 +89,7 @@ public class ResearchTableItem extends ResearchTableBase implements IMultiTileEn
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {
         super.onTick2(aTimer, aIsServerSide);
+        if (!getStateOnOff()) return;
         if(aIsServerSide && slotHas(0) && consuming == null) {
             long count = tryPromoteCurrentProjectProgress(ItemConsumeTaskSimple.class, slot(0), true);
             int consume = (int)Math.min(speed, count);

@@ -85,8 +85,7 @@ public class WirelessBatteryQuantum extends WirelessBatteryBase {
         if (aIsServerSide && mEnergyStored <= 0) clearStoredEnergyType();
     }
 
-    @Override
-    public long doInject(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+    protected long doInjectUnmetered(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
         if (!TD.Energy.ALL.contains(aEnergyType) || !sealed || !mStructureOkay || mCapacity <= 0) return 0;
         if (mEnergyStored > 0 && !aEnergyType.equals(mEnergyType)) return 0;
 
@@ -119,7 +118,7 @@ public class WirelessBatteryQuantum extends WirelessBatteryBase {
     @Override public boolean isEnergyType(TagData aEnergyType, byte aSide, boolean aEmitting) {return isSupportedEnergy(aEnergyType);}
     @Override public boolean isEnergyCapacitorType(TagData aEnergyType, byte aSide) {return isSupportedEnergy(aEnergyType);}
     @Override public Collection<TagData> getEnergyTypes(byte aSide) {return TD.Energy.ALL;}
-    @Override public Collection<TagData> getEnergyCapacitorTypes(byte aSide) {return TD.Energy.ALL;}
+    @Override public Collection<TagData> getEnergyCapacitorTypes(byte aSide) {return mEnergyType == null ? java.util.Collections.emptyList() : mEnergyType.AS_LIST;}
     @Override public long getEnergySizeInputMin(TagData aEnergyType, byte aSide) {return 1;}
     @Override public long getEnergySizeInputRecommended(TagData aEnergyType, byte aSide) {return mInputMax;}
     @Override public long getEnergySizeInputMax(TagData aEnergyType, byte aSide) {return Long.MAX_VALUE;}
@@ -130,4 +129,6 @@ public class WirelessBatteryQuantum extends WirelessBatteryBase {
     }
 
     @Override public String getTileEntityName() {return "ktfru.multitileentity.multiblock.storage.wireless.quantum";}
+
+
 }

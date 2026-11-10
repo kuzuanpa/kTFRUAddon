@@ -16,12 +16,15 @@ package cn.kuzuanpa.ktfruaddon.tile.energy.storage;
 
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.tile.IReversibleReactionVessel;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import gregapi.code.TagData;
 import gregapi.data.LH;
 import gregapi.data.TD;
 import gregapi.tileentity.data.ITileEntityTemperature;
 import gregapi.tileentity.machines.MultiTileEntityBasicMachine;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -30,7 +33,7 @@ import java.util.List;
 
 import static gregapi.data.CS.*;
 
-public class FuelDeburner extends MultiTileEntityBasicMachine implements IReversibleReactionVessel, ITileEntityTemperature {
+public class FuelDeburner extends MultiTileEntityBasicMachine implements IReversibleReactionVessel, ITileEntityTemperature, IMachineStatus {
 
     public TagData mEnergyTypeHeated = TD.Energy.HU;
     public long mTempMax = Integer.MAX_VALUE, mMass =1,mMassSelf=1,maxStrictEUt=1024;
@@ -128,4 +131,16 @@ public class FuelDeburner extends MultiTileEntityBasicMachine implements IRevers
     @Override public void setMass(long mass) {mMass=mass;}
     @Override public long getMassSelf() {return mMassSelf;}
     @Override public long getStrictestEUt() {return maxStrictEUt;}
+
+    @Override public void onMagnifyingGlass(List<String> aChatReturn) {
+        super.onMagnifyingGlass(aChatReturn);
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+    }
+
+
+    @Override public boolean onBlockActivated3(EntityPlayer player, byte side, float hitX, float hitY, float hitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, player)) return true;
+        return super.onBlockActivated3(player, side, hitX, hitY, hitZ);
+    }
+
 }

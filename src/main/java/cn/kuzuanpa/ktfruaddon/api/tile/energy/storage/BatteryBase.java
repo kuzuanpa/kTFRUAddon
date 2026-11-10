@@ -30,6 +30,10 @@
 
 package cn.kuzuanpa.ktfruaddon.api.tile.energy.storage;
 
+import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import gregapi.code.ArrayListNoNulls;
 import gregapi.code.TagData;
 import gregapi.data.LH;
@@ -38,7 +42,6 @@ import gregapi.gui.ContainerClientDefault;
 import gregapi.gui.ContainerCommonDefault;
 import gregapi.tileentity.base.TileEntityBase09FacingSingle;
 import gregapi.tileentity.data.ITileEntityProgress;
-import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
 import gregapi.tileentity.energy.ITileEntityEnergy;
 import gregapi.tileentity.energy.ITileEntityEnergyDataCapacitor;
 import gregapi.tileentity.machines.ITileEntityRunningActively;
@@ -59,7 +62,7 @@ import static cn.kuzuanpa.ktfruaddon.api.tile.util.kTileNBT.LOSS_PERCENT;
 import static cn.kuzuanpa.ktfruaddon.api.tile.util.kTileNBT.MAX_AMPERE;
 import static gregapi.data.CS.*;
 
-public abstract class BatteryBase extends TileEntityBase09FacingSingle implements ITileEntityEnergy, ITileEntityEnergyDataCapacitor, ITileEntityRunningActively, ITileEntitySwitchableOnOff, ITileEntitySwitchableMode, ITileEntityProgress, IMeterDetectable {
+public abstract class BatteryBase extends TileEntityBase09FacingSingle implements ITileEntityEnergy, ITileEntityEnergyDataCapacitor, ITileEntityRunningActively, ITileEntitySwitchableOnOff, ITileEntitySwitchableMode, ITileEntityProgress, IMeterDetectable, IMachineStatus, IWailaTile {
     public long mEnergyStored=0, mCapacity=0, mMaxAmpere=1, mInputMin, mInputMax, mOutput,mOutputAmpereLast=0;
     public float mLossPercent =0;
     public byte mMode = 0;
@@ -71,6 +74,8 @@ public abstract class BatteryBase extends TileEntityBase09FacingSingle implement
 
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {
+        if (aNBT.hasKey(NBT_STOPPED)) mForceStopped = aNBT.getBoolean(NBT_STOPPED);
+        if (aNBT.hasKey(NBT_MODE)) mMode = aNBT.getByte(NBT_MODE);
         super.readFromNBT2(aNBT);
         if (aNBT.hasKey(MAX_AMPERE)) mMaxAmpere = aNBT.getLong(MAX_AMPERE);
         if (aNBT.hasKey(LOSS_PERCENT)) mLossPercent = aNBT.getFloat(LOSS_PERCENT);
@@ -83,6 +88,8 @@ public abstract class BatteryBase extends TileEntityBase09FacingSingle implement
     }
 
     public void writeToNBT2(NBTTagCompound aNBT) {
+        aNBT.setBoolean(NBT_STOPPED, mForceStopped);
+        aNBT.setByte(NBT_MODE, mMode);
         super.writeToNBT2(aNBT);
         UT.NBT.setNumber(aNBT, NBT_CAPACITY, mCapacity);
         UT.NBT.setNumber(aNBT, NBT_ENERGY, mEnergyStored);
@@ -90,6 +97,7 @@ public abstract class BatteryBase extends TileEntityBase09FacingSingle implement
 
     @Override
     public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && gregapi.data.CS.TOOL_magnifyingglass.equals(aTool) && aChatReturn != null) MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
         if (aTool.equals(TOOL_unimeter) && isServerSide() && aChatReturn!=null) {
             aChatReturn.add(LH.Chat.CYAN + LH.get(LH.ENERGY_CONTAINED)+ ": "  + LH.Chat.WHITE + mEnergyStored + " / " + mCapacity + " EU");
             IMeterDetectable.sendReceiveEmitMessage(receivedEnergyLast,mEnergyTypeOut,mOutput,mOutputAmpereLast,aChatReturn);
@@ -188,9 +196,9 @@ public abstract class BatteryBase extends TileEntityBase09FacingSingle implement
     @Override public int getMinimumInventorySize() {return 1;}
     @Override public boolean canDrop(int aInventorySlot) {return T;}
 
-    @Override public boolean getStateRunningPossible() {return mEnergyStored > mOutput;}
-    @Override public boolean getStateRunningPassively() {return mActive;}
-    @Override public boolean getStateRunningActively() {return mActive;}
+    @Override public boolean getStateRunningPossible() {return getStateOnOff() && (mEnergyStored > mOutput);}
+    @Override public boolean getStateRunningPassively() {return getStateOnOff() && (mActive);}
+    @Override public boolean getStateRunningActively() {return getStateOnOff() && (mActive);}
     @Override public boolean setStateOnOff(boolean aOnOff) {mForceStopped = !aOnOff; return !mForceStopped;}
     @Override public boolean getStateOnOff() {return !mForceStopped;}
 
@@ -199,4 +207,10 @@ public abstract class BatteryBase extends TileEntityBase09FacingSingle implement
 
     public boolean isInput (byte aSide) {return aSide != mFacing;}
     public boolean isOutput(byte aSide) {return aSide == mFacing;}
+
+    @Override public boolean onBlockActivated3(EntityPlayer player, byte side, float hitX, float hitY, float hitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, player)) return true;
+        return super.onBlockActivated3(player, side, hitX, hitY, hitZ);
+    }
+
 }

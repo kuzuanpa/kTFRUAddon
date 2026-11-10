@@ -15,8 +15,16 @@
 
 package cn.kuzuanpa.ktfruaddon.tile.machine;
 
+import gregapi.tileentity.machines.ITileEntitySwitchableMode;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
+import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.kTileNBT;
+import gregapi.code.TagData;
 import gregapi.data.LH;
 import gregapi.data.TD;
 import gregapi.old.Textures;
@@ -26,7 +34,8 @@ import gregapi.render.IIconContainer;
 import gregapi.render.ITexture;
 import gregapi.tileentity.base.TileEntityBase09FacingSingle;
 import gregapi.tileentity.energy.ITileEntityEnergy;
-import gregapi.code.TagData;
+import gregapi.tileentity.energy.ITileEntityEnergyDataCapacitor;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.util.ST;
 import gregapi.util.UT;
 import net.minecraft.block.Block;
@@ -44,7 +53,8 @@ import java.util.List;
 
 import static gregapi.data.CS.*;
 
-public class VoidHopper extends TileEntityBase09FacingSingle implements ITileEntityEnergy {
+public class VoidHopper extends TileEntityBase09FacingSingle implements ITileEntityEnergy, IMachineStatus, IWailaTile, ITileEntitySwitchableOnOff, ITileEntityEnergyDataCapacitor, IMachineMeter, ITileEntitySwitchableMode {
+    public final cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent control = new cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent(this, this::updateClientData);
     public TagData mEnergyTypeAccepted = TD.Energy.RF;
     public long mEnergyStored = 0, mInput = 0, mInputMin = 0, mInputMax = 0;
     public int mRange = 4;
@@ -61,6 +71,7 @@ public class VoidHopper extends TileEntityBase09FacingSingle implements ITileEnt
 
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {
+        control.readFromNBT(aNBT);
         super.readFromNBT2(aNBT);
         if (aNBT.hasKey(NBT_INPUT)) { mInput = aNBT.getLong(NBT_INPUT); mInputMin = mInput / 2; mInputMax = mInput * 2; }
         if (aNBT.hasKey(NBT_INPUT_MIN)) mInputMin = aNBT.getLong(NBT_INPUT_MIN);
@@ -73,6 +84,7 @@ public class VoidHopper extends TileEntityBase09FacingSingle implements ITileEnt
 
     @Override
     public void writeToNBT2(NBTTagCompound aNBT) {
+        control.writeToNBT(aNBT);
         super.writeToNBT2(aNBT);
         UT.NBT.setNumber(aNBT, NBT_ENERGY, mEnergyStored);
         aNBT.setBoolean("ktfru.nbt.voidhopper.filter_inverted", mFilterInverted);
@@ -97,6 +109,7 @@ public class VoidHopper extends TileEntityBase09FacingSingle implements ITileEnt
 
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {
+        if (aIsServerSide && !getStateOnOff()) return;
         if (!aIsServerSide) return;
 
         boolean hasPower = mEnergyStored >= mInputMin && (mCovers == null || !mCovers.mStopped);
@@ -141,6 +154,7 @@ public class VoidHopper extends TileEntityBase09FacingSingle implements ITileEnt
 
     @Override
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         // Right-click with an item to set the filter (slot 0)
         if (isServerSide() && aPlayer != null && aPlayer.getCurrentEquippedItem() != null) {
             ItemStack held = aPlayer.getCurrentEquippedItem();
@@ -158,6 +172,10 @@ public class VoidHopper extends TileEntityBase09FacingSingle implements ITileEnt
 
     @Override
     public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.of(this).handleMeterTool(aTool, aChatReturn)) return 1;
+        if (isServerSide() && gregapi.data.CS.TOOL_magnifyingglass.equals(aTool) && aChatReturn != null) {
+            MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+        }
         // Screwdriver: invert filter
         if (aTool.equals(TOOL_screwdriver)) {
             if (isServerSide()) {
@@ -236,8 +254,7 @@ public class VoidHopper extends TileEntityBase09FacingSingle implements ITileEnt
     @Override public long getEnergySizeInputMax(TagData aEnergyType, byte aSide) { return mInputMax; }
     @Override public Collection<TagData> getEnergyTypes(byte aSide) { return mEnergyTypeAccepted.AS_LIST; }
 
-    @Override
-    public long doInject(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+    protected long doInjectUnmetered(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
         aSize = Math.abs(aSize);
         if (aSize > getEnergySizeInputMax(aEnergyType, aSide) && !TD.Energy.ALL_SIZE_IRRELEVANT.contains(mEnergyTypeAccepted)) {
             if (aDoInject) overcharge(aSize, aEnergyType);
@@ -272,4 +289,34 @@ public class VoidHopper extends TileEntityBase09FacingSingle implements ITileEnt
 
     @Override
     public void setVisualData(byte aData) { mState = aData; }
+
+    @Override public boolean getStateOnOff() {return control.getStateOnOff();}
+    @Override public boolean setStateOnOff(boolean on) {control.setStateOnOff(on); markDirty(); return getStateOnOff();}
+
+
+    @Override public boolean isRunningPossible() {return true;}
+    @Override public boolean isRunning() {return getStateOnOff() && (mState == 2);}
+
+
+    @Override public boolean isEnergyCapacitorType(TagData type, byte side) {return type == mEnergyTypeAccepted;}
+    @Override public Collection<TagData> getEnergyCapacitorTypes(byte side) {return mEnergyTypeAccepted.AS_LIST;}
+    @Override public long getEnergyStored(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mEnergyStored : 0;}
+    @Override public long getEnergyCapacity(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mInputMax : 0;}
+
+
+    protected final MachineMeterComponent meter = new MachineMeterComponent(this);
+    @Override public IMeterDetectable.MeterData[] getMeterReceived() {return meter.getMeterReceived();}
+    @Override public IMeterDetectable.MeterData[] getMeterEmitted() {return meter.getMeterEmitted();}
+
+
+    @Override public long doInject(TagData type, byte side, long size, long amount, boolean inject) {
+        long accepted = doInjectUnmetered(type, side, size, amount, inject);
+        if (inject) meter.received(type, size, accepted);
+        return accepted;
+    }
+
+
+    @Override public byte getStateMode() {return (byte)(mFilterInverted ? 1 : 0);}
+    @Override public byte setStateMode(byte mode) {mFilterInverted = (mode & 1) != 0; markDirty(); updateClientData(); return getStateMode();}
+
 }

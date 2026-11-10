@@ -16,8 +16,15 @@
 
 package cn.kuzuanpa.ktfruaddon.tile.multiblock.energy.generator;
 
+import gregapi.tileentity.machines.ITileEntitySwitchableMode;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -25,7 +32,6 @@ import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.PartPredi
 import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 import cn.kuzuanpa.ktfruaddon.item.items.itemTurbine;
 import gregapi.block.multitileentity.IMultiTileEntity;
-import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import gregapi.code.TagData;
 import gregapi.data.LH;
 import gregapi.data.TD;
@@ -40,6 +46,7 @@ import gregapi.render.IIconContainer;
 import gregapi.render.ITexture;
 import gregapi.tileentity.ITileEntityUnloadable;
 import gregapi.tileentity.energy.ITileEntityEnergy;
+import gregapi.tileentity.energy.ITileEntityEnergyDataCapacitor;
 import gregapi.tileentity.machines.ITileEntityRunningActively;
 import gregapi.tileentity.machines.ITileEntityRunningPowerSaving;
 import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
@@ -64,7 +71,7 @@ import java.util.List;
 
 import static gregapi.data.CS.*;
 
-public abstract class MultiTileEntityLargeTurbine extends TileEntityBase10MultiBlockBase implements IMultiBlockFluidHandler,IMultiBlockEnergy, IFluidHandler, ITileEntitySwitchableOnOff, IMultiBlockInventory, IMultiTileEntity.IMTE_SyncDataByte, IWailaTile, ITileEntityRunningActively, ITileEntityRunningPowerSaving {
+public abstract class MultiTileEntityLargeTurbine extends TileEntityBase10MultiBlockBase implements IMultiBlockFluidHandler,IMultiBlockEnergy, IFluidHandler, ITileEntitySwitchableOnOff, IMultiBlockInventory, IMultiTileEntity.IMTE_SyncDataByte, IWailaTile, ITileEntityRunningActively, ITileEntityRunningPowerSaving, IMachineStatus, ITileEntityEnergyDataCapacitor, IMultiBlockEnergyDataCapacitor, IMachineMeter, ITileEntityEnergy, ITileEntitySwitchableMode {
 	public short mTurbineWalls = 18022;
 	public long mEnergyStored=0,mRate=0,mRateMax=0,mTurbineDurability = 0;
 	public float mTurbineEfficiency=0;
@@ -75,6 +82,7 @@ public abstract class MultiTileEntityLargeTurbine extends TileEntityBase10MultiB
 
 	@Override
 	public void readFromNBT2(NBTTagCompound aNBT) {
+        mForcedStopped = aNBT.getBoolean(gregapi.data.CS.NBT_STOPPED);
 		super.readFromNBT2(aNBT);
 
 		if (aNBT.hasKey(NBT_DESIGN)) mTurbineWalls = aNBT.getShort(NBT_DESIGN);
@@ -107,6 +115,7 @@ public abstract class MultiTileEntityLargeTurbine extends TileEntityBase10MultiB
 	}
 	@Override
 	public void writeToNBT2(NBTTagCompound aNBT) {
+        aNBT.setBoolean(gregapi.data.CS.NBT_STOPPED, mForcedStopped);
 		super.writeToNBT2(aNBT);
 		UT.NBT.setNumber(aNBT, NBT_ENERGY, mEnergyStored);
 		UT.NBT.setNumber(aNBT,"ktfru.turbine.duration", mTurbineDurability);
@@ -125,6 +134,7 @@ public abstract class MultiTileEntityLargeTurbine extends TileEntityBase10MultiB
 		return lastFailedPos==null;
 	}
 	public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
 		if (!isServerSide())return true;
 
 		if(!mStructureOkay)aPlayer.addChatMessage(new ChatComponentText(LH.Chat.RED+LH.get(I18nHandler.STRUCTURE_ERR)));
@@ -186,7 +196,7 @@ public abstract class MultiTileEntityLargeTurbine extends TileEntityBase10MultiB
 		long ampere = mOverclock? (long) Math.floor(mTurbineEfficiency) :1L;
 		if(mEnergyStored >= mRate*factor*ampere){
 			setActive(true);
-			long consumed = ITileEntityEnergy.Util.insertEnergyInto(mEnergyTypeEmitted, getEmittingSide(), (long) Math.min(mRate*factor,mEnergyStored), ampere, this, getEmittingTileEntity());
+			long consumed = meter.insertEnergyInto(mEnergyTypeEmitted, getEmittingSide(), (long) Math.min(mRate*factor,mEnergyStored), ampere, this, getEmittingTileEntity());
 			if(consumed > 0)outputting = true;
 			mEnergyStored-= (long) (mRate*factor*consumed);
 		}else setActive(false);
@@ -238,6 +248,7 @@ public abstract class MultiTileEntityLargeTurbine extends TileEntityBase10MultiB
 
 	@Override
 	public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.of(this).handleMeterTool(aTool, aChatReturn)) return 1;
 		if (aTool.equals(TOOL_screwdriver)) {
 			mOverclock=!mOverclock;
 			aChatReturn.add(LH.Chat.ORANGE+LH.get(I18nHandler.OVERCLOCKING)+": "+mOverclock);
@@ -281,10 +292,10 @@ public abstract class MultiTileEntityLargeTurbine extends TileEntityBase10MultiB
 	@Override public long getEnergySizeOutputMax(TagData aEnergyType, byte aSide) {return mRateMax;}
 	@Override public Collection<TagData> getEnergyTypes(byte aSide) {return mEnergyTypeEmitted.AS_LIST;}
 
-	@Override public boolean getStateRunningPowerSaving() {return mActive && !outputting;}
-	@Override public boolean getStateRunningPossible() {return !mActive && mStructureOkay && mTurbineDurability > 0;}
-	@Override public boolean getStateRunningPassively() {return mActive;}
-	@Override public boolean getStateRunningActively() {return mActive;}
+	@Override public boolean getStateRunningPowerSaving() {return getStateOnOff() && (mActive && !outputting);}
+	@Override public boolean getStateRunningPossible() {return getStateOnOff() && isRunningPossible();}
+	@Override public boolean getStateRunningPassively() {return getStateOnOff() && (mActive);}
+	@Override public boolean getStateRunningActively() {return getStateOnOff() && (mActive);}
 
 	@Override public boolean setStateOnOff(boolean b) {
 		this.mForcedStopped=!b;
@@ -328,4 +339,25 @@ public abstract class MultiTileEntityLargeTurbine extends TileEntityBase10MultiB
 		currentTip.add(LH.get(I18nHandler.TURBINE_DURABILITY)+ LH.Chat.WHITE + ": "+accessor.getNBTData().getLong("turbine.dura") +" RU*h");
 		return currentTip;
 	}
+
+    @Override public void onMagnifyingGlass(List<String> aChatReturn) {
+        super.onMagnifyingGlass(aChatReturn);
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+    }
+
+
+    @Override public boolean isEnergyCapacitorType(TagData type, byte side) {return type == mEnergyTypeEmitted;}
+    @Override public Collection<TagData> getEnergyCapacitorTypes(byte side) {return mEnergyTypeEmitted.AS_LIST;}
+    @Override public long getEnergyStored(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mEnergyStored : 0;}
+    @Override public long getEnergyCapacity(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mRateMax * 16 : 0;}
+
+
+    protected final MachineMeterComponent meter = new MachineMeterComponent(this);
+    @Override public IMeterDetectable.MeterData[] getMeterReceived() {return meter.getMeterReceived();}
+    @Override public IMeterDetectable.MeterData[] getMeterEmitted() {return meter.getMeterEmitted();}
+
+
+    @Override public byte getStateMode() {return (byte)(mOverclock ? 1 : 0);}
+    @Override public byte setStateMode(byte mode) {mOverclock = (mode & 1) != 0; markDirty(); updateClientData(); return getStateMode();}
+
 }

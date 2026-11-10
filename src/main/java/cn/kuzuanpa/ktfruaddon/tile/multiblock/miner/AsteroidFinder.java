@@ -14,10 +14,17 @@
 
 package cn.kuzuanpa.ktfruaddon.tile.multiblock.miner;
 
+import gregapi.tileentity.machines.ITileEntitySwitchableMode;
 import cn.kuzuanpa.ktfruaddon.api.code.StateMgr;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -25,7 +32,6 @@ import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.PartPredi
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.SkyPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.kTileNBT;
-import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import gregapi.code.ArrayListNoNulls;
 import gregapi.code.TagData;
 import gregapi.data.LH;
@@ -37,8 +43,12 @@ import gregapi.render.BlockTextureDefault;
 import gregapi.render.BlockTextureMulti;
 import gregapi.render.IIconContainer;
 import gregapi.render.ITexture;
+import gregapi.tileentity.data.ITileEntityProgress;
 import gregapi.tileentity.energy.ITileEntityEnergy;
+import gregapi.tileentity.energy.ITileEntityEnergyDataCapacitor;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.tileentity.multiblocks.IMultiBlockEnergy;
+import gregapi.tileentity.multiblocks.IMultiBlockEnergyDataCapacitor;
 import gregapi.tileentity.multiblocks.IMultiBlockInventory;
 import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 import gregapi.tileentity.multiblocks.TileEntityBase10MultiBlockBase;
@@ -66,7 +76,7 @@ import java.util.UUID;
 
 import static gregapi.data.CS.*;
 
-public class AsteroidFinder extends TileEntityBase10MultiBlockBase implements ITileEntityEnergy, IMultiBlockInventory, IMultiBlockEnergy, IWailaTile, IMeterDetectable {
+public class AsteroidFinder extends TileEntityBase10MultiBlockBase implements ITileEntityEnergy, IMultiBlockInventory, IMultiBlockEnergy, IWailaTile, IMeterDetectable, IMachineStatus, ITileEntitySwitchableOnOff, ITileEntityEnergyDataCapacitor, IMultiBlockEnergyDataCapacitor, ITileEntityProgress, IMachineMeter, ITileEntitySwitchableMode {
     public boolean mStopped = false, mOverwrite = false, mStateChanged = false;
     public long mEnergy = 0, mInput = 256, mInputMax = 1024;
     public int interval = 200, progress = 0, missCount=0;
@@ -78,6 +88,7 @@ public class AsteroidFinder extends TileEntityBase10MultiBlockBase implements IT
 
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {
+        mStopped = aNBT.getBoolean(gregapi.data.CS.NBT_STOPPED);
         super.readFromNBT2(aNBT);
         if(aNBT.hasKey(NBT_ENERGY))mEnergy = aNBT.getLong(NBT_ENERGY);
         if(aNBT.hasKey(NBT_INPUT)) mInput = aNBT.getLong(NBT_INPUT);
@@ -90,6 +101,7 @@ public class AsteroidFinder extends TileEntityBase10MultiBlockBase implements IT
 
     @Override
     public void writeToNBT2(NBTTagCompound aNBT) {
+        aNBT.setBoolean(gregapi.data.CS.NBT_STOPPED, mStopped);
         super.writeToNBT2(aNBT);
         UT.NBT.setNumber(aNBT, NBT_ENERGY, mEnergy);
         UT.NBT.setNumber(aNBT, "progress", progress);
@@ -104,6 +116,7 @@ public class AsteroidFinder extends TileEntityBase10MultiBlockBase implements IT
         aList.add(LH.Chat.CYAN + LH.get(I18nHandler.HAS_PROJECTOR_STRUCTURE));
     }
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide())return true;
 
         if(!mStructureOkay)aPlayer.addChatMessage(new ChatComponentText(LH.Chat.RED+LH.get(I18nHandler.STRUCTURE_ERR)));
@@ -118,6 +131,7 @@ public class AsteroidFinder extends TileEntityBase10MultiBlockBase implements IT
     }
     @Override
     public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.of(this).handleMeterTool(aTool, aChatReturn)) return 1;
         if (aTool.equals(TOOL_unimeter) && isServerSide() && aChatReturn!=null) {
             IMeterDetectable.sendReceiveEmitMessage(receivedEnergyLast,null,0,0,aChatReturn);
             return 1;
@@ -136,6 +150,7 @@ public class AsteroidFinder extends TileEntityBase10MultiBlockBase implements IT
     }
 
     public boolean checkState(){
+        if (!getStateOnOff()) return false;
         if(!mStructureOkay){
             progress =0;
             mState.set(STATE_STRUCTURE);
@@ -166,6 +181,7 @@ public class AsteroidFinder extends TileEntityBase10MultiBlockBase implements IT
 
         receivedEnergyLast=receivedEnergy;
         receivedEnergy=new ArrayList<>();
+        if (!getStateOnOff()) return;
 
 
         if(findedAsteroid != null){
@@ -207,8 +223,8 @@ public class AsteroidFinder extends TileEntityBase10MultiBlockBase implements IT
         }
     }
 
-    @Override
-    public long doInject(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+    protected long doInjectUnmetered(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+        if (!getStateOnOff()) return 0;
         if (mStopped) return 0;
         aSize = Math.abs(aSize);
         if (aEnergyType == mEnergyType) {
@@ -371,4 +387,60 @@ public class AsteroidFinder extends TileEntityBase10MultiBlockBase implements IT
         return BlockTextureDefault.get(sTextureSides, mRGBa);
     }
     @Override public String getTileEntityName() {return "ktfru.multitileentity.multiblock.asteroid.finder";}
+
+    @Override public void onMagnifyingGlass(List<String> aChatReturn) {
+        super.onMagnifyingGlass(aChatReturn);
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+    }
+
+
+    @Override public boolean getStateOnOff() {return !mStopped;}
+    @Override public boolean setStateOnOff(boolean on) {mStopped = !on; updateClientData(); markDirty(); return on;}
+
+
+    @Override public boolean isRunningPossible() {return findedAsteroid == null;}
+    @Override public boolean isRunning() {return getStateOnOff() && (mState.is(STATE_NORMAL) && progress > 0);}
+
+
+    @Override public boolean isEnergyCapacitorType(TagData type, byte side) {return type == mEnergyType;}
+    @Override public Collection<TagData> getEnergyCapacitorTypes(byte side) {return mEnergyType.AS_LIST;}
+    @Override public long getEnergyStored(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mEnergy : 0;}
+    @Override public long getEnergyCapacity(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mInputMax : 0;}
+
+
+    @Override public long getProgressValue(byte side) {return progress;}
+    @Override public long getProgressMax(byte side) {return interval;}
+
+
+    protected final MachineMeterComponent meter = new MachineMeterComponent(this);
+    @Override public IMeterDetectable.MeterData[] getMeterReceived() {return meter.getMeterReceived();}
+    @Override public IMeterDetectable.MeterData[] getMeterEmitted() {return meter.getMeterEmitted();}
+
+
+    @Override public long doInject(TagData type, byte side, long size, long amount, boolean inject) {
+        long accepted = doInjectUnmetered(type, side, size, amount, inject);
+        if (inject) meter.received(type, size, accepted);
+        return accepted;
+    }
+
+
+    @Override public MachineStatus getStatusOverride() {
+        if (!getStateOnOff() || !mStructureOkay) return null;
+        if (mState.is(STATE_ENERGY) && findedAsteroid == null) return MachineStatus.ENERGY_SHORTAGE;
+        if (mState.is(STATE_RAIN) || mState.is(STATE_LIGHT)) return MachineStatus.CUSTOM;
+        return null;
+    }
+
+
+    @Override public byte getStateMode() {return (byte)(mOverwrite ? 1 : 0);}
+    @Override public byte setStateMode(byte mode) {mOverwrite = (mode & 1) != 0; markDirty(); updateClientData(); return getStateMode();}
+
+
+    @Override public String getStatusDetail() {
+        if (!getStateOnOff() || !mStructureOkay) return null;
+        if (mState.is(STATE_RAIN)) return LH.get("ktfru.machine.status.rain");
+        if (mState.is(STATE_LIGHT)) return LH.get("ktfru.machine.status.light");
+        return null;
+    }
+
 }

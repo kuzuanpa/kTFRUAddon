@@ -14,6 +14,7 @@
 
 package cn.kuzuanpa.ktfruaddon.tile.research;
 
+import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.research.ResearchProject;
 import cn.kuzuanpa.ktfruaddon.api.research.task.ComputeTask;
@@ -23,6 +24,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputeUserComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputerCluster;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.IComputerClusterController;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.IComputerClusterUser;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import gregapi.data.CS;
 import gregapi.data.LH;
 import gregapi.gui.ContainerClientDefault;
@@ -40,7 +42,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -62,6 +63,7 @@ public class ResearchTableCompute extends ResearchTableBase implements IComputer
 
     @Override
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (isServerSide() && aPlayer.isSneaking()) return IComputerClusterUser.bindControllerFromUSB(aPlayer, this);
         return super.onBlockActivated3(aPlayer, aSide, aHitX, aHitY, aHitZ);
     }
@@ -91,6 +93,7 @@ public class ResearchTableCompute extends ResearchTableBase implements IComputer
     }
 
     private void updateComputeResearch() {
+        if (!getStateOnOff()) {stopComputeResearch(); return;}
         ComputeTask task = getCurrentComputeTask(getCurrentProject());
         if (task == null) {
             stopComputeResearch();
@@ -193,4 +196,13 @@ public class ResearchTableCompute extends ResearchTableBase implements IComputer
         if (aSide == mFacing) return BlockTextureMulti.get(BlockTextureDefault.get(sTextureSides, mRGBa), BlockTextureDefault.get(sOverlayStop));
         return BlockTextureDefault.get(sTextureSides, mRGBa);
     }
+
+    @Override public MachineStatus getStatusOverride() {
+        if (!getStateOnOff()) return null;
+        if (I18nHandler.RESEARCH_COMPUTE_STATUS_UNBOUND.equals(computeStatus)) return MachineStatus.COMPUTE_UNBOUND;
+        if (I18nHandler.RESEARCH_COMPUTE_STATUS_OFFLINE.equals(computeStatus)) return MachineStatus.COMPUTE_OFFLINE;
+        if (I18nHandler.RESEARCH_COMPUTE_STATUS_INSUFFICIENT.equals(computeStatus)) return MachineStatus.COMPUTE_INSUFFICIENT;
+        return null;
+    }
+
 }

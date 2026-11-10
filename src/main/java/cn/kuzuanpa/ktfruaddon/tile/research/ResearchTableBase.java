@@ -17,24 +17,35 @@ package cn.kuzuanpa.ktfruaddon.tile.research;
 import cn.kuzuanpa.ktfruaddon.api.research.ResearchProject;
 import cn.kuzuanpa.ktfruaddon.api.research.task.IResearchTask;
 import cn.kuzuanpa.ktfruaddon.api.tile.IResearchTable;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.part.IMultiBlockPart;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import gregapi.data.CS;
 import gregapi.tileentity.base.TileEntityBase09FacingSingle;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.tileentity.multiblocks.ITileEntityMultiBlockController;
 import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 import gregapi.util.WD;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChunkCoordinates;
 import org.jetbrains.annotations.Nullable;
 
-public abstract class ResearchTableBase extends TileEntityBase09FacingSingle implements IResearchTable {
+import java.util.List;
+
+public abstract class ResearchTableBase extends TileEntityBase09FacingSingle implements IResearchTable, IMachineStatus, IWailaTile, ITileEntitySwitchableOnOff {
     protected @Nullable ChunkCoordinates monitorCoord;
     protected @Nullable ResearchTreeMonitor monitor;
     protected long lastUsedTime = 0;
     @Override
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (isServerSide()) {
             openGUI(aPlayer, aSide);
             return true;
@@ -106,7 +117,10 @@ public abstract class ResearchTableBase extends TileEntityBase09FacingSingle imp
     }
 
     public long tryPromoteCurrentProjectProgress(Class<? extends IResearchTask> taskType, @Nullable Object consume, boolean dryRun){
-        return getCurrentProject() == null?0: getCurrentProject().tryPromoteResearchProgress(taskType,consume, dryRun);
+        if (!getStateOnOff()) return 0;
+        long promoted = getCurrentProject() == null?0: getCurrentProject().tryPromoteResearchProgress(taskType,consume, dryRun);
+        if (!dryRun && promoted > 0) lastResearchWorkTick = getTimer();
+        return promoted;
     }
 
     public @Nullable ResearchProject getCurrentProject(){
@@ -114,5 +128,36 @@ public abstract class ResearchTableBase extends TileEntityBase09FacingSingle imp
         return monitor.theTree.getCurrentProject();
     }
 
+
+    @Override public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && gregapi.data.CS.TOOL_magnifyingglass.equals(aTool) && aChatReturn != null) {
+            MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+            return 1;
+        }
+        return super.onToolClick2(aTool, aRemainingDurability, aQuality, aPlayer, aChatReturn, aPlayerInventory, aSneaking, aStack, aSide, aHitX, aHitY, aHitZ);
+    }
+
+
+    public final MachineControlComponent control = new MachineControlComponent(this, this::updateClientData);
+    @Override public boolean getStateOnOff() {return control.getStateOnOff();}
+    @Override public boolean setStateOnOff(boolean on) {control.setStateOnOff(on); markDirty(); return getStateOnOff();}
+
+
+    @Override public void readFromNBT2(NBTTagCompound aNBT) {
+        super.readFromNBT2(aNBT);
+        control.readFromNBT(aNBT);
+    }
+
+
+    @Override public void writeToNBT2(NBTTagCompound aNBT) {
+        super.writeToNBT2(aNBT);
+        control.writeToNBT(aNBT);
+    }
+
+
+    protected long lastResearchWorkTick = Long.MIN_VALUE;
+    @Override public boolean isRunningPossible() {return getCurrentProject() != null;}
+    @Override public boolean isRunning() {return getStateOnOff() && lastResearchWorkTick == getTimer();}
+    @Override public boolean isSuccess() {return isRunning();}
 
 }

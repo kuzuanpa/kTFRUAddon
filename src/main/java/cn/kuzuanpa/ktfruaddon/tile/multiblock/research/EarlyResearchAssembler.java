@@ -75,11 +75,6 @@ public class EarlyResearchAssembler extends ResearchAssembler implements IMachin
         return super.onBlockActivated3(aPlayer, aSide, aHitX, aHitY, aHitZ);
     }
 
-    @Override
-    public void onMagnifyingGlass(List<String> aChatReturn) {
-        super.onMagnifyingGlass(aChatReturn);
-        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
-    }
 
     @Override
     public IWailaInfoProvider[] getWailaInfos() {

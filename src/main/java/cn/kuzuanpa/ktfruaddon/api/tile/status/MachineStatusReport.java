@@ -17,18 +17,18 @@ package cn.kuzuanpa.ktfruaddon.api.tile.status;
 
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.recipe.KortexWorker;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import cn.kuzuanpa.ktfruaddon.api.tile.base.TileEntityBaseControlledMachine;
 import cn.kuzuanpa.ktfruaddon.api.tile.base.TileEntityBaseRoom;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ICircuitChangeableTileEntity;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringStructureMachine;
-import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import gregapi.data.LH;
 import gregapi.tileentity.machines.ITileEntityRunningActively;
 import gregapi.tileentity.machines.ITileEntityRunningPassively;
 import gregapi.tileentity.machines.ITileEntityRunningPossible;
 import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
-import gregapi.tileentity.multiblocks.TileEntityBase10MultiBlockMachine;
 import gregapi.tileentity.multiblocks.ITileEntityMultiBlockController;
+import gregapi.tileentity.multiblocks.TileEntityBase10MultiBlockMachine;
 import mcp.mobius.waila.api.IWailaConfigHandler;
 import mcp.mobius.waila.api.IWailaDataAccessor;
 import net.minecraft.nbt.NBTTagCompound;
@@ -79,18 +79,30 @@ public final class MachineStatusReport {
         MachineStatus tCompute = computeStatus(aTileEntity);
         if (tCompute != null) return of(tCompute, tDetail);
 
+        if (aTileEntity instanceof gregapi.tileentity.machines.MultiTileEntityBasicMachine && (tStatus == null || tStatus.getKortexWorkers().length == 0)) {
+            gregapi.tileentity.machines.MultiTileEntityBasicMachine machine = (gregapi.tileentity.machines.MultiTileEntityBasicMachine)aTileEntity;
+            if (!machine.mActive) {
+                if (machine.mOutputBlocked != 0) return of(MachineStatus.MACHINE_LIMITED, tDetail);
+                if (machine.mRequiresIgnition && machine.mIgnited <= 0 && machine.getStateRunningPossible()) return of(MachineStatus.IGNITION_REQUIRED, tDetail);
+                if (machine.mChargeRequirement > 0 || (machine.mMaxProgress > 0 && machine.mEnergy < machine.mMinEnergy)) return of(MachineStatus.ENERGY_SHORTAGE, tDetail);
+                if (!machine.getStateRunningPossible()) return of(MachineStatus.NO_RECIPE, tDetail);
+            }
+        }
+
         MachineStatus tKortex = kortexStatus(tStatus);
         if (tKortex != null) return of(tKortex, tDetail);
 
         if (isProcessing(aTileEntity)) return of(MachineStatus.RUNNING, tDetail);
         if (isRunning(aTileEntity)) return of(MachineStatus.STANDBY, tDetail);
         if (isRunningPossible(aTileEntity)) return of(MachineStatus.READY, tDetail);
-        return UNKNOWN;
+        return tStatus == null ? UNKNOWN : of(MachineStatus.STANDBY, tDetail);
     }
 
     /**把状态写进 WAILA 的服务器 NBT；客户端 body 用 {@link #addWailaLine} 读回来。**/
     public static void writeWaila(Object aTileEntity, NBTTagCompound aNBT) {
         MachineStatusReport tReport = of(aTileEntity);
+        aNBT.removeTag(WAILA_KEY);
+        aNBT.removeTag(WAILA_DETAIL_KEY);
         if (tReport.isUnknown()) return;
         aNBT.setByte(WAILA_KEY, (byte) tReport.getStatus().ordinal());
         if (tReport.getDetail() != null) aNBT.setString(WAILA_DETAIL_KEY, tReport.getDetail());
@@ -104,12 +116,16 @@ public final class MachineStatusReport {
         if (tOrdinal >= tStatuses.length) return;
         MachineStatusReport tReport = of(tStatuses[tOrdinal], aNBT.hasKey(WAILA_DETAIL_KEY) ? aNBT.getString(WAILA_DETAIL_KEY) : null);
         MachineStatus tStatus = tReport.getStatus();
-        if (tStatus == MachineStatus.READY || tStatus == MachineStatus.RUNNING || tStatus == MachineStatus.STANDBY || tStatus == MachineStatus.SWITCHED_OFF) return;
+        if (tReport.getDetail() == null && (tStatus == MachineStatus.READY || tStatus == MachineStatus.RUNNING || tStatus == MachineStatus.STANDBY || tStatus == MachineStatus.SWITCHED_OFF)) return;
         aList.add(tReport.getDetail() == null ? tReport.getStatus().getLocalized() : tReport.getStatus().getLocalized() + " | " + tReport.getDetail());
     }
 
     /**状态行 provider：放在 state 行之后、能量行之前即可。**/
     public static final IWailaTile.IWailaInfoProvider WAILA_PROVIDER = new IWailaTile.IWailaInfoProvider() {
+        @Override public NBTTagCompound getWailaNBT(net.minecraft.tileentity.TileEntity tile, NBTTagCompound nbt) {
+            writeWaila(tile, nbt);
+            return nbt;
+        }
         @Override public List<String> getWailaBody(List<String> currentTip, IWailaDataAccessor accessor, IWailaConfigHandler config) {
             addWailaLine(currentTip, accessor.getNBTData());
             return currentTip;

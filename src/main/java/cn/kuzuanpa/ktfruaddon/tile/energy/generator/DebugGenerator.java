@@ -17,6 +17,12 @@
 package cn.kuzuanpa.ktfruaddon.tile.energy.generator;
 
 import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import gregapi.code.TagData;
 import gregapi.data.TD;
 import gregapi.old.Textures;
@@ -25,9 +31,11 @@ import gregapi.render.IIconContainer;
 import gregapi.render.ITexture;
 import gregapi.tileentity.base.TileEntityBase09FacingSingle;
 import gregapi.tileentity.energy.ITileEntityEnergy;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.util.UT;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -38,7 +46,7 @@ import java.util.List;
 
 import static gregapi.data.CS.*;
 
-public class DebugGenerator extends TileEntityBase09FacingSingle implements ITileEntityEnergy, IMeterDetectable {
+public class DebugGenerator extends TileEntityBase09FacingSingle implements ITileEntityEnergy, IMeterDetectable, IMachineStatus, IWailaTile, ITileEntitySwitchableOnOff, IMachineMeter {
     public long mRate = 0, mAmount = 1;
     public TagData mEnergyTypeEmitted = TD.Energy.EU;
     public static final TagData[] availEmitEnergy = {TD.Energy.EU,TD.Energy.RU,TD.Energy.KU,TD.Energy.HU,TD.Energy.LU,TD.Energy.RF,TD.Energy.QU,TD.Energy.CU,TD.Energy.MU,TD.Energy.TU,TD.Energy.NU,TD.Energy.AU, };
@@ -46,6 +54,7 @@ public class DebugGenerator extends TileEntityBase09FacingSingle implements ITil
     ArrayList<MeterData> receivedEnergyList = new ArrayList<>(), receivedEnergyListLast = new ArrayList<>();
     @Override
     public void writeToNBT2(NBTTagCompound aNBT) {
+        control.writeToNBT(aNBT);
         super.writeToNBT2(aNBT);
         UT.NBT.setNumber(aNBT,NBT_OUTPUT, mRate);
         UT.NBT.setNumber(aNBT,NBT_OUTPUT+".amount",mAmount);
@@ -54,6 +63,7 @@ public class DebugGenerator extends TileEntityBase09FacingSingle implements ITil
 
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {
+        control.readFromNBT(aNBT);
         super.readFromNBT2(aNBT);
         mRate = aNBT.getLong(NBT_OUTPUT);
         mAmount = aNBT.getLong(NBT_OUTPUT+".amount");
@@ -66,8 +76,9 @@ public class DebugGenerator extends TileEntityBase09FacingSingle implements ITil
 
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {
+        if (aIsServerSide && !getStateOnOff()) return;
         if (aIsServerSide) {
-            ITileEntityEnergy.Util.emitEnergyToNetwork(mEnergyTypeEmitted, mRate, mAmount, this);
+            meter.emitEnergyToNetwork(mEnergyTypeEmitted, mRate, mAmount, this);
             receivedEnergyListLast = receivedEnergyList;
             receivedEnergyList = new ArrayList<>();
         }
@@ -100,6 +111,11 @@ public class DebugGenerator extends TileEntityBase09FacingSingle implements ITil
 
     @Override
     public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.of(this).handleMeterTool(aTool, aChatReturn)) return 1;
+        if (isServerSide() && gregapi.data.CS.TOOL_magnifyingglass.equals(aTool) && aChatReturn != null) {
+            MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+            return 1;
+        }
         long rReturn = super.onToolClick2(aTool, aRemainingDurability, aQuality, aPlayer, aChatReturn, aPlayerInventory, aSneaking, aStack, aSide, aHitX, aHitY, aHitZ);
         if (rReturn > 0) return rReturn;
 
@@ -144,8 +160,7 @@ public class DebugGenerator extends TileEntityBase09FacingSingle implements ITil
         return 0;
     }
 
-    @Override
-    public long doInject(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+    protected long doInjectUnmetered(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
         receivedEnergyList.add(new MeterData(aEnergyType,aSize,aAmount));
         return aAmount;
     }
@@ -165,4 +180,31 @@ public class DebugGenerator extends TileEntityBase09FacingSingle implements ITil
     public boolean canDrop(int aSlot) {
         return false;
     }
+
+    @Override public boolean onBlockActivated3(EntityPlayer player, byte side, float hitX, float hitY, float hitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, player)) return true;
+        return super.onBlockActivated3(player, side, hitX, hitY, hitZ);
+    }
+
+
+    public final MachineControlComponent control = new MachineControlComponent(this, this::updateClientData);
+    @Override public boolean getStateOnOff() {return control.getStateOnOff();}
+    @Override public boolean setStateOnOff(boolean on) {control.setStateOnOff(on); markDirty(); return getStateOnOff();}
+
+
+    @Override public boolean isRunningPossible() {return mRate > 0 && mAmount > 0;}
+    @Override public boolean isRunning() {return getStateOnOff() && (mRate > 0 && mAmount > 0);}
+
+
+    protected final MachineMeterComponent meter = new MachineMeterComponent(this);
+    @Override public IMeterDetectable.MeterData[] getMeterReceived() {return meter.getMeterReceived();}
+    @Override public IMeterDetectable.MeterData[] getMeterEmitted() {return meter.getMeterEmitted();}
+
+
+    @Override public long doInject(TagData type, byte side, long size, long amount, boolean inject) {
+        long accepted = doInjectUnmetered(type, side, size, amount, inject);
+        if (inject) meter.received(type, size, accepted);
+        return accepted;
+    }
+
 }

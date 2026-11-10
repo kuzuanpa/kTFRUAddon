@@ -19,6 +19,13 @@ import cn.kuzuanpa.ktfruaddon.api.code.IOreScanner;
 import cn.kuzuanpa.ktfruaddon.api.code.OreScanner;
 import cn.kuzuanpa.ktfruaddon.api.code.codeUtil;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
+import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.kTileNBT;
 import codechicken.lib.vec.BlockCoord;
 import cpw.mods.fml.common.Optional;
@@ -41,6 +48,8 @@ import gregapi.render.IIconContainer;
 import gregapi.render.ITexture;
 import gregapi.tileentity.base.TileEntityBase09FacingSingle;
 import gregapi.tileentity.energy.ITileEntityEnergy;
+import gregapi.tileentity.energy.ITileEntityEnergyDataCapacitor;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.util.OM;
 import gregapi.util.UT;
 import net.minecraft.block.Block;
@@ -57,11 +66,11 @@ import java.io.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static gregapi.data.CS.*;
 import static cn.kuzuanpa.ktfruaddon.api.code.OreScanner.*;
+import static gregapi.data.CS.*;
 
 @Optional.Interface(iface = "vazkii.botania.api.mana.IManaReceiver", modid = "Botania")
-public class TileOreScanner extends TileEntityBase09FacingSingle implements ITileEntityEnergy, IMultiTileEntity.IMTE_SyncDataByteArray, IOreScanner, IManaReceiver {
+public class TileOreScanner extends TileEntityBase09FacingSingle implements ITileEntityEnergy, IMultiTileEntity.IMTE_SyncDataByteArray, IOreScanner, IManaReceiver, IMachineStatus, IWailaTile, ITileEntitySwitchableOnOff, ITileEntityEnergyDataCapacitor, IMachineMeter {
     public static IIconContainer mTextureMaterial, mTextureFront, mTextureFrontActive, mTextureFrontFinished;
     public static final byte STATE_IDLE = 0, STATE_RUNNING = 1, STATE_FINISHED = 2;
     public byte mState = STATE_IDLE;
@@ -79,6 +88,7 @@ public class TileOreScanner extends TileEntityBase09FacingSingle implements ITil
 
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {
+        control.readFromNBT(aNBT);
         super.readFromNBT2(aNBT);
         if(aNBT.hasKey("usedPipes"))usedPipes = aNBT.getShort("usedPipes");
         if(aNBT.hasKey("mana"))mana = aNBT.getShort("mana");
@@ -95,6 +105,7 @@ public class TileOreScanner extends TileEntityBase09FacingSingle implements ITil
 
     @Override
     public void writeToNBT2(NBTTagCompound aNBT) {
+        control.writeToNBT(aNBT);
         super.writeToNBT2(aNBT);
         aNBT.setShort("usedPipes", usedPipes);
         aNBT.setShort("mana", mana);
@@ -108,6 +119,7 @@ public class TileOreScanner extends TileEntityBase09FacingSingle implements ITil
 
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {
+        if (aIsServerSide && !getStateOnOff()) return;
         super.onTick2(aTimer, aIsServerSide);
         if(!aIsServerSide && mState == STATE_RUNNING && aTimer%100==0)  UT.Sounds.play("ktfruaddon:tile.noise.n",5,1.0F, 1.0F,new ChunkCoordinates(xCoord,yCoord,zCoord));
         if(!aIsServerSide)return;
@@ -126,6 +138,10 @@ public class TileOreScanner extends TileEntityBase09FacingSingle implements ITil
     public static MultiTileEntityRegistry gRegistry = MultiTileEntityRegistry.getRegistry("gt.multitileentity");
     @Override
     public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.of(this).handleMeterTool(aTool, aChatReturn)) return 1;
+        if (isServerSide() && gregapi.data.CS.TOOL_magnifyingglass.equals(aTool) && aChatReturn != null) {
+            MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+        }
         if(aTool.equals(TOOL_softhammer)){
             if(isClientSide())cachedFoundOres.forEach((pos,data)->FxRenderBlockOutline.removeBlockOutlineToRender(codeUtil.CCCoord2MCCoord(pos)));
             return 1;
@@ -211,8 +227,8 @@ public class TileOreScanner extends TileEntityBase09FacingSingle implements ITil
         stateSyncRequired =true;
     }
     //Energy
-    @Override
-    public long doInject(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+    protected long doInjectUnmetered(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+        if (!getStateOnOff()) return 0;
         aSize = Math.abs(aSize);
         if (aSize > getEnergySizeInputMax(aEnergyType, aSide) && !TD.Energy.ALL_SIZE_IRRELEVANT.contains(mEnergyTypeAccepted)) {
             if (aDoInject) overcharge(aSize, aEnergyType);
@@ -381,6 +397,7 @@ public class TileOreScanner extends TileEntityBase09FacingSingle implements ITil
 
     @Override
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if(isServerSide()){
             if(aPlayer.getCurrentEquippedItem() != null && (OP.dustSmall.contains(aPlayer.getCurrentEquippedItem()) || OP.dustTiny.contains(aPlayer.getCurrentEquippedItem()))){
                 short materialID = (short) aPlayer.getCurrentEquippedItem().getItemDamage();
@@ -479,4 +496,31 @@ public class TileOreScanner extends TileEntityBase09FacingSingle implements ITil
             return new HashMap<>();
         }
     }
+
+    public final MachineControlComponent control = new MachineControlComponent(this, this::updateClientData);
+    @Override public boolean getStateOnOff() {return control.getStateOnOff();}
+    @Override public boolean setStateOnOff(boolean on) {control.setStateOnOff(on); markDirty(); return getStateOnOff();}
+
+
+    @Override public boolean isRunningPossible() {return mState != STATE_FINISHED;}
+    @Override public boolean isRunning() {return getStateOnOff() && (mState == STATE_RUNNING);}
+
+
+    @Override public boolean isEnergyCapacitorType(TagData type, byte side) {return type == mEnergyTypeAccepted;}
+    @Override public Collection<TagData> getEnergyCapacitorTypes(byte side) {return mEnergyTypeAccepted.AS_LIST;}
+    @Override public long getEnergyStored(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mEnergyStored : 0;}
+    @Override public long getEnergyCapacity(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mCost : 0;}
+
+
+    protected final MachineMeterComponent meter = new MachineMeterComponent(this);
+    @Override public IMeterDetectable.MeterData[] getMeterReceived() {return meter.getMeterReceived();}
+    @Override public IMeterDetectable.MeterData[] getMeterEmitted() {return meter.getMeterEmitted();}
+
+
+    @Override public long doInject(TagData type, byte side, long size, long amount, boolean inject) {
+        long accepted = doInjectUnmetered(type, side, size, amount, inject);
+        if (inject) meter.received(type, size, accepted);
+        return accepted;
+    }
+
 }

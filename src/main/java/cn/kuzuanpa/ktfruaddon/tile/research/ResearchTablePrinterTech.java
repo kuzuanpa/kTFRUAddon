@@ -15,9 +15,9 @@
 package cn.kuzuanpa.ktfruaddon.tile.research;
 
 import cn.kuzuanpa.ktfruaddon.api.item.ItemList;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.kTileNBT;
 import gregapi.block.multitileentity.IMultiTileEntity;
-import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import gregapi.gui.ContainerClientDefault;
 import gregapi.gui.ContainerCommonDefault;
 import gregapi.old.Textures;
@@ -84,6 +84,7 @@ public class ResearchTablePrinterTech extends ResearchTableBase implements IMult
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {
         super.onTick2(aTimer, aIsServerSide);
+        if (!getStateOnOff()) return;
         if(aIsServerSide && !slotHas(0) && getCurrentProject()!= null && getCurrentProject().isCompleted) {
             progress ++;
             if(progress < interval)return;

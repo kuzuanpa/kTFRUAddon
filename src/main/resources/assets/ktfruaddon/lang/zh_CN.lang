@@ -2312,3 +2312,8 @@ ktfru.dust_storage.exposure_disabled=已关闭额外输出：%s
 ktfru.dust_storage.shared=五种形态共用同一份材料量；原版接口每种形态最多显示 2,147,483,647 个。
 ktfru.dust_storage.retained=拆卸时内容保留在控制器物品中；缩小结构不会删除已存材料。
 ktfru.dust_storage.status=存储层数：%s | 材料种类：%s / %s
+
+ktfru.machine.status.rain=下雨时无法进行观测。
+ktfru.machine.status.light=观测需要黑暗环境。
+ktfru.machine.status.cooldown=冷却中：剩余 %d tick。
+ktfru.machine.status.relay_unpaired=未找到有效配对的量子通信中继。

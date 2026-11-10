@@ -15,7 +15,7 @@ import gregapi.tileentity.machines.ITileEntityCrucible;
 import gregapi.tileentity.machines.ITileEntityMold;
 import gregapi.util.UT;
 import gregapi.util.WD;
-import gregtech.tileentity.tanks.MultiTileEntityBarrelMetal;
+import gregtech.tileentity.tanks.MultiTileEntityBarrelPlastic;
 import gregtech.tileentity.tools.MultiTileEntityFaucet;
 import mcp.mobius.waila.api.IWailaConfigHandler;
 import mcp.mobius.waila.api.IWailaDataAccessor;
@@ -39,9 +39,8 @@ import static cn.kuzuanpa.ktfruaddon.ktfruaddon.kTileRegistry0;
 import static gregapi.data.CS.*;
 
 /** A portable fluid drum which receives the actual temperature of crucible pours. */
-public class ArtisanTank extends MultiTileEntityBarrelMetal implements ITileEntityMold, ITileEntityCrucible, ITileEntityTemperature, ITileEntityEnergy, IMTE_OnItemUseFirst {
-    public static final long CAPACITY = 96000;
-    public static final long MAX_FLUID_OUTPUT_TEMPERATURE_EXCESS = 100;
+public class ArtisanTank extends MultiTileEntityBarrelPlastic implements ITileEntityMold, ITileEntityCrucible, ITileEntityTemperature, ITileEntityEnergy, IMTE_OnItemUseFirst {
+    public static final long CAPACITY = 14400;
     private static final String NBT_COOLING_TICKS = "ktfru.cooling.ticks", NBT_COOLING_TIME = "ktfru.cooling.time";
     private static final List<TagData> ENERGY_TYPES = Collections.unmodifiableList(Arrays.asList(TD.Energy.HU, TD.Energy.CU));
     protected long mTemperature = DEF_ENV_TEMP;
@@ -86,7 +85,7 @@ public class ArtisanTank extends MultiTileEntityBarrelMetal implements ITileEnti
     private boolean canOutputFluid() {
         if (!mTank.has()) return F;
         long tFluidTemperature = FL.temperature(mTank);
-        return mTemperature >= tFluidTemperature && mTemperature - tFluidTemperature <= MAX_FLUID_OUTPUT_TEMPERATURE_EXCESS;
+        return tFluidTemperature <= ITileEntityCrucible.NORMAL_FLUID_CONTAINER_TEMPERATURE_LIMIT && mTemperature >= tFluidTemperature;
     }
 
     @Override

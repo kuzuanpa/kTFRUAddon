@@ -18,6 +18,14 @@ package cn.kuzuanpa.ktfruaddon.tile.multiblock.miner;
 import cn.kuzuanpa.ktfruaddon.api.fluid.flList;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -30,6 +38,8 @@ import gregapi.data.FL;
 import gregapi.data.LH;
 import gregapi.fluid.FluidTankGT;
 import gregapi.tileentity.energy.ITileEntityEnergy;
+import gregapi.tileentity.energy.ITileEntityEnergyDataCapacitor;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.tileentity.multiblocks.*;
 import gregapi.util.WD;
 import gregtech.tileentity.misc.MultiTileEntityFluidSpring;
@@ -52,13 +62,14 @@ import java.util.List;
 
 import static gregapi.data.CS.*;
 
-public class OilMiner extends TileEntityBase10MultiBlockBase implements IMultiBlockFluidHandler, IMultiBlockInventory, IMultiBlockEnergy, ITileEntityEnergy, IFluidHandler, ChangeablePartPredicate.IChangeablePartSupplier {
+public class OilMiner extends TileEntityBase10MultiBlockBase implements IMultiBlockFluidHandler, IMultiBlockInventory, IMultiBlockEnergy, ITileEntityEnergy, IFluidHandler, ChangeablePartPredicate.IChangeablePartSupplier, IMachineStatus, IWailaTile, ITileEntitySwitchableOnOff, ITileEntityEnergyDataCapacitor, IMultiBlockEnergyDataCapacitor, IMachineMeter {
     public short wallID=-1;
     public FluidTankGT mTank = new FluidTankGT(32000);
     public FluidTankGT mTankInput = new FluidTankGT(32000);
 
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {
+        control.readFromNBT(aNBT);
         super.readFromNBT2(aNBT);
         if(aNBT.hasKey(NBT_DESIGN))wallID=aNBT.getShort(NBT_DESIGN);
         if(aNBT.hasKey(NBT_INPUT_MAX))mInputMax=aNBT.getLong(NBT_INPUT_MAX);
@@ -72,6 +83,7 @@ public class OilMiner extends TileEntityBase10MultiBlockBase implements IMultiBl
 
     @Override
     public void writeToNBT2(NBTTagCompound aNBT) {
+        control.writeToNBT(aNBT);
         super.writeToNBT2(aNBT);
         aNBT.setInteger(NBT_DESIGN,wallID);
         aNBT.setLong(NBT_INPUT_MAX,mInputMax);
@@ -103,7 +115,7 @@ public class OilMiner extends TileEntityBase10MultiBlockBase implements IMultiBl
     public void onTick2(long aTimer, boolean aIsServerSide) {
         super.onTick2(aTimer, aIsServerSide);
         if (aIsServerSide&&mEnergy<0)mEnergy=0;
-        if (aIsServerSide&&mStructureOkay&& mEnergy>mInputMin){
+        if (aIsServerSide&&getStateOnOff()&&mStructureOkay&& mEnergy>mInputMin){
             if(mTankInput.has()) {
             for (int x=0;x<3;x++) for (int z=1;z<3;z++){
                 TileEntity t = getWorld().getTileEntity(utils.getRealX(mFacing,utils.getRealX(mFacing,xCoord,-1,0),x,z),yCoord-1,utils.getRealZ(mFacing,utils.getRealZ(mFacing,zCoord,-1,0),x,z));
@@ -112,7 +124,9 @@ public class OilMiner extends TileEntityBase10MultiBlockBase implements IMultiBl
                 if(amount<1)return;
                 Fluid fl = getOutputFluid(mTankInput.get(),((MultiTileEntityFluidSpring) t).mFluid);
                 if(fl == null)continue;
-                mTankInput.remove(mTank.fill(new FluidStack(fl, amount)));
+                int moved = mTank.fill(new FluidStack(fl, amount));
+                mTankInput.remove(moved);
+                if (moved > 0) lastExtractionTick = getTimer();
             }
             FL.move(mTank, WD.te(getWorld(),xCoord,yCoord+2,zCoord,SIDE_BOTTOM,false));
             }
@@ -154,7 +168,8 @@ public class OilMiner extends TileEntityBase10MultiBlockBase implements IMultiBl
     //Energy
     long mInputMin=-1,mInputMax=-1,mInput =-1,mEnergy=0;
     TagData mEnergyTypeAccepted;
-    public long doInject(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject ) {
+    protected long doInjectUnmetered(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject ) {
+        if (!getStateOnOff()) return 0;
         if (mStructureOkay&&aEnergyType == mEnergyTypeAccepted) {
             long tInput = Math.min(mInputMax - mEnergy, aSize * aAmount), tConsumed = Math.min(aAmount, (tInput/aSize) + (tInput%aSize!=0?1:0));
             if (aDoInject) mEnergy += tConsumed * aSize;
@@ -197,6 +212,7 @@ public class OilMiner extends TileEntityBase10MultiBlockBase implements IMultiBl
         return lastFailedPos==null;
     }
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide())return true;
 
         if(!mStructureOkay)aPlayer.addChatMessage(new ChatComponentText(LH.Chat.RED+LH.get(I18nHandler.STRUCTURE_ERR)));
@@ -223,4 +239,61 @@ public class OilMiner extends TileEntityBase10MultiBlockBase implements IMultiBl
     public boolean[] getValidSides() {
         return SIDES_HORIZONTAL;
     }
+
+    @Override public void onMagnifyingGlass(List<String> aChatReturn) {
+        super.onMagnifyingGlass(aChatReturn);
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+    }
+
+
+    public final MachineControlComponent control = new MachineControlComponent(this, this::updateClientData);
+    @Override public boolean getStateOnOff() {return control.getStateOnOff();}
+    @Override public boolean setStateOnOff(boolean on) {control.setStateOnOff(on); markDirty(); return getStateOnOff();}
+
+
+    @Override public boolean isRunningPossible() {return mTankInput.has();}
+    @Override public boolean isRunning() {return getStateOnOff() && lastExtractionTick == getTimer();}
+
+
+    @Override public boolean isEnergyCapacitorType(TagData type, byte side) {return type == mEnergyTypeAccepted;}
+    @Override public Collection<TagData> getEnergyCapacitorTypes(byte side) {return mEnergyTypeAccepted.AS_LIST;}
+    @Override public long getEnergyStored(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mEnergy : 0;}
+    @Override public long getEnergyCapacity(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mInputMax : 0;}
+
+
+    @Override public List<IWailaInfoProvider> getWailaInfos(List<IWailaInfoProvider> current) {
+        current.add(new InfoTank("", "", mTankInput, mTank));
+        return current;
+    }
+
+
+    protected final MachineMeterComponent meter = new MachineMeterComponent(this);
+    @Override public IMeterDetectable.MeterData[] getMeterReceived() {return meter.getMeterReceived();}
+    @Override public IMeterDetectable.MeterData[] getMeterEmitted() {return meter.getMeterEmitted();}
+
+
+    @Override public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.of(this).handleMeterTool(aTool, aChatReturn)) return 1;
+        return super.onToolClick2(aTool, aRemainingDurability, aQuality, aPlayer, aChatReturn, aPlayerInventory, aSneaking, aStack, aSide, aHitX, aHitY, aHitZ);
+    }
+
+
+    @Override public long doInject(TagData type, byte side, long size, long amount, boolean inject) {
+        long accepted = doInjectUnmetered(type, side, size, amount, inject);
+        if (inject) meter.received(type, size, accepted);
+        return accepted;
+    }
+
+
+    @Override public MachineStatus getStatusOverride() {
+        if (!getStateOnOff() || !mStructureOkay || lastExtractionTick == getTimer()) return null;
+        if (!mTankInput.has()) return MachineStatus.FLUID_SHORTAGE;
+        if (mEnergy <= mInputMin) return MachineStatus.ENERGY_SHORTAGE;
+        return null;
+    }
+
+
+    private long lastExtractionTick = Long.MIN_VALUE;
+    @Override public boolean isSuccess() {return lastExtractionTick == getTimer();}
+
 }

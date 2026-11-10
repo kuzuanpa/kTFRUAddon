@@ -19,7 +19,6 @@ package cn.kuzuanpa.ktfruaddon.tile.multiblock.energy.storage;
 import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
 import gregapi.code.TagData;
 import gregapi.data.LH;
-import gregapi.tileentity.energy.ITileEntityEnergy;
 import gregapi.util.UT;
 import net.minecraft.entity.Entity;
 import net.minecraft.inventory.IInventory;
@@ -68,7 +67,7 @@ public abstract class MultiAdaptiveOutputBattery extends MultiBatteryBase {
         long amount = (long) Math.floor(mMaxAmpere*mEnergyStored*1F/mCapacity)+(mEnergyStored == mCapacity?0:1);
         long outputAmpere = (mMode == 0 ? amount : Math.min(mMode, amount));
         if (outputAmpere > 0) {
-            long tAmountUsed = ITileEntityEnergy.Util.emitEnergyToNetwork(mEnergyTypeOut, mCurrentOutput, outputAmpere, this);
+            long tAmountUsed = meter.emitEnergyToNetwork(mEnergyTypeOut, mCurrentOutput, outputAmpere, this);
             mOutputAmpereLast = tAmountUsed;
             mOutputVoltageLast = mCurrentOutput;
             mEnergyStored -= mCurrentOutput * tAmountUsed;
@@ -76,9 +75,8 @@ public abstract class MultiAdaptiveOutputBattery extends MultiBatteryBase {
         }else mOutputAmpereLast=mOutputVoltageLast=0;
     }
 
-    @Override
-    public long doInject(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
-        long l1 = super.doInject(aEnergyType, aSide, aSize, aAmount, aDoInject);
+    protected long doInjectUnmetered(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+        long l1 = super.doInjectUnmetered(aEnergyType, aSide, aSize, aAmount, aDoInject);
         updateCurrentOutput();
         return l1;
     }
@@ -96,4 +94,6 @@ public abstract class MultiAdaptiveOutputBattery extends MultiBatteryBase {
     @Override public long getEnergySizeOutputMin            (TagData aEnergyType, byte aSide) {return mOutputMin;}
     @Override public long getEnergySizeOutputRecommended    (TagData aEnergyType, byte aSide) {return (mOutputMin+mOutputMax)/2;}
     @Override public long getEnergySizeOutputMax            (TagData aEnergyType, byte aSide) {return mOutputMax;}
+
+
 }

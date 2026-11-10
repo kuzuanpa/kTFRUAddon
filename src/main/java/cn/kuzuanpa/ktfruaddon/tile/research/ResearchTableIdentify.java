@@ -237,6 +237,7 @@ public class ResearchTableIdentify extends ResearchTableBase implements ITileRec
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {
         super.onTick2(aTimer, aIsServerSide);
+        if (!getStateOnOff()) return;
         if (aIsServerSide && scores > 0) {
             scores -= tryPromoteCurrentProjectProgress(MiniGameIdentifyTask.class, scores, false);
         }

@@ -18,7 +18,12 @@ import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.network.ITileSyncByteArrayLong;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.crucible.IDummyCrucibleMaterialProvider;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -26,7 +31,6 @@ import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.PartPredi
 import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 import cn.kuzuanpa.ktfruaddon.client.gui.ContainerClientElectromagnetCrucible;
 import cn.kuzuanpa.ktfruaddon.ktfruaddon;
-import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import gregapi.code.ArrayListNoNulls;
 import gregapi.code.TagData;
 import gregapi.data.LH;
@@ -39,7 +43,10 @@ import gregapi.oredict.OreDictItemData;
 import gregapi.oredict.OreDictMaterial;
 import gregapi.oredict.OreDictMaterialStack;
 import gregapi.tileentity.energy.ITileEntityEnergy;
+import gregapi.tileentity.energy.ITileEntityEnergyDataCapacitor;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.tileentity.multiblocks.IMultiBlockEnergy;
+import gregapi.tileentity.multiblocks.IMultiBlockEnergyDataCapacitor;
 import gregapi.tileentity.multiblocks.IMultiBlockInventory;
 import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 import gregapi.tileentity.multiblocks.TileEntityBase10MultiBlockBase;
@@ -67,7 +74,7 @@ import java.util.*;
 import static gregapi.data.CS.*;
 import static gregapi.data.CS.SFX.MC_FIZZ;
 
-public class ElectromagnetCrucible extends TileEntityBase10MultiBlockBase implements IMultiBlockInventory, ITileEntityEnergy, IMultiBlockEnergy, IDummyCrucibleMaterialProvider, ITileSyncByteArrayLong, IWailaTile {
+public class ElectromagnetCrucible extends TileEntityBase10MultiBlockBase implements IMultiBlockInventory, ITileEntityEnergy, IMultiBlockEnergy, IDummyCrucibleMaterialProvider, ITileSyncByteArrayLong, IWailaTile, IMachineStatus, ITileEntitySwitchableOnOff, ITileEntityEnergyDataCapacitor, IMultiBlockEnergyDataCapacitor, IMachineMeter {
     public boolean mStopped = false, mContentChanged = true, mTempChanged = true;
     public long mEnergy = 0, mInputMax = 1024, mEnergyBaseConsume = 100, mMassSelf = 3200, mMassTotal = mMassSelf;
     public float mTemp = 0.0F, oldTemp = 0.0F, mTempMax = 32768.0F;
@@ -78,6 +85,7 @@ public class ElectromagnetCrucible extends TileEntityBase10MultiBlockBase implem
 
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {
+        mStopped = aNBT.getBoolean(gregapi.data.CS.NBT_STOPPED);
         super.readFromNBT2(aNBT);
         if(aNBT.hasKey(NBT_ENERGY))mEnergy = aNBT.getLong(NBT_ENERGY);
         if (aNBT.hasKey("ktfru.nbt.massSelf")) mMassTotal = mMassSelf = aNBT.getLong("ktfru.nbt.massSelf");
@@ -89,6 +97,7 @@ public class ElectromagnetCrucible extends TileEntityBase10MultiBlockBase implem
 
     @Override
     public void writeToNBT2(NBTTagCompound aNBT) {
+        aNBT.setBoolean(gregapi.data.CS.NBT_STOPPED, mStopped);
         super.writeToNBT2(aNBT);
         UT.NBT.setNumber(aNBT, NBT_ENERGY, mEnergy);
         aNBT.setFloat(NBT_TEMPERATURE, mTemp);
@@ -102,6 +111,7 @@ public class ElectromagnetCrucible extends TileEntityBase10MultiBlockBase implem
     }
 
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide())return true;
 
         if(!mStructureOkay)aPlayer.addChatMessage(new ChatComponentText(LH.Chat.RED+LH.get(I18nHandler.STRUCTURE_ERR)));
@@ -131,7 +141,7 @@ public class ElectromagnetCrucible extends TileEntityBase10MultiBlockBase implem
             mContentChanged = true;
         }
 
-        if(mEnergy > mEnergyBaseConsume && mTemp <= mTempMax){
+        if(getStateOnOff() && mStructureOkay && mEnergy > mEnergyBaseConsume && mTemp <= mTempMax){
             mTemp += (mEnergy - mEnergyBaseConsume) / ( 1 + mMassTotal * 1.66F / MultiTileEntityCrucible.KG_PER_ENERGY);
             mTempChanged=true;
         }
@@ -152,7 +162,7 @@ public class ElectromagnetCrucible extends TileEntityBase10MultiBlockBase implem
         oldTemp=mTemp;
 
         mTemp = Math.max(WD.envTemp(worldObj, xCoord,yCoord,zCoord), mTemp - 0.2F);
-        if(!slotHas(0))return;
+        if(!getStateOnOff() || !mStructureOkay || !slotHas(0))return;
         OreDictItemData tData = OM.anydata_(slot(0));
         long tTemperature = C;
         if(tData == null)return;
@@ -179,8 +189,8 @@ public class ElectromagnetCrucible extends TileEntityBase10MultiBlockBase implem
         }
     }
 
-    @Override
-    public long doInject(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+    protected long doInjectUnmetered(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+        if (!getStateOnOff()) return 0;
         if (mStopped) return 0;
         aSize = Math.abs(aSize);
         if (aEnergyType == mEnergyType) {
@@ -408,4 +418,42 @@ public class ElectromagnetCrucible extends TileEntityBase10MultiBlockBase implem
         return currentTip;
     }
     @Override public String getTileEntityName() {return "ktfru.multitileentity.multiblock.crucible.electromagnet";}
+
+    @Override public void onMagnifyingGlass(List<String> aChatReturn) {
+        super.onMagnifyingGlass(aChatReturn);
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+    }
+
+
+    @Override public boolean getStateOnOff() {return !mStopped;}
+    @Override public boolean setStateOnOff(boolean on) {mStopped = !on; updateClientData(); markDirty(); return on;}
+
+
+    @Override public boolean isRunningPossible() {return !mContent.isEmpty() || slotHas(0);}
+    @Override public boolean isRunning() {return getStateOnOff() && meter.getMeterReceived().length > 0;}
+
+
+    @Override public boolean isEnergyCapacitorType(TagData type, byte side) {return type == mEnergyType;}
+    @Override public Collection<TagData> getEnergyCapacitorTypes(byte side) {return mEnergyType.AS_LIST;}
+    @Override public long getEnergyStored(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mEnergy : 0;}
+    @Override public long getEnergyCapacity(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mInputMax : 0;}
+
+
+    protected final MachineMeterComponent meter = new MachineMeterComponent(this);
+    @Override public IMeterDetectable.MeterData[] getMeterReceived() {return meter.getMeterReceived();}
+    @Override public IMeterDetectable.MeterData[] getMeterEmitted() {return meter.getMeterEmitted();}
+
+
+    @Override public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.of(this).handleMeterTool(aTool, aChatReturn)) return 1;
+        return super.onToolClick2(aTool, aRemainingDurability, aQuality, aPlayer, aChatReturn, aPlayerInventory, aSneaking, aStack, aSide, aHitX, aHitY, aHitZ);
+    }
+
+
+    @Override public long doInject(TagData type, byte side, long size, long amount, boolean inject) {
+        long accepted = doInjectUnmetered(type, side, size, amount, inject);
+        if (inject) meter.received(type, size, accepted);
+        return accepted;
+    }
+
 }

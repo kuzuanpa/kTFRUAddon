@@ -18,6 +18,8 @@ package cn.kuzuanpa.ktfruaddon.api.tile.status;
 import cn.kuzuanpa.ktfruaddon.api.recipe.KortexWorker;
 import gregapi.tileentity.machines.ITileEntityRunningPowerSaving;
 import gregapi.tileentity.machines.ITileEntityRunningSuccessfully;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
+import gregapi.tileentity.multiblocks.ITileEntityMultiBlockController;
 
 /**运行态与停机原因。实现它 = 这台机器愿意被放大镜 / WAILA / 检测器 / GUI / 鱼右键问状态。
  * 它同时是 GT 四个运行接口 + 省电接口的子接口，默认把 GT 方法桥接到下面的布尔值，
@@ -26,16 +28,25 @@ public interface IMachineStatus extends ITileEntityRunningSuccessfully, ITileEnt
     KortexWorker[] NO_WORKERS = new KortexWorker[0];
 
     /**有料可跑。**/
-    default boolean isRunningPossible() {return false;}
+    default boolean isRunningPossible() {
+        for (KortexWorker worker : getKortexWorkers()) if (worker != null && (worker.hasActiveRecipe() || worker.findRecipe() != null)) return true;
+        return false;
+    }
 
     /**已启动（含待机）。**/
-    default boolean isRunning() {return isRunningPossible();}
+    default boolean isRunning() {
+        for (KortexWorker worker : getKortexWorkers()) if (worker != null && worker.isRunningNow()) return true;
+        return false;
+    }
 
     /**正在加工/输出。**/
     default boolean isProcessing() {return isRunning();}
 
-    /**刚产出。默认 false：只覆写 running/processing 的机器不会被 Success 检测器当成持续产出。**/
-    default boolean isSuccess() {return false;}
+    /**刚产出。默认读取 worker 的完成事件；没有 worker 的机器仍默认 false。**/
+    default boolean isSuccess() {
+        for (KortexWorker worker : getKortexWorkers()) if (worker != null && worker.didFinishThisTick()) return true;
+        return false;
+    }
 
     default boolean isPowerSaving() {return false;}
 
@@ -48,10 +59,16 @@ public interface IMachineStatus extends ITileEntityRunningSuccessfully, ITileEnt
     /**自报配方执行单元，供状态 API 读出 kortex 的停机原因；不报则这一项来源为空。**/
     default KortexWorker[] getKortexWorkers() {return NO_WORKERS;}
 
+    /** Gate the default GT bridges; subclasses with native GT state retain their own implementations. */
+    default boolean isStatusEnabled() {
+        if (this instanceof ITileEntitySwitchableOnOff && !((ITileEntitySwitchableOnOff)this).getStateOnOff()) return false;
+        return !(this instanceof ITileEntityMultiBlockController) || ((ITileEntityMultiBlockController)this).checkStructure(false);
+    }
+
     // GT 运行接口桥接：机器只实现上面的布尔值即可。
-    @Override default boolean getStateRunningPossible() {return isRunningPossible();}
-    @Override default boolean getStateRunningPassively() {return isRunning();}
-    @Override default boolean getStateRunningActively() {return isProcessing();}
-    @Override default boolean getStateRunningSuccessfully() {return isSuccess();}
-    @Override default boolean getStateRunningPowerSaving() {return isPowerSaving();}
+    @Override default boolean getStateRunningPossible() {return isStatusEnabled() && isRunningPossible();}
+    @Override default boolean getStateRunningPassively() {return isStatusEnabled() && isRunning();}
+    @Override default boolean getStateRunningActively() {return isStatusEnabled() && isProcessing();}
+    @Override default boolean getStateRunningSuccessfully() {return isStatusEnabled() && isSuccess();}
+    @Override default boolean getStateRunningPowerSaving() {return isStatusEnabled() && isPowerSaving();}
 }

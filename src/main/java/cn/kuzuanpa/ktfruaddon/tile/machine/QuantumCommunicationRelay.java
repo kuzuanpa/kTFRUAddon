@@ -10,10 +10,14 @@ import cn.kuzuanpa.ktfruaddon.api.recipe.IKortexHandler;
 import cn.kuzuanpa.ktfruaddon.api.recipe.KortexWorker;
 import cn.kuzuanpa.ktfruaddon.api.recipe.recipeMaps;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import cn.kuzuanpa.ktfruaddon.api.tile.base.TileEntityBaseControlledMachine;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputePower;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ICircuitChangeableTileEntity;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.IComputePart;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -58,7 +62,7 @@ import static gregapi.data.CS.*;
  * The primary end (lowest dimension/x/y/z) runs the producing recipe and owns the QU output,
  * the other end only supplies its own analytical-pure material and LU.
  */
-public class QuantumCommunicationRelay extends TileEntityBaseControlledMachine implements IKortexHandler, ITileEntityEnergy, SpecialPartPredicate.IReceiveSpecialPart {
+public class QuantumCommunicationRelay extends TileEntityBaseControlledMachine implements IKortexHandler, ITileEntityEnergy, SpecialPartPredicate.IReceiveSpecialPart, IMachineStatus, IWailaTile {
     public static final long QU_PER_TICK = 128;
     public static final long QU_PER_RECIPE = 65536;
     public static final long ENERGY_CAPACITY = 32768000L;
@@ -210,6 +214,12 @@ public class QuantumCommunicationRelay extends TileEntityBaseControlledMachine i
     public void onTick2(long aTimer, boolean aIsServerSide) {
         super.onTick2(aTimer, aIsServerSide);
         if (!aIsServerSide) return;
+        if (!getStateOnOff()) {
+            getComputeNodes().forEach(IComputePart::stop);
+            computePowerEnough = false;
+            setPairState((byte)1);
+            return;
+        }
         emitQu();
         if (kortex == null) return;
         if (!mStructureOkay) {
@@ -237,6 +247,7 @@ public class QuantumCommunicationRelay extends TileEntityBaseControlledMachine i
     }
 
     private void tickPrimary(QuantumCommunicationRelay aPartner) {
+        if (!aPartner.getStateOnOff() || !aPartner.mStructureOkay) {setPairState((byte)1); return;}
         syncWorkerInput();
         aPartner.syncWorkerInput();
 
@@ -348,6 +359,7 @@ public class QuantumCommunicationRelay extends TileEntityBaseControlledMachine i
     @Override public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn,
                              IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
         if (TOOL_magnifyingglass.equals(aTool) && aChatReturn != null) {
+            MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
             addStatus(aChatReturn);
             return 1;
         }
@@ -544,6 +556,7 @@ public class QuantumCommunicationRelay extends TileEntityBaseControlledMachine i
 
     @Override
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide()) return true;
         ItemStack equippedItem = aPlayer.getCurrentEquippedItem();
         if (equippedItem != null && equippedItem.getItem() instanceof ItemProjector) {
@@ -577,4 +590,26 @@ public class QuantumCommunicationRelay extends TileEntityBaseControlledMachine i
     @Override public byte getVisualData() { return mState; }
     @Override public void setVisualData(byte aData) { mState = aData; }
     @Override public String getTileEntityName() { return "ktfru.multitileentity.30074"; }
+
+    @Override public KortexWorker[] getKortexWorkers() {return kortex == null ? NO_WORKERS : new KortexWorker[]{kortex};}
+
+
+    @Override public boolean getStateRunningPossible() {return !mStopped && mStructureOkay && kortex != null && (kortex.hasActiveRecipe() || kortex.findRecipe() != null);}
+    @Override public boolean getStateRunningPassively() {return !mStopped && mStructureOkay && mState == 2;}
+    @Override public boolean getStateRunningActively() {return getStateRunningPassively();}
+    @Override public boolean getStateRunningSuccessfully() {return !mStopped && kortex != null && kortex.didFinishThisTick();}
+    @Override public boolean getStateRunningPowerSaving() {return false;}
+    @Override public long getProgressValue(byte side) {return kortex == null ? 0 : kortex.mProgress;}
+    @Override public long getProgressMax(byte side) {return Math.max(1, kortex == null ? 0 : kortex.mMaxProgress);}
+    @Override public MachineStatus getStatusOverride() {
+        if (mStopped || !mStructureOkay) return null;
+        if (!computePowerEnough) return MachineStatus.COMPUTE_INSUFFICIENT;
+        return getPartner() == null ? MachineStatus.CUSTOM : null;
+    }
+
+
+    @Override public String getStatusDetail() {
+        return !mStopped && mStructureOkay && getPartner() == null ? LH.get("ktfru.machine.status.relay_unpaired") : null;
+    }
+
 }

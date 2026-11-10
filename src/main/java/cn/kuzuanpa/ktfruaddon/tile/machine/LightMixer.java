@@ -16,12 +16,29 @@
 
 package cn.kuzuanpa.ktfruaddon.tile.machine;
 
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import gregapi.tileentity.machines.MultiTileEntityBasicMachine;
+import net.minecraft.entity.player.EntityPlayer;
 
-public class LightMixer extends MultiTileEntityBasicMachine {
+import java.util.List;
+
+public class LightMixer extends MultiTileEntityBasicMachine implements IMachineStatus {
     public int checkRecipe(boolean aApplyRecipe, boolean aUseAutoIO) {
         if(!(worldObj.getBlockLightValue(xCoord,yCoord+1,zCoord)>=14))return DID_NOT_FIND_RECIPE;
         return super.checkRecipe(aApplyRecipe,aUseAutoIO);
     }
         @Override public String getTileEntityName() {return "ktfru.multitileentity.machine.lightmixer";}
+
+    @Override public void onMagnifyingGlass(List<String> aChatReturn) {
+        super.onMagnifyingGlass(aChatReturn);
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+    }
+
+
+    @Override public boolean onBlockActivated3(EntityPlayer player, byte side, float hitX, float hitY, float hitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, player)) return true;
+        return super.onBlockActivated3(player, side, hitX, hitY, hitZ);
+    }
+
 }

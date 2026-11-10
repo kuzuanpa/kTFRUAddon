@@ -2,6 +2,9 @@ package cn.kuzuanpa.ktfruaddon.tile.multiblock.machine;
 
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.storage.DustForms;
 import cn.kuzuanpa.ktfruaddon.api.tile.storage.MaterialStorage;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
@@ -14,6 +17,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 import gregapi.oredict.OreDictItemData;
 import gregapi.oredict.OreDictMaterial;
 import gregapi.oredict.OreDictMaterialStack;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.tileentity.multiblocks.TileEntityBase10MultiBlockBase;
 import mcp.mobius.waila.api.IWailaConfigHandler;
 import mcp.mobius.waila.api.IWailaDataAccessor;
@@ -30,14 +34,14 @@ import net.minecraft.util.StatCollector;
 import zmaster587.libVulpes.items.ItemProjector;
 
 import java.util.Arrays;
-import java.util.List;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static gregapi.data.CS.*;
 
 /** Extensible dust silo. Selected output forms share the same GT material balance. */
-public class DustStorage extends TileEntityBase10MultiBlockBase implements IWailaTile {
+public class DustStorage extends TileEntityBase10MultiBlockBase implements IWailaTile, IMachineStatus, ITileEntitySwitchableOnOff {
     private static final String CONTENTS = "ktfru.dust.materials";
     private static final String EXPOSED_FORMS = "ktfru.dust.exposed_forms";
     private static final String TARGET_LAYERS = "ktfru.dust.target_layers";
@@ -85,7 +89,7 @@ public class DustStorage extends TileEntityBase10MultiBlockBase implements IWail
 
     public int getMaterialCapacity() { return layerCount * MaterialStorage.TYPES_PER_LAYER; }
     public int getStoredMaterialCount() { return storage.size(); }
-    public boolean isStorageAvailable() { return isServerSide() && !isDead() && checkStructure(false) && layerCount > 0; }
+    public boolean isStorageAvailable() { return getStateOnOff() && isServerSide() && !isDead() && checkStructure(false) && layerCount > 0; }
     public Map<Short, Long> getStoredMaterials() { commitViews(); return storage.contents(); }
 
     /** Count is in items of the supplied form; multiplication is bounded before it is performed. */
@@ -135,6 +139,7 @@ public class DustStorage extends TileEntityBase10MultiBlockBase implements IWail
     }
 
     @Override public void readFromNBT2(NBTTagCompound nbt) {
+        control.readFromNBT(nbt);
         super.readFromNBT2(nbt);
         int targetLayers = nbt.hasKey(TARGET_LAYERS) ? nbt.getInteger(TARGET_LAYERS) : 1;
         structure.setExtraData('S', String.valueOf(Math.max(1, Math.min(MaterialStorage.MAX_LAYERS, targetLayers))));
@@ -187,7 +192,8 @@ public class DustStorage extends TileEntityBase10MultiBlockBase implements IWail
         nbt.setInteger(TARGET_LAYERS, storageLayers.extraData);
     }
 
-    @Override public void writeToNBT2(NBTTagCompound nbt) { super.writeToNBT2(nbt); writeContents(nbt); }
+    @Override public void writeToNBT2(NBTTagCompound nbt) {
+        control.writeToNBT(nbt); super.writeToNBT2(nbt); writeContents(nbt); }
     @Override public NBTTagCompound writeItemNBT2(NBTTagCompound nbt) {
         nbt = super.writeItemNBT2(nbt);
         writeContents(nbt);
@@ -374,6 +380,7 @@ public class DustStorage extends TileEntityBase10MultiBlockBase implements IWail
     }
 
     @Override public boolean onBlockActivated3(EntityPlayer player, byte side, float hitX, float hitY, float hitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, player)) return true;
         if (!isServerSide()) return true;
         ItemStack held = player.getCurrentEquippedItem();
         int toggledForm = toggleExposure(held);
@@ -398,12 +405,14 @@ public class DustStorage extends TileEntityBase10MultiBlockBase implements IWail
     }
 
     @Override public NBTTagCompound getWailaNBT(TileEntity te, NBTTagCompound nbt) {
+        IWailaTile.super.getWailaNBT(te, nbt);
         nbt.setInteger("dust.layers", layerCount);
         nbt.setInteger("dust.types", storage.size());
         nbt.setInteger("dust.target_layers", storageLayers.extraData);
         return nbt;
     }
     @Override public List<String> getWailaBody(List<String> tip, IWailaDataAccessor accessor, IWailaConfigHandler config) {
+        IWailaTile.super.getWailaBody(tip, accessor, config);
         int layers = accessor.getNBTData().getInteger("dust.layers");
         tip.add(StatCollector.translateToLocalFormatted("ktfru.dust_storage.target",
                 accessor.getNBTData().getInteger("dust.target_layers")));
@@ -411,4 +420,19 @@ public class DustStorage extends TileEntityBase10MultiBlockBase implements IWail
                 accessor.getNBTData().getInteger("dust.types"), layers * MaterialStorage.TYPES_PER_LAYER));
         return tip;
     }
+
+    @Override public void onMagnifyingGlass(List<String> aChatReturn) {
+        super.onMagnifyingGlass(aChatReturn);
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+    }
+
+
+    public final MachineControlComponent control = new MachineControlComponent(this, this::updateClientData);
+    @Override public boolean getStateOnOff() {return control.getStateOnOff();}
+    @Override public boolean setStateOnOff(boolean on) {control.setStateOnOff(on); markDirty(); return getStateOnOff();}
+
+
+    @Override public boolean isRunningPossible() {return slotHas(0);}
+    @Override public boolean isRunning() {return getStateOnOff() && (slotHas(0) && isStorageAvailable());}
+
 }

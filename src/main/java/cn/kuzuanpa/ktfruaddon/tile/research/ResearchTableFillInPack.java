@@ -40,9 +40,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.awt.*;
 import java.io.*;
-import java.util.List;
-import java.util.Queue;
 import java.util.*;
+import java.util.List;
 
 import static cn.kuzuanpa.ktfruaddon.api.i18n.texts.kUII18n.RESEARCH_TABLE_FILL_SCORES;
 
@@ -221,6 +220,7 @@ public class ResearchTableFillInPack extends ResearchTableBase implements ITileR
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {
         super.onTick2(aTimer, aIsServerSide);
+        if (!getStateOnOff()) return;
         if(aIsServerSide && scores > 0) scores -= tryPromoteCurrentProjectProgress(MiniGameFillTask.class, scores, false);
     }
 

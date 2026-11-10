@@ -18,6 +18,12 @@ import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.recipe.IKortexHandler;
 import cn.kuzuanpa.ktfruaddon.api.recipe.KortexWorker;
 import cn.kuzuanpa.ktfruaddon.api.recipe.recipeMaps;
+import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.kTileNBT;
 import gregapi.block.multitileentity.IMultiTileEntity;
 import gregapi.code.TagData;
@@ -41,9 +47,12 @@ import gregapi.tileentity.ITileEntityFunnelAccessible;
 import gregapi.tileentity.ITileEntityTapAccessible;
 import gregapi.tileentity.base.TileEntityBase09FacingSingle;
 import gregapi.tileentity.behavior.TE_Behavior_Active_Trinary;
+import gregapi.tileentity.data.ITileEntityProgress;
 import gregapi.tileentity.energy.ITileEntityEnergy;
+import gregapi.tileentity.energy.ITileEntityEnergyDataCapacitor;
 import gregapi.tileentity.machines.ITileEntityAdjacentOnOff;
 import gregapi.tileentity.machines.ITileEntityRunningActively;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.util.ST;
 import gregapi.util.UT;
 import net.minecraft.block.Block;
@@ -65,7 +74,7 @@ import static gregapi.data.CS.*;
 /**
  * @author kuzuanpa
  */
-public class FuelBattery extends TileEntityBase09FacingSingle implements IFluidHandler, ITileEntityTapAccessible, ITileEntityFunnelAccessible, ITileEntityEnergy, ITileEntityRunningActively, ITileEntityAdjacentOnOff, IMultiTileEntity.IMTE_SyncDataByteArray, IKortexHandler {
+public class FuelBattery extends TileEntityBase09FacingSingle implements IFluidHandler, ITileEntityTapAccessible, ITileEntityFunnelAccessible, ITileEntityEnergy, ITileEntityRunningActively, ITileEntityAdjacentOnOff, IMultiTileEntity.IMTE_SyncDataByteArray, IKortexHandler, IMachineStatus, ITileEntityProgress, IWailaTile, ITileEntitySwitchableOnOff, ITileEntityEnergyDataCapacitor, IMachineMeter {
     public boolean mStopped = F;
     public short mEfficiency = 10000;
     public int mElectrolyteRequired = 1000;
@@ -155,8 +164,8 @@ public class FuelBattery extends TileEntityBase09FacingSingle implements IFluidH
     public void onTick2(long aTimer, boolean aIsServerSide) {
         if (!aIsServerSide) return;
         //emitEnergy
-        if (mEnergy >= mRate)
-            mEnergy -= mRate * ITileEntityEnergy.Util.emitEnergyToNetwork(mEnergyTypeEmitted, mRate, 1, this);
+        if (!mStopped && mEnergy >= mRate)
+            mEnergy -= mRate * meter.emitEnergyToNetwork(mEnergyTypeEmitted, mRate, 1, this);
 
         if (mEnergy < 0) mEnergy = 0;
         //AutoOutput
@@ -220,6 +229,10 @@ public class FuelBattery extends TileEntityBase09FacingSingle implements IFluidH
 
     @Override
     public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.of(this).handleMeterTool(aTool, aChatReturn)) return 1;
+        if (isServerSide() && gregapi.data.CS.TOOL_magnifyingglass.equals(aTool) && aChatReturn != null) {
+            MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+        }
         long rReturn = super.onToolClick2(aTool, aRemainingDurability, aQuality, aPlayer, aChatReturn, aPlayerInventory, aSneaking, aStack, aSide, aHitX, aHitY, aHitZ);
         if (rReturn > 0) return rReturn;
 
@@ -319,9 +332,9 @@ public class FuelBattery extends TileEntityBase09FacingSingle implements IFluidH
     @Override public long getEnergySizeOutputMax(TagData aEnergyType, byte aSide) {return mRate;}
     @Override public Collection<TagData> getEnergyTypes(byte aSide) {return mEnergyTypeEmitted.AS_LIST;}
 
-    @Override public boolean getStateRunningPassively() {return mActivity.mActive;}
-    @Override public boolean getStateRunningPossible() {return mActivity.mActive;}
-    @Override public boolean getStateRunningActively() {return mActivity.mActive;}
+    @Override public boolean getStateRunningPassively() {return getStateOnOff() && (mActivity.mActive);}
+    @Override public boolean getStateRunningPossible() {return getStateOnOff() && isRunningPossible();}
+    @Override public boolean getStateRunningActively() {return getStateOnOff() && (mActivity.mActive);}
     @Override public boolean setAdjacentOnOff(boolean aOnOff) {mStopped = !aOnOff; return !mStopped;}
     @Override public boolean setStateOnOff(boolean aOnOff) {mStopped = !aOnOff; return !mStopped;}
     @Override public boolean getStateOnOff() {return !mStopped;}
@@ -381,6 +394,7 @@ public class FuelBattery extends TileEntityBase09FacingSingle implements IFluidH
     }
     @Override
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (/*isServerSide()&&*/changingStaticTank&&!mActivity.mActive) {
           //  byte tSlot = (byte)((mFacing==2||mFacing==4)?aHitX<0.5?0:1:(mFacing==3||mFacing==5)&&aHitZ<0.5?0:1);
             byte tSlot = 0;
@@ -404,7 +418,30 @@ public class FuelBattery extends TileEntityBase09FacingSingle implements IFluidH
         return T;
     }
 
-}
 
+    @Override public KortexWorker[] getKortexWorkers() {return kortex == null ? NO_WORKERS : new KortexWorker[]{kortex};}
+
+
+    @Override public long getProgressValue(byte side) {return kortex == null ? 0 : kortex.mProgress;}
+    @Override public long getProgressMax(byte side) {return Math.max(1, kortex == null ? 0 : kortex.mMaxProgress);}
+
+
+    @Override public boolean isEnergyCapacitorType(TagData type, byte side) {return type == mEnergyTypeEmitted;}
+    @Override public Collection<TagData> getEnergyCapacitorTypes(byte side) {return mEnergyTypeEmitted.AS_LIST;}
+    @Override public long getEnergyStored(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mEnergy : 0;}
+    @Override public long getEnergyCapacity(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mRate * 2 : 0;}
+
+
+    @Override public List<IWailaInfoProvider> getWailaInfos(List<IWailaInfoProvider> current) {
+        current.add(new InfoTank("", "", mTanks));
+        return current;
+    }
+
+
+    protected final MachineMeterComponent meter = new MachineMeterComponent(this);
+    @Override public IMeterDetectable.MeterData[] getMeterReceived() {return meter.getMeterReceived();}
+    @Override public IMeterDetectable.MeterData[] getMeterEmitted() {return meter.getMeterEmitted();}
+
+}
 
 

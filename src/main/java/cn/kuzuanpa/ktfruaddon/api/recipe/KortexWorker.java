@@ -45,6 +45,16 @@ public class KortexWorker {
     protected FluidStack[] mRecipeOutputFluids = ZL_FS;
 
     protected Recipe lastRecipe = null;
+    private long lastRunTick = Long.MIN_VALUE, lastSuccessTick = Long.MIN_VALUE;
+
+    public boolean isRunningNow() {
+        return machine.getWorld() != null && machine.getWorld().getTotalWorldTime() - lastRunTick >= 0
+                && machine.getWorld().getTotalWorldTime() - lastRunTick <= 1
+                && mState.is(STATE_RUNNING) && (hasActiveRecipe() || didFinishThisTick());
+    }
+    public boolean didFinishThisTick() {
+        return machine.getWorld() != null && lastSuccessTick == machine.getWorld().getTotalWorldTime();
+    }
 
     public KortexWorker(IKortexHandler machine, int id, RecipeMap recipeMap, boolean isInstant) {
         this.recipeMap = recipeMap;
@@ -131,6 +141,7 @@ public class KortexWorker {
         return mRecipeOutputItems;
     }
     public void run() {
+        if (machine.getWorld() != null) lastRunTick = machine.getWorld().getTotalWorldTime();
         if(outputBlocked){
             machine.receiveOutputs(fluidOutputs, itemOutputs);
             outputBlocked = checkOutputBlocked();
@@ -138,6 +149,7 @@ public class KortexWorker {
         }
         if (mMaxProgress <= 0) mState.set(tryStartNewRecipe());
 
+        if (!hasActiveRecipe()) return;
         if (progressDrivenExternally) {
             if (mMaxProgress > 0 && mProgress >= mMaxProgress) finishRecipe();
         } else if (mProgress < mMaxProgress) updateProgress();
@@ -292,6 +304,7 @@ public class KortexWorker {
         long speed = Math.min(Math.min(mEnergyStored / requiredPerTick, maxProgressPerTick), mMaxProgress - mProgress);
 
         if (speed <= 0) return;
+        mState.set(STATE_RUNNING);
         mEnergyStored -= speed * requiredPerTick;
         mProgress += speed;
     }
@@ -314,6 +327,7 @@ public class KortexWorker {
     }
 
     private void finishRecipe() {
+        if (machine.getWorld() != null) lastSuccessTick = machine.getWorld().getTotalWorldTime();
         if (consumeInputsOnFinish && lastRecipe != null) consumeRecipeInputs(lastRecipe, (int)mCurrentParallel);
         for (int i = 0; i < mRecipeOutputFluids.length && i < fluidOutputs.length; i++) {
             if (mRecipeOutputFluids[i] != null && fluidOutputs[i] != null) fluidOutputs[i].fill(mRecipeOutputFluids[i]);

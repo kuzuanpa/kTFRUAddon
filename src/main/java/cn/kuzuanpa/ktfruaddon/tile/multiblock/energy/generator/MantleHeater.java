@@ -18,6 +18,7 @@ package cn.kuzuanpa.ktfruaddon.tile.multiblock.energy.generator;
 import cn.kuzuanpa.ktfruaddon.api.client.fx.FxRenderBlockOutline;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -123,6 +124,7 @@ public class MantleHeater extends HeaterBase implements IMultiBlockFluidHandler 
 
     @Override
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide()) return true;
 
         if(!mStructureOkay)aPlayer.addChatMessage(new ChatComponentText(LH.Chat.RED+LH.get(I18nHandler.STRUCTURE_ERR)));
@@ -137,7 +139,7 @@ public class MantleHeater extends HeaterBase implements IMultiBlockFluidHandler 
     public void onTick2(long aTimer, boolean aIsServerSide) {
         super.onTick2(aTimer,aIsServerSide);
         if (aTimer%60==0)clickDoubleCheck=false;
-        if(mStructureOkay && progress > 16384) mEnergyStored += (long) ( ((progress - 16384)/16f)* (1.1f - (mEnergyStored*1F/getCapacity())) );
+        if(aIsServerSide && getStateOnOff() && mStructureOkay && progress > 16384) mEnergyStored += (long) ( ((progress - 16384)/16f)* (1.1f - (mEnergyStored*1F/getCapacity())) );
     }
 
     @Override
@@ -167,7 +169,7 @@ public class MantleHeater extends HeaterBase implements IMultiBlockFluidHandler 
             if (mEnergyStored <= mRate) return;
             mRate = getEmitRate();
             TileEntity tileToEmit = worldObj.getTileEntity(utils.getRealX(mFacing, xCoord, 0, 2)+ forX[i], yCoord - 1 + machineY, utils.getRealZ(mFacing, zCoord, 0, 2)+ forZ[i]);
-            if (tileToEmit instanceof ITileEntityEnergy) mEnergyStored -= mRate * ITileEntityEnergy.Util.insertEnergyInto(TD.Energy.HU, SIDE_BOTTOM, mRate, 1, this, tileToEmit);
+            if (tileToEmit instanceof ITileEntityEnergy) mEnergyStored -= mRate * meter.insertEnergyInto(TD.Energy.HU, SIDE_BOTTOM, mRate, 1, this, tileToEmit);
         }
     }
 
@@ -183,10 +185,10 @@ public class MantleHeater extends HeaterBase implements IMultiBlockFluidHandler 
         return mRateMax * 5 * 4;
     }
 
-    @Override
-    public long doInject(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+    protected long doInjectUnmetered(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+        if (!getStateOnOff()) return 0;
         if(aEnergyType == TD.Energy.RU && mStructureOkay && aSize*aAmount > 128 && progress < 32767){
-            progress = (short) Math.min(32767, progress + Math.sqrt(aSize*aAmount - 128));
+            if (aDoInject) progress = (short) Math.min(32767, progress + Math.sqrt(aSize*aAmount - 128));
             return aAmount;
         }
         return super.doInject(aEnergyType, aSide, aSize, aAmount, aDoInject);
@@ -243,4 +245,11 @@ public class MantleHeater extends HeaterBase implements IMultiBlockFluidHandler 
     public String getTileEntityName() {
         return "ktfru.multitileentity.multiblock.mantleheater";
     }
+
+    @Override public long doInject(TagData type, byte side, long size, long amount, boolean inject) {
+        long accepted = doInjectUnmetered(type, side, size, amount, inject);
+        if (inject) meter.received(type, size, accepted);
+        return accepted;
+    }
+
 }

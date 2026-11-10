@@ -18,6 +18,12 @@ import cn.kuzuanpa.ktfruaddon.api.code.StateMgr;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -26,7 +32,6 @@ import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.kTileNBT;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.utils;
 import cn.kuzuanpa.ktfruaddon.item.items.random.ItemDevice;
-import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import gregapi.code.ArrayListNoNulls;
 import gregapi.code.TagData;
 import gregapi.data.LH;
@@ -40,8 +45,12 @@ import gregapi.render.BlockTextureDefault;
 import gregapi.render.BlockTextureMulti;
 import gregapi.render.IIconContainer;
 import gregapi.render.ITexture;
+import gregapi.tileentity.data.ITileEntityProgress;
 import gregapi.tileentity.energy.ITileEntityEnergy;
+import gregapi.tileentity.energy.ITileEntityEnergyDataCapacitor;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.tileentity.multiblocks.IMultiBlockEnergy;
+import gregapi.tileentity.multiblocks.IMultiBlockEnergyDataCapacitor;
 import gregapi.tileentity.multiblocks.IMultiBlockInventory;
 import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 import gregapi.tileentity.multiblocks.TileEntityBase10MultiBlockBase;
@@ -72,7 +81,7 @@ import java.util.stream.Collectors;
 
 import static gregapi.data.CS.*;
 
-public class AsteroidMiner extends TileEntityBase10MultiBlockBase implements ITileEntityEnergy, IMultiBlockInventory, IMultiBlockEnergy, IWailaTile {
+public class AsteroidMiner extends TileEntityBase10MultiBlockBase implements ITileEntityEnergy, IMultiBlockInventory, IMultiBlockEnergy, IWailaTile, IMachineStatus, ITileEntitySwitchableOnOff, ITileEntityEnergyDataCapacitor, IMultiBlockEnergyDataCapacitor, ITileEntityProgress, IMachineMeter {
     protected static final List<UUID> minedAsteroids = new ArrayList<>();
     public static final byte STATE_WAIT =0, STATE_WAIT_ROCKET =1, STATE_MINING=2, STATE_OUTPUTTING=3, EVENT_ROCKET_LAUNCH=1, EVENT_ROCKET_ARRIVE=2, EVENT_INV_EMPTY=3;
     public StateMgr mState = new StateMgr();
@@ -89,6 +98,7 @@ public class AsteroidMiner extends TileEntityBase10MultiBlockBase implements ITi
 
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {
+        mStopped = aNBT.getBoolean(gregapi.data.CS.NBT_STOPPED);
         super.readFromNBT2(aNBT);
         if(aNBT.hasKey(NBT_ENERGY))mEnergy = aNBT.getLong(NBT_ENERGY);
         if(aNBT.hasKey(NBT_INPUT)) mInput = aNBT.getLong(NBT_INPUT);
@@ -109,6 +119,7 @@ public class AsteroidMiner extends TileEntityBase10MultiBlockBase implements ITi
 
     @Override
     public void writeToNBT2(NBTTagCompound aNBT) {
+        aNBT.setBoolean(gregapi.data.CS.NBT_STOPPED, mStopped);
         super.writeToNBT2(aNBT);
         UT.NBT.setNumber(aNBT, NBT_ENERGY, mEnergy);
 
@@ -156,7 +167,7 @@ public class AsteroidMiner extends TileEntityBase10MultiBlockBase implements ITi
         receivedEnergyLast=receivedEnergy;
         receivedEnergy=new ArrayList<>();
 
-        if(!mStructureOkay)return;
+        if(!mStructureOkay || !getStateOnOff())return;
         if(mEnergy < mInput){
             isEnergyEnough=false;
             mState.markChanged();
@@ -231,6 +242,7 @@ public class AsteroidMiner extends TileEntityBase10MultiBlockBase implements ITi
     }
 
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide())return true;
 
         if(!mStructureOkay)aPlayer.addChatMessage(new ChatComponentText(LH.Chat.RED+LH.get(I18nHandler.STRUCTURE_ERR)));
@@ -264,8 +276,8 @@ public class AsteroidMiner extends TileEntityBase10MultiBlockBase implements ITi
         if(aPlayer!=null) aPlayer.addChatMessage(new ChatComponentText(LH.Chat.CYAN+LH.get(I18nHandler.DATA_READ_FROM_USB) +": "+findedAsteroid.ID));
     }
 
-    @Override
-    public long doInject(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+    protected long doInjectUnmetered(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+        if (!getStateOnOff()) return 0;
         if (mStopped) return 0;
         aSize = Math.abs(aSize);
         if (aEnergyType == mEnergyType) {
@@ -450,4 +462,54 @@ public class AsteroidMiner extends TileEntityBase10MultiBlockBase implements ITi
         return BlockTextureDefault.get(sTextureSides, mRGBa);
     }
     @Override public String getTileEntityName() {return "ktfru.multitileentity.multiblock.asteroid.miner";}
+
+    @Override public void onMagnifyingGlass(List<String> aChatReturn) {
+        super.onMagnifyingGlass(aChatReturn);
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+    }
+
+
+    @Override public boolean getStateOnOff() {return !mStopped;}
+    @Override public boolean setStateOnOff(boolean on) {mStopped = !on; updateClientData(); markDirty(); return on;}
+
+
+    @Override public boolean isRunningPossible() {return findedAsteroid != null || sendedRocket != null;}
+    @Override public boolean isRunning() {return getStateOnOff() && (isEnergyEnough && (mState.is(STATE_MINING) || mState.is(STATE_OUTPUTTING)));}
+
+
+    @Override public boolean isEnergyCapacitorType(TagData type, byte side) {return type == mEnergyType;}
+    @Override public Collection<TagData> getEnergyCapacitorTypes(byte side) {return mEnergyType.AS_LIST;}
+    @Override public long getEnergyStored(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mEnergy : 0;}
+    @Override public long getEnergyCapacity(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mInputMax : 0;}
+
+
+    @Override public long getProgressValue(byte side) {return progress;}
+    @Override public long getProgressMax(byte side) {return interval;}
+
+
+    protected final MachineMeterComponent meter = new MachineMeterComponent(this);
+    @Override public IMeterDetectable.MeterData[] getMeterReceived() {return meter.getMeterReceived();}
+    @Override public IMeterDetectable.MeterData[] getMeterEmitted() {return meter.getMeterEmitted();}
+
+
+    @Override public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.of(this).handleMeterTool(aTool, aChatReturn)) return 1;
+        return super.onToolClick2(aTool, aRemainingDurability, aQuality, aPlayer, aChatReturn, aPlayerInventory, aSneaking, aStack, aSide, aHitX, aHitY, aHitZ);
+    }
+
+
+    @Override public long doInject(TagData type, byte side, long size, long amount, boolean inject) {
+        long accepted = doInjectUnmetered(type, side, size, amount, inject);
+        if (inject) meter.received(type, size, accepted);
+        return accepted;
+    }
+
+
+    @Override public MachineStatus getStatusOverride() {
+        if (!getStateOnOff() || !mStructureOkay) return null;
+        if (!isEnergyEnough) return MachineStatus.ENERGY_SHORTAGE;
+        if (mState.is(STATE_WAIT_ROCKET)) return MachineStatus.ITEM_SHORTAGE;
+        return null;
+    }
+
 }

@@ -15,10 +15,11 @@
 package cn.kuzuanpa.ktfruaddon.tile.multiblock.energy.storage;
 
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.parts.WirelessEnergyReceiver;
-import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import gregapi.code.TagData;
 import gregapi.data.LH;
 import gregapi.old.Textures;
@@ -146,6 +147,7 @@ public abstract class WirelessBatteryBase extends MultiBatteryBase implements IW
 
     @Override
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide()) return true;
         if (!mStructureOkay) aPlayer.addChatMessage(new ChatComponentText(LH.Chat.RED + LH.get(I18nHandler.STRUCTURE_ERR)));
 
@@ -272,6 +274,7 @@ public abstract class WirelessBatteryBase extends MultiBatteryBase implements IW
             long used = receiver.doInject(type, SIDE_INSIDE, receiver.mOutputVoltage, amperes, true);
             if (used <= 0) continue;
 
+            meter.emitted(type, receiver.mOutputVoltage, used);
             mEnergyStored -= used * grossPerAmpere;
             remainingAmpere -= used;
             mOutputVoltageLast = receiver.mOutputVoltage;

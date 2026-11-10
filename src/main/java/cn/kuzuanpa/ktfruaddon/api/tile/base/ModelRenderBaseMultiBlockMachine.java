@@ -16,17 +16,23 @@
 
 package cn.kuzuanpa.ktfruaddon.api.tile.base;
 
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import gregapi.data.CS;
 import gregapi.render.ITexture;
 import gregapi.tileentity.multiblocks.TileEntityBase10MultiBlockMachine;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.util.ChunkCoordinates;
 
+import java.util.List;
+
 import static gregapi.data.CS.T;
 
-public abstract class ModelRenderBaseMultiBlockMachine extends TileEntityBase10MultiBlockMachine {
+public abstract class ModelRenderBaseMultiBlockMachine extends TileEntityBase10MultiBlockMachine implements IMachineStatus, IWailaTile {
     public boolean usingModelRender = false;
     @Override
     public boolean checkStructure2(ChunkCoordinates aClickedAt, Entity aPlayer, IInventory aInventory){
@@ -57,5 +63,17 @@ public abstract class ModelRenderBaseMultiBlockMachine extends TileEntityBase10M
     }
     public void breakBlock2(){}
     public abstract void resetParts();
+
+
+    @Override public void onMagnifyingGlass(List<String> aChatReturn) {
+        super.onMagnifyingGlass(aChatReturn);
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+    }
+
+
+    @Override public boolean onBlockActivated3(EntityPlayer player, byte side, float hitX, float hitY, float hitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, player)) return true;
+        return super.onBlockActivated3(player, side, hitX, hitY, hitZ);
+    }
 
 }

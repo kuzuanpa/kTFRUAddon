@@ -1991,3 +1991,8 @@ ktfru.dust_storage.exposure_disabled=Additional output disabled: %s
 ktfru.dust_storage.shared=All five forms share one material balance. Vanilla counts are capped at 2,147,483,647 per visible form.
 ktfru.dust_storage.retained=Contents stay in the controller item when dismantled; reducing the structure never deletes stored materials.
 ktfru.dust_storage.status=Storage layers: %s | Materials: %s / %s
+
+ktfru.machine.status.rain=Observation is blocked by rain.
+ktfru.machine.status.light=Observation requires darkness.
+ktfru.machine.status.cooldown=Cooling: %d ticks remaining.
+ktfru.machine.status.relay_unpaired=No valid paired quantum relay.

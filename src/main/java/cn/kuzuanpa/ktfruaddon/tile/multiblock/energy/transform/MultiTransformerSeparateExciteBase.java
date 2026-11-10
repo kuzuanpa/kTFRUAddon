@@ -70,9 +70,8 @@ public abstract class MultiTransformerSeparateExciteBase extends MultiTransforme
         aList.add(LH.Chat.CYAN + LH.get(I18nHandler.ENERGY_NEED_TO_RUN)  + ": " + LH.Chat.WHITE + getMinStartEnergy() + mSeparateExciteEnergyType.getLocalisedChatNameShort() + LH.Chat.WHITE + "/t");
     }
 
-    @Override
-    public long doInject(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
-        if(!mSeparateExciteEnergyType.equals(aEnergyType)) return super.doInject(aEnergyType, aSide, aSize, aAmount, aDoInject);
+    protected long doInjectUnmetered(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+        if(!mSeparateExciteEnergyType.equals(aEnergyType)) return super.doInjectUnmetered(aEnergyType, aSide, aSize, aAmount, aDoInject);
         long canReceiveAmount = Math.min( (long) Math.ceil((getMinStartEnergy()-mSeparateExciteEnergy)*1F/aSize) , mMaxAmpere);
         if(canReceiveAmount <=0)return 0;
         long receiveAmount = Math.min(canReceiveAmount,aAmount);
@@ -104,4 +103,6 @@ public abstract class MultiTransformerSeparateExciteBase extends MultiTransforme
     public long getMinStartEnergy(){
         return (long) Math.floor(mInputMin * mSeparateExcitePercent);
     }
+
+
 }

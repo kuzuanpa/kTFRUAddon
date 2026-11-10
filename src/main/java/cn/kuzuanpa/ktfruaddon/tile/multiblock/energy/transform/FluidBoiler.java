@@ -19,6 +19,9 @@ import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.recipe.IKortexHandler;
 import cn.kuzuanpa.ktfruaddon.api.recipe.KortexWorker;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -27,8 +30,12 @@ import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.layerTyp
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.PartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.utils;
-import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import gregapi.data.FL;
+import gregapi.code.TagData;
+import gregapi.data.TD;
+import gregapi.tileentity.energy.ITileEntityEnergyDataCapacitor;
+import gregapi.tileentity.multiblocks.IMultiBlockEnergyDataCapacitor;
+import java.util.Collection;
 import gregapi.data.FM;
 import gregapi.data.LH;
 import gregapi.fluid.FluidTankGT;
@@ -38,6 +45,7 @@ import gregapi.render.BlockTextureDefault;
 import gregapi.render.BlockTextureMulti;
 import gregapi.render.IIconContainer;
 import gregapi.render.ITexture;
+import gregapi.tileentity.data.ITileEntityProgress;
 import gregapi.tileentity.delegate.DelegatorTileEntity;
 import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.tileentity.multiblocks.IMultiBlockFluidHandler;
@@ -64,7 +72,7 @@ import java.util.List;
 import static cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler.HAS_PROJECTOR_STRUCTURE;
 import static gregapi.data.CS.*;
 
-public class FluidBoiler extends TileEntityBase10MultiBlockBase implements IMultiBlockFluidHandler, IFluidHandler, IKortexHandler, IWailaTile, ITileEntitySwitchableOnOff {
+public class FluidBoiler extends TileEntityBase10MultiBlockBase implements IMultiBlockFluidHandler, IFluidHandler, IKortexHandler, IWailaTile, ITileEntitySwitchableOnOff, IMachineStatus, ITileEntityProgress, ITileEntityEnergyDataCapacitor, IMultiBlockEnergyDataCapacitor {
     public final short machineX = 5, machineY = 3, machineZ = 3;
     public int structureTargetLayer = 0, structureLength = 0;
     public long mRate = 16;
@@ -75,6 +83,7 @@ public class FluidBoiler extends TileEntityBase10MultiBlockBase implements IMult
     public FluidTankGT[] mTanks = ZL_FT;
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {
+        mForcedStopped = aNBT.getBoolean(gregapi.data.CS.NBT_STOPPED);
         super.readFromNBT2(aNBT);
         Recipe.RecipeMap mRecipes = FM.Hot;
         if (aNBT.hasKey(NBT_OUTPUT)) mRate = aNBT.getLong(NBT_OUTPUT);
@@ -83,18 +92,22 @@ public class FluidBoiler extends TileEntityBase10MultiBlockBase implements IMult
         mTanks = new FluidTankGT[] {new FluidTankGT(mRate*16), new FluidTankGT(mRate*640), new FluidTankGT(mRate*16)};
         tankInfoInput = new InfoTank(LH.get(I18nHandler.INPUT), "", mTanks[0], kortex.fluidInputs[0]);
         tankInfoOutput = new InfoTank(LH.get(I18nHandler.OUTPUT), "", mTanks[1], mTanks[2]);
+        for (int i = 0; i < mTanks.length; i++) mTanks[i].readFromNBT(aNBT, NBT_TANK + "." + i);
         kortex.readFromNBT(aNBT);
     }
 
     @Override
     public void writeToNBT2(NBTTagCompound aNBT) {
+        aNBT.setBoolean(gregapi.data.CS.NBT_STOPPED, mForcedStopped);
         super.writeToNBT2(aNBT);
+        for (int i = 0; i < mTanks.length; i++) mTanks[i].writeToNBT(aNBT, NBT_TANK + "." + i);
         kortex.writeToNBT(aNBT);
     }
 
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {
         super.onTick2(aTimer, aIsServerSide);
+        if (!aIsServerSide || !mStructureOkay || !getStateOnOff()) return;
         kortex.run();
         // Convert Water to Steam
         long energyConsume = Math.min(mRate, kortex.mEnergyStored);
@@ -130,8 +143,8 @@ public class FluidBoiler extends TileEntityBase10MultiBlockBase implements IMult
         return null;
     }
 
-    @Override public boolean setStateOnOff(boolean b) {return mForcedStopped = b;}
-    @Override public boolean getStateOnOff() {return mForcedStopped;}
+    @Override public boolean setStateOnOff(boolean b) {mForcedStopped = !b; markDirty(); updateClientData(); return b;}
+    @Override public boolean getStateOnOff() {return !mForcedStopped;}
 
     //Structure
     ChunkCoordinates lastFailedPos=null;
@@ -219,6 +232,7 @@ public class FluidBoiler extends TileEntityBase10MultiBlockBase implements IMult
     }
 
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide())return true;
 
         if(!mStructureOkay)aPlayer.addChatMessage(new ChatComponentText(LH.Chat.RED+LH.get(I18nHandler.STRUCTURE_ERR)));
@@ -235,5 +249,24 @@ public class FluidBoiler extends TileEntityBase10MultiBlockBase implements IMult
     public String getTileEntityName() {
         return "ktfru.multitileentity.multiblock.fluid_boiler";
     }
+
+
+    @Override public void onMagnifyingGlass(List<String> aChatReturn) {
+        super.onMagnifyingGlass(aChatReturn);
+        MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+    }
+
+
+    @Override public KortexWorker[] getKortexWorkers() {return kortex == null ? NO_WORKERS : new KortexWorker[]{kortex};}
+
+
+    @Override public long getProgressValue(byte side) {return kortex == null ? 0 : kortex.mProgress;}
+    @Override public long getProgressMax(byte side) {return Math.max(1, kortex == null ? 0 : kortex.mMaxProgress);}
+
+
+    @Override public boolean isEnergyCapacitorType(TagData type, byte side) {return type == TD.Energy.HU;}
+    @Override public Collection<TagData> getEnergyCapacitorTypes(byte side) {return TD.Energy.HU.AS_LIST;}
+    @Override public long getEnergyStored(TagData type, byte side) {return type == TD.Energy.HU && kortex != null ? kortex.mEnergyStored : 0;}
+    @Override public long getEnergyCapacity(TagData type, byte side) {return type == TD.Energy.HU && kortex != null ? kortex.mEnergyCapacity : 0;}
 
 }

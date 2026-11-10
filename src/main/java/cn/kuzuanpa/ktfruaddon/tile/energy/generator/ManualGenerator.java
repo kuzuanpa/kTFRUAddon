@@ -16,6 +16,12 @@
 
 package cn.kuzuanpa.ktfruaddon.tile.energy.generator;
 
+import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.kTileNBT;
 import gregapi.GT_API;
 import gregapi.block.multitileentity.MultiTileEntityRegistry;
@@ -32,8 +38,10 @@ import gregapi.render.ITexture;
 import gregapi.tileentity.base.TileEntityBase09FacingSingle;
 import gregapi.tileentity.behavior.TE_Behavior_Active_Trinary;
 import gregapi.tileentity.energy.ITileEntityEnergy;
+import gregapi.tileentity.energy.ITileEntityEnergyDataCapacitor;
 import gregapi.tileentity.machines.ITileEntityAdjacentOnOff;
 import gregapi.tileentity.machines.ITileEntityRunningActively;
+import gregapi.tileentity.machines.ITileEntitySwitchableOnOff;
 import gregapi.util.UT;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
@@ -50,7 +58,7 @@ import java.util.List;
 
 import static gregapi.data.CS.*;
 
-public class ManualGenerator extends TileEntityBase09FacingSingle implements ITileEntityEnergy, ITileEntityRunningActively, ITileEntityAdjacentOnOff {
+public class ManualGenerator extends TileEntityBase09FacingSingle implements ITileEntityEnergy, ITileEntityRunningActively, ITileEntityAdjacentOnOff, IMachineStatus, IWailaTile, ITileEntitySwitchableOnOff, ITileEntityEnergyDataCapacitor, IMachineMeter {
     public boolean mStopped = F;
     public byte vProgressLevel,mPiston;
     public long mEnergy = 0, mOutputMin = 16, mOutputMax = 64,timeRemaining=0,timeGainRate=8,maxTime=800;
@@ -157,6 +165,7 @@ public class ManualGenerator extends TileEntityBase09FacingSingle implements ITi
     }
     @Override
     public void onTick2(long aTimer, boolean aIsServerSide) {
+        if (aIsServerSide && mStopped) {mActivity.mActive = false; return;}
         if (mActivity.mActive&&mEnergyTypeEmitted.equals(TD.Energy.KU) && aTimer % 17 == 0) {
             mPiston += 1;
             mPiston &= 3;
@@ -168,8 +177,8 @@ public class ManualGenerator extends TileEntityBase09FacingSingle implements ITi
                 timeRemaining--;
             } else mActivity.mActive = F;
             if (mEnergy >= getRate()) {
-                if (mEnergyTypeEmitted.equals(TD.Energy.KU)) Util.emitEnergyToNetwork(mEnergyTypeEmitted, mPiston > 1 ? -getRate() : getRate(), 1, this);
-                else Util.emitEnergyToNetwork(mEnergyTypeEmitted, getRate(), 1, this);
+                if (mEnergyTypeEmitted.equals(TD.Energy.KU)) meter.emitEnergyToNetwork(mEnergyTypeEmitted, mPiston > 1 ? -getRate() : getRate(), 1, this);
+                else meter.emitEnergyToNetwork(mEnergyTypeEmitted, getRate(), 1, this);
                 mEnergy -= getRate();
             }
             mActivity.check(timeRemaining>0);
@@ -178,6 +187,7 @@ public class ManualGenerator extends TileEntityBase09FacingSingle implements ITi
     }
     @Override
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (isServerSide()&&aPlayer.isEntityAlive()&&timeRemaining<=maxTime) {
             timeRemaining+=timeGainRate;
             aPlayer.addExhaustion(0.5f);
@@ -186,6 +196,11 @@ public class ManualGenerator extends TileEntityBase09FacingSingle implements ITi
     }
     @Override
     public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && MachineControl.of(this).handleMeterTool(aTool, aChatReturn)) return 1;
+        if (isServerSide() && gregapi.data.CS.TOOL_magnifyingglass.equals(aTool) && aChatReturn != null) {
+            MachineControl.of(this).getStatusReport().renderLines(aChatReturn);
+            return 1;
+        }
         long rReturn = super.onToolClick2(aTool, aRemainingDurability, aQuality, aPlayer, aChatReturn, aPlayerInventory, aSneaking, aStack, aSide, aHitX, aHitY, aHitZ);
         if (rReturn > 0) return rReturn;
         return 0;
@@ -294,4 +309,15 @@ public class ManualGenerator extends TileEntityBase09FacingSingle implements ITi
         vProgressLevel=aData[5];
         return T;
     }
+
+    @Override public boolean isEnergyCapacitorType(TagData type, byte side) {return type == mEnergyTypeEmitted;}
+    @Override public Collection<TagData> getEnergyCapacitorTypes(byte side) {return mEnergyTypeEmitted.AS_LIST;}
+    @Override public long getEnergyStored(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mEnergy : 0;}
+    @Override public long getEnergyCapacity(TagData type, byte side) {return isEnergyCapacitorType(type, side) ? mOutputMax : 0;}
+
+
+    protected final MachineMeterComponent meter = new MachineMeterComponent(this);
+    @Override public IMeterDetectable.MeterData[] getMeterReceived() {return meter.getMeterReceived();}
+    @Override public IMeterDetectable.MeterData[] getMeterEmitted() {return meter.getMeterEmitted();}
+
 }
