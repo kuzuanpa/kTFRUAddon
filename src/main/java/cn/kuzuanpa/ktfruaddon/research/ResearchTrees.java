@@ -698,8 +698,8 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskEScope(prefixList.AbsolutelyPureDust.mat(matList.Ij.mat, 4)))
                             .addTask(new ItemConsumeTaskEScope(prefixList.AbsolutelyPureDust.mat(MT.Nq_522, 4)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30115)));
-                    //QU:把镜银量子化为量金; 30076 是量金唯一来源，必须在本节点先行产出样品
-                    ResearchProject todo003 = new ResearchProject(tree, "镜银量子化", "对镜银进行进一步的量子化处理，让材料内部的量子关系从被动保存变成可以被外部驱动的自由度。这是通往量金的最后一步加工", Items.paper, 0, 51)
+                    // 30075 量子化炉负责制取首锭量金和合成腔部件。
+                    ResearchProject todo003 = new ResearchProject(tree, "镜银量子化", "对镜银进行进一步的量子化处理，让材料内部的量子关系从被动保存变成可以被外部驱动的自由度。研究完成后可以用镜银量子化炉制取首锭量金", Items.paper, 0, 51)
                             .setPos(3280, 70)
                             .addPrerequisite(todo002)
                             .addTask(new EnergyTask(TD.Energy.EU, 1073741824, 32768))
@@ -711,7 +711,7 @@ public class ResearchTrees {
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30075)));
 
                     //已有量金样品，研究其作为量子装置核心、量子信号介质与QU级设备基础材料的用途
-                    ResearchProject todo004 = new ResearchProject(tree, "量金应用", "镜银保存量子关系，量金则把量子关系变成宏观可操作的工程对象。既然量金样品已经由量子化场产出，现在研究它作为量子装置核心、量子信号介质、量子放大器与QU级设备基础材料的实际用途", Items.paper, 0, 52)
+                    ResearchProject todo004 = new ResearchProject(tree, "量金应用", "镜银保存量子关系，量金则把量子关系变成宏观可操作的工程对象。既然量金样品已经由镜银量子化炉制取，现在研究它作为量子装置核心、量子信号介质、量子放大器与QU级设备基础材料的实际用途", Items.paper, 0, 52)
                             .setPos(3380, 70)
                             .addPrerequisite(todo003)
                             .addTask(new EnergyTask(TD.Energy.QU, 16777216, 2048))
@@ -876,14 +876,17 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskSimple(ItemList.NuclearBindingResponseData.get(8)))
                             .addTask(new ItemConsumeTaskSimple(ItemList.NuclearScaleConfinementData.get(8)));
 
-                    //性能直接来自材料本身, 而不再靠堆砌材料抵抗压力
-                    ResearchProject todo014 = new ResearchProject(tree, "强力物质生产", "极高强度、极高耐热、极高抗辐射、极高密度、极端稳定。过去要靠堆砌大量材料来抵抗压力，现在性能直接来自材料本身，它将成为后期工业的基础建筑材料", Items.paper, 0, 61)
+                    ResearchProject todo014 = new ResearchProject(tree, "强力物质生产", "将核束缚模型用于生产。强力物质合成炉以刻金为结构基准，在核尺度稳定器与约束环中维持约束场。每批先经亚量子束流接口注入 NU，再以 QU 和量子、时空算力维持加工，得到可制成结构板的强力物质锭。研究完成后可打印数据，在研究装配机制造合成炉及其专用部件", Items.paper, 0, 61)
                             .setPos(4080, 70)
                             .addPrerequisite(todo013)
                             .addTask(new EnergyTask(TD.Energy.QU, 4294967296L, 65536))
                             .addTask(new EnergyTask(TD.Energy.NU, 536870912, 8192))
                             .addTask(new ComputeTask(ComputePower.Quantum, 67108864))
-                            .addTask(new MiniGameFillTask(1024));
+                            .addTask(new MiniGameFillTask(1024))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30090)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30091)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31123)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31124)));
 
                     //研究对象从物质转向物质存在的背景本身
                     ResearchProject todo015 = new ResearchProject(tree, "零点场论", "真空并非真正意义上的空无。研究真空涨落、零点能、场、真空结构、虚粒子与真空极化——过去你研究物质，现在你研究物质存在的背景本身", Items.paper, 0, 63)

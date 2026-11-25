@@ -88,7 +88,7 @@ public class ItemResearchTech extends ItemResearchBase {
         ItemList.TechResearchData58.set(addItem(58, "研究数据-量子结构理论",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
         ItemList.TechResearchData59.set(addItem(59, "研究数据-刻金性质", "刻金结构自保持、可寻址改写与局域隔离的研究成果；由研究完成后的打印机生成。"));
         ItemList.TechResearchData60.set(addItem(60, "研究数据-微型量子计算",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
-        ItemList.TechResearchData61.set(addItem(61, "研究数据-强力物质生产",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
+        ItemList.TechResearchData61.set(addItem(61, "研究数据-强力物质生产", "录入研究数据库，授权装配强力物质合成炉、核尺度稳定器、约束环及亚量子束流接口。"));
         ItemList.TechResearchData62.set(addItem(62, "研究数据-强力物质理论", "核束缚响应与核尺度约束模型的研究成果，供后续强力物质生产工程使用。"));
         ItemList.TechResearchData63.set(addItem(63, "研究数据-零点场论",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
         ItemList.TechResearchData64.set(addItem(64, "研究数据-零点能量生成",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));

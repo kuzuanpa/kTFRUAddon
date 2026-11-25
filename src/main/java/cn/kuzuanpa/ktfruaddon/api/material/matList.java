@@ -53,7 +53,7 @@ public enum matList {
 
     ,/**CaiXuKunMeme**/ HensSoPretty
 
-    ,/**智金**/Ij,/**镜银**/MirrorGold,/**量金**/QuantumSilver,/**刻金**/EtchedGold
+    ,/**智金**/Ij,/**镜银**/MirrorGold,/**量金**/QuantumSilver,/**刻金**/EtchedGold,/**强力物质**/StrongMatter
 
     ;
     //PC,聚碳酸酯/工程塑料: MT.Polycarbonate

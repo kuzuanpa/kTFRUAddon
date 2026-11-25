@@ -108,9 +108,15 @@ public final class QuantumEntry {
                 FL.array(MT.SolderingAlloy.liquid(CS.U4, CS.F)), CS.ZL_FS,
                 registry.getItem(31116));
 
-        // Q2-R02: all quantumization remains inside the multi-block field;
-        // Mirror Gold is consumed directly and no "quantumized Mirror Gold"
-        // item exists or can bypass the chamber.
+        // Produce the first research sample before the synthesis chamber is unlocked.
+        recipeMaps.MirrorGoldQuantumization.addRecipeX(CS.F, 16384, 19200,
+                ST.array(OP.plate.mat(matList.MirrorGold.mat, 2),
+                        OP.dustTiny.mat(MT.Nq_522, 8),
+                        OP.nugget.mat(matList.Ij.mat, 16),
+                        prefixList.AbsolutelyPureDust.mat(matList.Ij.mat, 16)),
+                CS.ZL_FS, CS.ZL_FS, OP.ingot.mat(matList.QuantumSilver.mat, 1));
+
+        // The multiblock produces Quantum Gold faster and uses less Mirror Gold and pure Ij.
         recipeMaps.QuantumSilverSynthesis.addRecipeX(CS.F, 65536, 4800,
                 ST.array(OP.plate.mat(matList.MirrorGold.mat, 1),
                         OP.dustTiny.mat(MT.Nq_522, 8),

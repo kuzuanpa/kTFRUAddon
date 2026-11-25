@@ -410,6 +410,9 @@ public class materialPreInit {
         //刻金：多种夸克耦合后形成、能够长期承载亚量子结构的稳定材料
         matList.EtchedGold.registerC(22140,"EtchedGold","Etched Gold",3800,6200,238,204,86,255,"Eg")
                 .put(TD.ItemGenerator.DUSTS,TD.ItemGenerator.INGOTS,TD.ItemGenerator.PLATES,TD.ItemGenerator.FOILS);
+        matList.StrongMatter.registerC(22141,"StrongMatter","Strong Matter",16000,32000,77,107,139,255,null)
+                .setDensity(48.0)
+                .put(TD.ItemGenerator.DUSTS,TD.ItemGenerator.INGOTS,TD.ItemGenerator.PLATES,TD.Processing.SMITHABLE);
         //氟苯
         matList.Fluorobenzene.registerC(22133,"Fluorobenzene","Fluorobenzene",-41,85,220,235,245,130,"C"+NUM_SUB[6]+"H"+NUM_SUB[5]+"F")
                 .put(TD.ItemGenerator.LIQUID,TD.Properties.FLAMMABLE);

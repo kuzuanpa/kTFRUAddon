@@ -70,7 +70,7 @@ public class SubquantumInterferometer extends TileEntityBaseControlledMachine im
             .fixedLayer('A',
                     "WWWWW",
                     "WEWIW",
-                    "WIKIW",
+                    "WI IW",
                     "WWCWW",
                     "WWWWW")
             .fixedLayer('B',

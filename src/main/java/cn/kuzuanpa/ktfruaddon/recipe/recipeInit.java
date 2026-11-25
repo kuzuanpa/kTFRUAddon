@@ -29,6 +29,7 @@ public class recipeInit {
         QuantumOrganic.init();
         SubquantumStructure.init();
         StrongMatterTheory.init();
+        StrongMatterProduction.init();
         QuarkCoupling.init();
         OreProcessing.init();
         Chemistry.init();

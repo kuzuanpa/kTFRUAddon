@@ -25,6 +25,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputePower;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ICircuitChangeableTileEntity;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.kTileNBT;
 import cn.kuzuanpa.ktfruaddon.ktfruaddon;
+import cn.kuzuanpa.ktfruaddon.recipe.recipe.StrongMatterProduction;
 import cn.kuzuanpa.ktfruaddon.tile.computerCluster.TestUser;
 import cn.kuzuanpa.ktfruaddon.tile.computerCluster.controller.*;
 import cn.kuzuanpa.ktfruaddon.tile.energy.generator.*;
@@ -702,6 +703,19 @@ public class tileEntityInit0 {
                                       recipeMaps.ResearchAssembler.addRecipeX(F, 131072, 4800, ST.array(OP.casingMachineDouble.mat(aMat, 1), OP.plate.mat(matList.QuantumSilver.mat, 4), prefixList.AbsolutelyPureDust.mat(matList.Ij.mat, 8), prefixList.AbsolutelyPureDust.mat(MT.Nq_522, 8), kRegistry0.getItem(31114, 4), kRegistry0.getItem(31113, 2), IL.Emitter_LuV.get(4), IL.Circuit_Ultimate.get(2)), FL.array(MT.SolderingAlloy.liquid(U16, F)), ZL_FS, kRegistry0.getItem());
         aMat = MT.Trinaquadalloy; kRegistry0.add("Quark Coupler", "kTFRUAddon: Multiblock", 30087, 17200, QuarkCoupler.class, aMat.mToolQuality, 16, aMachine, UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS, 20.0F, NBT_RESISTANCE, 22.0F, NBT_TEXTURE, "computercluster", NBT_INPUT, 4194304L, NBT_INPUT_MIN, 32768L, NBT_INPUT_MAX, 4194304L, NBT_ENERGY_ACCEPTED, TD.Energy.QU, NBT_RECIPEMAP, recipeMaps.QuarkCoupling, NBT_INV_SIDE_AUTO_IN, SIDE_TOP, NBT_INV_SIDE_AUTO_OUT, SIDE_BOTTOM, kTileNBT.COMPUTE_POWER_REQUIRED, ICircuitChangeableTileEntity.addRequiredCompute(ComputePower.Quantum, 1048576L)));
                                       recipeMaps.ResearchAssembler.addRecipeX(F, 524288, 4800, ST.array(OP.casingMachineDouble.mat(aMat, 1), OP.plate.mat(matList.QuantumSilver.mat, 8), OP.plate.mat(matList.MirrorGold.mat, 4), prefixList.AbsolutelyPureDust.mat(matList.Ij.mat, 8), prefixList.AbsolutelyPureDust.mat(MT.Nq_522, 8), kRegistry0.getItem(31121, 8), kRegistry0.getItem(31122, 8), IL.Emitter_LuV.get(8), IL.Circuit_Ultimate.get(8)), FL.array(MT.SolderingAlloy.liquid(U32, F)), ZL_FS, kRegistry0.getItem());
+
+        aMat = MT.Trinaquadalloy;
+        kRegistry0.add("Strong Matter Synthesis Furnace", "kTFRUAddon: Multiblock", 30090, 17200, StrongMatterSynthesisFurnace.class, aMat.mToolQuality, 16, aMachine,
+                UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS, 22.0F, NBT_RESISTANCE, 24.0F, NBT_TEXTURE, "smelter",
+                        NBT_INPUT, StrongMatterProduction.QU_PER_TICK, NBT_INPUT_MIN, 65536L, NBT_INPUT_MAX, StrongMatterProduction.QU_PER_TICK,
+                        NBT_ENERGY_ACCEPTED, TD.Energy.QU, NBT_ENERGY_ACCEPTED_2, TD.Energy.NU, NBT_RECIPEMAP, recipeMaps.StrongMatterSynthesis,
+                        NBT_SPECIAL_IS_START_ENERGY, T, NBT_NO_CONSTANT_POWER, T, NBT_INV_SIDE_AUTO_OUT, SIDE_BACK));
+        kRegistry0.add("Nuclear-Scale Stabilizer", "kTFRUAddon: Multiblock", 30091, 17200, CommonPart.class, aMat.mToolQuality, 16, aMachine,
+                UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS, 22.0F, NBT_RESISTANCE, 24.0F, NBT_TEXTURE, "wall", NBT_DESIGNS, 7));
+        kRegistry0.add("Strong Matter Confinement Ring", "kTFRUAddon: Multiblock", 31123, 17200, CommonPart.class, aMat.mToolQuality, 16, aMachine,
+                UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS, 22.0F, NBT_RESISTANCE, 24.0F, NBT_TEXTURE, "wall", NBT_DESIGNS, 7));
+        kRegistry0.add("Subquantum Beam Port", "kTFRUAddon: Multiblock", 31124, 17200, CommonPart.class, aMat.mToolQuality, 16, aMachine,
+                UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS, 22.0F, NBT_RESISTANCE, 24.0F, NBT_TEXTURE, "wall", NBT_DESIGNS, 7));
         aMat = MT.Pt;              kRegistry0.add("Subquantum Structure Analysis Station", "kTFRUAddon: Multiblock", 30116, 17200, SubquantumStructureAnalysisStation.class, aMat.mToolQuality, 16, aMachine, UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS, 14.0F, NBT_RESISTANCE, 16.0F, NBT_TEXTURE, "computercluster", kTileNBT.COMPUTE_POWER_REQUIRED, ICircuitChangeableTileEntity.addRequiredCompute(ComputePower.Normal, 262144L)));
                                      recipeMaps.ResearchAssembler.addRecipeX(F, 65536, 3600, ST.array(OP.casingMachineDouble.mat(aMat, 1), prefixList.AnalyticalPureDust.mat(MT.Pt, 8), prefixList.AbsolutelyPureDust.mat(matList.Ij.mat, 4), prefixList.AbsolutelyPureDust.mat(MT.Nq_522, 4), kRegistry0.getItem(31114, 4), kRegistry0.getItem(31112, 2), kRegistry0.getItem(31113, 2), IL.Circuit_Ultimate.get(2)), FL.array(MT.SolderingAlloy.liquid(U8, F)), ZL_FS, kRegistry0.getItem());
 
