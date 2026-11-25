@@ -23,10 +23,19 @@ import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.parts.WirelessEnergyReceiver;
 import gregapi.code.TagData;
 import gregapi.data.TD;
+import gregapi.old.Textures;
+import gregapi.render.BlockTextureDefault;
+import gregapi.render.BlockTextureMulti;
+import gregapi.render.IIconContainer;
+import gregapi.render.ITexture;
 import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
+import net.minecraft.block.Block;
 import net.minecraft.nbt.NBTTagCompound;
 
 public class WirelessBatteryInductive extends WirelessBatteryBase {
+    private static final IIconContainer TEXTURE_COMMON = new Textures.BlockIcons.CustomIcon("machines/multiblockmains/transformer/common"),
+            OVERLAY_FRONT = new Textures.BlockIcons.CustomIcon("machines/multiblockmains/transformer/front");
+
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {
         super.readFromNBT2(aNBT);
@@ -69,4 +78,9 @@ public class WirelessBatteryInductive extends WirelessBatteryBase {
     @Override protected boolean acceptsReceiver(WirelessEnergyReceiver aReceiver) {return !aReceiver.mUniversal;}
     @Override protected TagData getTransferType(WirelessEnergyReceiver aReceiver) {return aReceiver.mUniversal ? null : TD.Energy.EU;}
     @Override public String getTileEntityName() {return "ktfru.multitileentity.multiblock.storage.wireless.inductive";}
+
+    @Override
+    public ITexture getTexture2(Block aBlock, int aRenderPass, byte aSide, boolean[] aShouldSideBeRendered) {
+        return BlockTextureMulti.get(BlockTextureDefault.get(TEXTURE_COMMON, mRGBa), aSide == mFacing ? BlockTextureDefault.get(OVERLAY_FRONT) : null);
+    }
 }

@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class EnvironmentHelper {
-    public static boolean idLimitExtended = false, isInTFRU = false, isGregtechTFRU = false, isAdvancedRocketryTFRU = false, isTFCTFRU = false, isBotaniaTFRU = false, isDraconicEvolutionTFRU = false, isForestryTFRU = false;
+    public static boolean idLimitExtended = false, isInTFRU = false;
 
     public static String checkedTFRUVer = null, TFRUVer = "4.3.0.0";
     public static List<String> changelog = new ArrayList<>();
@@ -49,7 +49,6 @@ public class EnvironmentHelper {
         checkTFRUMods(event);
         if(isInTFRU)updateTFRUEnvironment(event);
     }
-
     public static void loadData(FMLPreInitializationEvent event) {
         modsModifiedChunkBlockIdLoading.add("endlessids");
         modsModifiedChunkBlockIdLoading.add("neid");
@@ -99,6 +98,15 @@ public class EnvironmentHelper {
 
         new Thread(new updateChecker()).start();
         new Thread(new TFRUValidator()).start();
+    }
+
+    public static boolean isModTFRU(String modid){
+        for (TFRUModInfo info : modsTFRU) {
+            if (Objects.equals(info.modid, modid)) {
+                return Optional.of(info).get().isModTFRU;
+            }
+        }
+        return false;
     }
 
     public static class updateChecker implements Runnable{

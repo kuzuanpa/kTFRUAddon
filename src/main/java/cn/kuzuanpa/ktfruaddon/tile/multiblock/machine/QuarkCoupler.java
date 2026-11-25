@@ -54,7 +54,7 @@ public class QuarkCoupler extends TileEntityBaseControlledMachine
 
     static {
         LH.add("ktfru.tooltip.multiblock.quark_coupler.1", "5x5x4 Quark Coupler: quark phase coils and subquantum anchor layers surround a QU energy port, item port and Quantum compute slot.");
-        LH.add("ktfru.tooltip.multiblock.quark_coupler.2", "Runs the light-quark and heavy-quark coupling trials, then combines both samples with evidence of all six quark flavors.");
+        LH.add("ktfru.tooltip.multiblock.quark_coupler.2", "Combines the light and heavy quark coupling samples with Absolutely Pure Naquadria Dust to make Etched Gold.");
         LH.add("ktfru.tooltip.multiblock.quark_coupler.3", "The energy port accepts QU only. The completed structure requires 1,048,576 Quantum compute per tick.");
         LH.add("ktfru.quark_coupler.status.compute", "Quantum compute per tick:");
         LH.add("ktfru.quark_coupler.status.ready", "Structure complete, Quantum compute available");

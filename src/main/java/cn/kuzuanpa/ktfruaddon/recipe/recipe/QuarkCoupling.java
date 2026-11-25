@@ -42,16 +42,7 @@ public final class QuarkCoupling {
         recipeMaps.QuarkCoupling.addRecipeX(F, 4194304, 9600,
                 ST.array(ItemList.LightQuarkCouplingSample.get(1),
                         ItemList.HeavyQuarkCouplingSample.get(1),
-                        ItemList.QuarkEvidenceUp.get(1),
-                        ItemList.QuarkEvidenceDown.get(1),
-                        ItemList.QuarkEvidenceStrange.get(1),
-                        ItemList.QuarkEvidenceCharm.get(1),
-                        ItemList.QuarkEvidenceBottom.get(1),
-                        ItemList.QuarkEvidenceTop.get(1),
-                        OP.plate.mat(matList.QuantumSilver.mat, 1),
-                        OP.plate.mat(matList.MirrorGold.mat, 1),
-                        prefixList.AbsolutelyPureDust.mat(matList.Ij.mat, 8),
-                        OP.dustTiny.mat(MT.Nq_522, 4)),
+                        prefixList.AbsolutelyPureDust.mat(MT.Nq_522, 1)),
                 OP.ingot.mat(matList.EtchedGold.mat, 1));
     }
 }

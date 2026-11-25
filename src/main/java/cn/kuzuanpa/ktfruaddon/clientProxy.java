@@ -51,7 +51,7 @@ import net.minecraftforge.common.MinecraftForge;
 
 import java.util.UUID;
 
-import static cn.kuzuanpa.ktfruaddon.EnvironmentHelper.isAdvancedRocketryTFRU;
+import static cn.kuzuanpa.ktfruaddon.EnvironmentHelper.isModTFRU;
 
 public class clientProxy extends commonProxy {
     ResearchTree researchTree = null;
@@ -76,7 +76,7 @@ public class clientProxy extends commonProxy {
 
     public void init(FMLInitializationEvent event) {
         super.init(event);
-        if(isAdvancedRocketryTFRU)try{
+        if(isModTFRU("advancedRocketry"))try{
             zmaster587.libVulpes.LibVulpes.addDummyMultiBlockRegisterer(new kTFRUAddonARProjectorCompact());
         }catch (Exception ignored){}
     }

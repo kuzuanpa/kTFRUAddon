@@ -16,6 +16,8 @@
 
 package cn.kuzuanpa.ktfruaddon.tile.multiblock.parts;
 
+import gregapi.GT_API;
+import gregapi.old.Textures;
 import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 import net.minecraft.nbt.NBTTagCompound;
 
@@ -23,11 +25,19 @@ import static gregapi.data.CS.*;
 
 
 public class CommonPart extends MultiTileEntityMultiBlockPart {
+    public static final String NBT_OVERLAY_TEXTURE = NBT_TEXTURE + ".overlay";
     public boolean isOpaque = T;
 
     public void readFromNBT2(NBTTagCompound aNBT) {
         super.readFromNBT2(aNBT);
         if (aNBT.hasKey(NBT_OPAQUE)) isOpaque = aNBT.getBoolean(NBT_OPAQUE);
+        if (CODE_CLIENT && GT_API.sBlockIcons == null && aNBT.hasKey(NBT_OVERLAY_TEXTURE)) {
+            // Replace the normal face artwork while retaining the casing and its alternate designs.
+            String path = "machines/multiblockparts/" + aNBT.getString(NBT_OVERLAY_TEXTURE) + "/overlay/";
+            mTextures[0][3] = new Textures.BlockIcons.CustomIcon(path + "bottom");
+            mTextures[0][4] = new Textures.BlockIcons.CustomIcon(path + "top");
+            mTextures[0][5] = new Textures.BlockIcons.CustomIcon(path + "side");
+        }
     }
     @Override
     public int getLightOpacity(){

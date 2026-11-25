@@ -22,17 +22,11 @@ import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.parts.WirelessEnergyReceiver;
 import gregapi.code.TagData;
 import gregapi.data.LH;
-import gregapi.old.Textures;
-import gregapi.render.BlockTextureDefault;
-import gregapi.render.BlockTextureMulti;
-import gregapi.render.IIconContainer;
-import gregapi.render.ITexture;
 import gregapi.util.OM;
 import gregapi.util.UT;
 import gregapi.util.WD;
 import mcp.mobius.waila.api.IWailaConfigHandler;
 import mcp.mobius.waila.api.IWailaDataAccessor;
-import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
@@ -318,14 +312,6 @@ public abstract class WirelessBatteryBase extends MultiBatteryBase implements IW
     @Override public boolean isInput(byte aSide) {return true;}
     @Override public boolean isOutput(byte aSide) {return false;}
     @Override public boolean[] getValidSides() {return SIDES_HORIZONTAL;}
-
-    public static IIconContainer sTextureCommon = new Textures.BlockIcons.CustomIcon("machines/multiblockmains/transformer/common"),
-            sOverlayFront = new Textures.BlockIcons.CustomIcon("machines/multiblockmains/transformer/front");
-
-    @Override
-    public ITexture getTexture2(Block aBlock, int aRenderPass, byte aSide, boolean[] aShouldSideBeRendered) {
-        return BlockTextureMulti.get(BlockTextureDefault.get(sTextureCommon, mRGBa), aSide == mFacing ? BlockTextureDefault.get(sOverlayFront) : null);
-    }
 
     @Override public IWailaTile.IWailaInfoProvider[] getWailaInfos() {return instanceInfoEnergyIORange.asArray();}
 
