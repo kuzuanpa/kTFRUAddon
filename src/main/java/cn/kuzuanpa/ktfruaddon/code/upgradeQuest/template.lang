@@ -724,6 +724,14 @@ betterquesting.quest.KhweLwFxQtiJKqHDy4POtg.desc=tfru.q107d
 betterquesting.quest.L0zLWS2gTj6-4_XLA8gcsw.name=tfru.q299n
 betterquesting.quest.L0zLWS2gTj6-4_XLA8gcsw.desc=tfru.q299d
 
+# Quest: New Quest
+betterquesting.quest.MOhtQ-Z8SfaB8iDa6C3xCw.name=New Quest
+betterquesting.quest.MOhtQ-Z8SfaB8iDa6C3xCw.desc=No Description
+
+# Quest: New Quest
+betterquesting.quest.QstSfUFKQyyZ_SCCrpJ_2w.name=New Quest
+betterquesting.quest.QstSfUFKQyyZ_SCCrpJ_2w.desc=No Description
+
 # Quest: tfru.q312n
 betterquesting.quest.UrGjsOcLTAycXwnLjA-OUg.name=tfru.q312n
 betterquesting.quest.UrGjsOcLTAycXwnLjA-OUg.desc=tfru.q312d
@@ -735,6 +743,10 @@ betterquesting.quest.UwtRvLUHTRuELDGjMg8xog.desc=tfru.q297d
 # Quest: tfru.q203n
 betterquesting.quest.XqyuwBIgSZO-KFmlBt9qUA.name=tfru.q203n
 betterquesting.quest.XqyuwBIgSZO-KFmlBt9qUA.desc=tfru.q203d
+
+# Quest: New Quest
+betterquesting.quest.ZXBY7pyeQoOXqhM1VWSNGg.name=New Quest
+betterquesting.quest.ZXBY7pyeQoOXqhM1VWSNGg.desc=No Description
 
 # Quest: tfru.q286n
 betterquesting.quest._uhgx_QUTbCDSw32pU5tAA.name=tfru.q286n

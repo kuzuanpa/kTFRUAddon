@@ -93,7 +93,7 @@ public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlo
     protected abstract long peakEnergyPerLaserArray();
     protected abstract long maxPulseInputPacket();
     protected abstract int cooldownTicks();
-    protected abstract String texturePath();
+    protected abstract ChamberTextures getChamberTextures();
 
     @Override public void readFromNBT2(NBTTagCompound nbt) {
         control.readFromNBT(nbt);
@@ -134,8 +134,7 @@ public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlo
             return;
         }
         tryFirePulse();
-        if (mState.is(STATE_COOLING) || mState.is(STATE_ERROR)) return;
-        mState.set(mPulseEnergy > 0 ? STATE_CHARGING : STATE_IDLE);
+        if (mCooldown == 0) mState.set(mPulseEnergy > 0 ? STATE_CHARGING : STATE_IDLE);
     }
 
     /** Fires at most one shot per call; the worker consumes the pellet and gases once the machine cleared the pulse. */
@@ -268,13 +267,33 @@ public abstract class LaserFusionControllerBase extends TileEntityBase10MultiBlo
         return super.onBlockActivated3(player, side, hitX, hitY, hitZ);
     }
 
-    private IIconContainer baseIcon() { return new Textures.BlockIcons.CustomIcon(texturePath() + "/base"); }
+    protected static final class ChamberTextures {
+        private final IIconContainer base, idle, charging, cooling, error;
+
+        ChamberTextures(String path) {
+            base = new Textures.BlockIcons.CustomIcon(path + "/base");
+            idle = new Textures.BlockIcons.CustomIcon(path + "/overlay_idle");
+            charging = new Textures.BlockIcons.CustomIcon(path + "/overlay_charging");
+            cooling = new Textures.BlockIcons.CustomIcon(path + "/overlay_cooling");
+            error = new Textures.BlockIcons.CustomIcon(path + "/overlay_error");
+        }
+
+        private IIconContainer getOverlay(byte state) {
+            switch (state) {
+                case STATE_CHARGING: return charging;
+                case STATE_COOLING: return cooling;
+                case STATE_ERROR: return error;
+                default: return idle;
+            }
+        }
+    }
+
     @Override public ITexture getTexture2(Block block, int pass, byte side, boolean[] render) {
         if (!render[side]) return null;
-        IIconContainer base = baseIcon();
-        if (side != mFacing) return BlockTextureDefault.get(base);
-        String state = mState.is(STATE_COOLING) ? "cooling" : mState.is(STATE_CHARGING) ? "charging" : mState.is(STATE_ERROR) ? "error" : "idle";
-        return BlockTextureMulti.get(BlockTextureDefault.get(base), BlockTextureDefault.get(new Textures.BlockIcons.CustomIcon(texturePath() + "/overlay_" + state)));
+        ChamberTextures textures = getChamberTextures();
+        ITexture casing = BlockTextureDefault.get(textures.base, mRGBa);
+        if (side != mFacing) return casing;
+        return BlockTextureMulti.get(casing, BlockTextureDefault.get(textures.getOverlay(mState.get())));
     }
 
     @Override public IPacket getClientDataPacket(boolean aSendAll) {

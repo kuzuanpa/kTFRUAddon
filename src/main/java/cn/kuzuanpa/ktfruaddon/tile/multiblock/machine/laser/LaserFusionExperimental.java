@@ -12,6 +12,8 @@ import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 
 /** 7x7x7 low-energy target chamber; eight symmetric beam interfaces. */
 public final class LaserFusionExperimental extends LaserFusionControllerBase {
+    private static final ChamberTextures TEXTURES = new ChamberTextures("machines/fusion/laser/experimental");
+
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("0123456")
             .fixedLayer('0', "   S   ", "  PPP  ", " PPPPP ", "PPP PPP", " PPPPP ", "  PPP  ", "   P   ")
             .fixedLayer('1', "  PPP  ", " P   P ", "P  L  P", "P I I P", "P  L  P", " P   P ", "  PPP  ")
@@ -41,5 +43,5 @@ public final class LaserFusionExperimental extends LaserFusionControllerBase {
         return "ktfru.multitileentity.multiblock.laser_fusion.experimental";
     }
 
-    @Override protected String texturePath() { return "machines/fusion/laser/experimental"; }
+    @Override protected ChamberTextures getChamberTextures() { return TEXTURES; }
 }

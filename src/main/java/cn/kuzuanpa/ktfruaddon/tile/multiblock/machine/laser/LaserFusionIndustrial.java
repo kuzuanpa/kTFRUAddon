@@ -15,6 +15,8 @@ import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
  * double-shell body; it requires 24 arrays, eight stores and four collectors.
  */
 public final class LaserFusionIndustrial extends LaserFusionControllerBase {
+    private static final ChamberTextures TEXTURES = new ChamberTextures("machines/fusion/laser/industrial");
+
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("0123456789A")
             .fixedLayer('0', "     S     ", "   PPPPP   ", "  PPPPPPP  ", " PPPPPPPPP ", " PPPPPPPPP ", "PPPPP PPPPP", " PPPPPPPPP ", " PPPPPPPPP ", "  PPPPPPP  ", "   PPPPP   ", "     P     ")
             .fixedLayer('1', "   PPSPP   ", " PP     PP ", " P       P ", "P   L L   P", "P   L L   P", "P  I   I  P", "P   L L   P", "P   L L   P", " P       P ", " PP     PP ", "   PPSPP   ")
@@ -48,5 +50,5 @@ public final class LaserFusionIndustrial extends LaserFusionControllerBase {
         return "ktfru.multitileentity.multiblock.laser_fusion.industrial";
     }
 
-    @Override protected String texturePath() { return "machines/fusion/laser/industrial"; }
+    @Override protected ChamberTextures getChamberTextures() { return TEXTURES; }
 }
