@@ -32,6 +32,7 @@ package cn.kuzuanpa.ktfruaddon.api.client.fx;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.util.AxisAlignedBB;
@@ -47,6 +48,17 @@ import java.util.*;
 import java.util.List;
 
 public final class FxRenderBlockOutline {
+    private static World managedPreviewWorld;
+    private static ChunkCoordinates managedPreviewPos;
+    private static long managedPreviewExpires;
+
+    /** Local GUI marker with an independent lifetime and no equipment requirement. */
+    public static void previewManagedPart(World world, ChunkCoordinates pos, int durationMillis) {
+        managedPreviewWorld = world;
+        managedPreviewPos = pos;
+        managedPreviewExpires = System.currentTimeMillis() + durationMillis;
+    }
+
     private int lines;
     public FxRenderBlockOutline(){
     }
@@ -84,6 +96,7 @@ public final class FxRenderBlockOutline {
 
     @SubscribeEvent
     public void onWorldRenderLast(RenderWorldLastEvent event) {
+        renderManagedPreview();
         if(blockOutlineToRender.isEmpty())return;
         try {
             List<ChunkCoordinates> remove = new ArrayList<>();
@@ -94,6 +107,29 @@ public final class FxRenderBlockOutline {
             remove.forEach(pos-> blockOutlineToRender.remove(pos));
         }catch (Throwable ignored){}
     }
+    private void renderManagedPreview() {
+        if (managedPreviewPos == null) return;
+        if (managedPreviewWorld != Minecraft.getMinecraft().theWorld || System.currentTimeMillis() >= managedPreviewExpires) {
+            previewManagedPart(null, null, 0);
+            return;
+        }
+        double x = managedPreviewPos.posX - RenderManager.renderPosX;
+        double y = managedPreviewPos.posY - RenderManager.renderPosY;
+        double z = managedPreviewPos.posZ - RenderManager.renderPosZ;
+        AxisAlignedBB box = AxisAlignedBB.getBoundingBox(x, y, z, x + 1, y + 1, z + 1).expand(0.004, 0.004, 0.004);
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_CURRENT_BIT | GL11.GL_LINE_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+        try {
+            GL11.glDisable(GL11.GL_TEXTURE_2D);
+            GL11.glDisable(GL11.GL_LIGHTING);
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
+            GL11.glDepthMask(false);
+            GL11.glLineWidth(3);
+            RenderGlobal.drawOutlinedBoundingBox(box, 0xffbd61);
+        } finally {
+            GL11.glPopAttrib();
+        }
+    }
+
     /**Copied from Botania**/
     public void renderBlockOutlineAt(ChunkCoordinates pos, int color, float thickness) {
         GL11.glPushMatrix();

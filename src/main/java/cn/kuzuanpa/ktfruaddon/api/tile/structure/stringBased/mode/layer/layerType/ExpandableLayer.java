@@ -31,6 +31,8 @@ public class ExpandableLayer implements IStructureLayer {
         this.maxRepeats = maxRepeats;
     }
 
+    public int getMaxRepeats() {return maxRepeats;}
+
     public ExpandableLayer variation(FixedLayer variation) {
         variations.add(variation);
         return this;
@@ -55,6 +57,43 @@ public class ExpandableLayer implements IStructureLayer {
             repeatCount++;
         }
         return repeatCount;
+    }
+
+    @Override
+    public void visitLayout(StructureContext ctx, StructureContext.Axis axis, int repeats, IStringBaseStructure.LayoutVisitor visitor) {
+        validateRepeats(repeats);
+        for (int i = 0; i < repeats; i++) {
+            for (FixedLayer variation : variations) variation.visitLayout(ctx, axis, 1, visitor);
+        }
+    }
+
+    @Override
+    public IStringBaseStructure.LayoutCursor openLayout(StructureContext ctx, StructureContext.Axis axis, int repeats,
+                                                       IStringBaseStructure.LayoutVisitor visitor) {
+        validateRepeats(repeats);
+        return new IStringBaseStructure.LayoutCursor() {
+            private int repeat, variant;
+            private IStringBaseStructure.LayoutCursor current;
+
+            @Override public boolean advance() {
+                if (repeat == repeats) return false;
+                if (current == null) current = variations.get(variant).openLayout(ctx, axis, 1, visitor);
+                if (!current.advance()) {
+                    current = null;
+                    if (++variant == variations.size()) {
+                        variant = 0;
+                        repeat++;
+                    }
+                }
+                return true;
+            }
+        };
+    }
+
+    private void validateRepeats(int repeats) {
+        if (repeats < 0 || repeats > maxRepeats || variations.isEmpty()) {
+            throw new IllegalArgumentException("Invalid layer repeat count: " + repeats + " (maximum " + maxRepeats + ")");
+        }
     }
 
     @Override

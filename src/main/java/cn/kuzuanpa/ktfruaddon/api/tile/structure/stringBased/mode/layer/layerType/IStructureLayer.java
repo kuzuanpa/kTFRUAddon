@@ -20,6 +20,16 @@ import net.minecraft.util.ChunkCoordinates;
 
 public interface IStructureLayer {
     public int validate(StructureContext ctx, StructureContext.Axis axis, int baseX, int baseY, int baseZ);
+    default void visitLayout(StructureContext ctx, StructureContext.Axis axis, int repeats, IStringBaseStructure.LayoutVisitor visitor) {
+        throw new UnsupportedOperationException(getClass().getName() + " does not expose a concrete layer");
+    }
+    default IStringBaseStructure.LayoutCursor openLayout(StructureContext ctx, StructureContext.Axis axis, int repeats,
+                                                        IStringBaseStructure.LayoutVisitor visitor) {
+        return () -> {
+            visitLayout(ctx, axis, repeats, visitor);
+            return false;
+        };
+    }
     public void setStructure(IStringBaseStructure structure);
     public ChunkCoordinates getSize();
     default void setExtraData(String data){}

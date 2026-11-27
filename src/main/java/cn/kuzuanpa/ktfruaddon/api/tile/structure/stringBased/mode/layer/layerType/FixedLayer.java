@@ -33,6 +33,62 @@ public class FixedLayer implements IStructureLayer {
 
     @Override
     public int validate(StructureContext ctx, StructureContext.Axis mainAxis, int baseX, int baseY, int baseZ) {
+        if (!visitCells(ctx, mainAxis, (symbol, predicate, x, y, z) -> {
+            if (predicate.validate(ctx, x, y, z)) return true;
+            ctx.failedPos = new ChunkCoordinates(x, y, z);
+            return false;
+        })) return 0;
+        promoteContext(ctx, mainAxis, 1);
+        return 1;
+    }
+
+    @Override
+    public void visitLayout(StructureContext ctx, StructureContext.Axis axis, int repeats, IStringBaseStructure.LayoutVisitor visitor) {
+        visitCells(ctx, axis, (symbol, predicate, x, y, z) -> {
+            visitor.visit(symbol, predicate, x, y, z);
+            return true;
+        });
+        promoteContext(ctx, axis, 1);
+    }
+
+    @Override
+    public IStringBaseStructure.LayoutCursor openLayout(StructureContext ctx, StructureContext.Axis axis, int repeats,
+                                                       IStringBaseStructure.LayoutVisitor visitor) {
+        return new IStringBaseStructure.LayoutCursor() {
+            private int row, col;
+            private boolean ended;
+
+            @Override public boolean advance() {
+                if (ended) return false;
+                if (row == rows.size()) {
+                    promoteContext(ctx, axis, 1);
+                    ended = true;
+                    return false;
+                }
+                String line = rows.get(row);
+                if (col == line.length()) {
+                    row++;
+                    col = 0;
+                    return true;
+                }
+                int index = col++;
+                char symbol = line.charAt(index);
+                if (symbol != ' ') {
+                    int[] pos = convertAxis(ctx, axis, row, index);
+                    visitor.visit(symbol, predicate(symbol), pos[0], pos[1], pos[2]);
+                }
+                return true;
+            }
+        };
+    }
+
+    private IStructurePredicate predicate(char symbol) {
+        IStructurePredicate predicate = structure.getPredicates().get(symbol);
+        if (predicate == null) throw new IllegalArgumentException("Missing predicate for symbol: " + symbol);
+        return predicate;
+    }
+
+    private boolean visitCells(StructureContext ctx, StructureContext.Axis mainAxis, CellCheck check) {
         for(int rowIdx=0; rowIdx<rows.size(); rowIdx++) {
             String row = rows.get(rowIdx);
             for(int colIdx=0; colIdx<row.length(); colIdx++) {
@@ -41,18 +97,15 @@ public class FixedLayer implements IStructureLayer {
 
                 int[] absCoords = convertAxis(ctx, mainAxis, rowIdx, colIdx);
 
-                IStructurePredicate predicates = structure.getPredicates().get(expected);
-
-                if(predicates == null)throw new IllegalArgumentException("predicates can not be null! Symbol: "+expected);
-
-                if (!predicates.validate(ctx, absCoords[0], absCoords[1], absCoords[2])) {
-                    ctx.failedPos = new ChunkCoordinates(absCoords[0], absCoords[1], absCoords[2]);
-                    return 0;
-                }
+                if (!check.visit(expected, predicate(expected), absCoords[0], absCoords[1], absCoords[2])) return false;
             }
         }
-        promoteContext(ctx, mainAxis, 1);
-        return 1;
+        return true;
+    }
+
+    @FunctionalInterface
+    private interface CellCheck {
+        boolean visit(char symbol, IStructurePredicate predicate, int x, int y, int z);
     }
 
     @Override

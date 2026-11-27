@@ -19,6 +19,7 @@ import cn.kuzuanpa.ktfruaddon.api.code.BoundingBox;
 import cn.kuzuanpa.ktfruaddon.api.network.PacketFxBlockOutline;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.layerType.ExpandableLayer;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.layerType.FixedLayer;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.layerType.IStructureLayer;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.IStructurePredicate;
@@ -27,6 +28,7 @@ import gregapi.tileentity.multiblocks.ITileEntityMultiBlockController;
 import net.minecraft.util.ChunkCoordinates;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static cn.kuzuanpa.ktfruaddon.ktfruaddon.kNetworkHandler;
@@ -65,11 +67,70 @@ public class LayerStructure implements IStringBaseStructure {
         predicates.put(symbol, predicate);
         return this;
     }
+    private void applyOffset(StructureContext ctx) {
+        ChunkCoordinates offset = getOffset();
+        ctx.addX += offset.posX;
+        ctx.addY += offset.posY;
+        ctx.addZ += offset.posZ;
+    }
+
+    @Override
+    public Map<Character, Integer> getExpansionLimits() {
+        Map<Character, Integer> limits = new LinkedHashMap<>();
+        for (char symbol : layerSequence.toCharArray()) {
+            IStructureLayer layer = layers.get(symbol);
+            if (layer instanceof ExpandableLayer) limits.put(symbol, ((ExpandableLayer) layer).getMaxRepeats());
+        }
+        return limits;
+    }
+
+    @Override
+    public void visitLayout(StructureContext ctx, Map<Character, Integer> repeats, LayoutVisitor visitor) {
+        validateRepeats(repeats);
+        applyOffset(ctx);
+        for (char symbol : layerSequence.toCharArray()) {
+            layerFor(symbol).visitLayout(ctx, expandAxis, repeats.getOrDefault(symbol, 1), visitor);
+        }
+    }
+
+    @Override
+    public LayoutCursor openLayout(StructureContext ctx, Map<Character, Integer> repeats, LayoutVisitor visitor) {
+        validateRepeats(repeats);
+        applyOffset(ctx);
+        return new LayoutCursor() {
+            private int index;
+            private LayoutCursor current;
+
+            @Override public boolean advance() {
+                if (current == null) {
+                    if (index == layerSequence.length()) return false;
+                    char symbol = layerSequence.charAt(index++);
+                    current = layerFor(symbol).openLayout(ctx, expandAxis, repeats.getOrDefault(symbol, 1), visitor);
+                }
+                if (!current.advance()) current = null;
+                return true;
+            }
+        };
+    }
+
+    private void validateRepeats(Map<Character, Integer> repeats) {
+        for (Character symbol : repeats.keySet()) {
+            if (symbol == null || repeats.get(symbol) == null || layerSequence.indexOf(symbol) < 0
+                    || !(layers.get(symbol) instanceof ExpandableLayer)) {
+                throw new IllegalArgumentException("Invalid expandable layer setting: " + symbol);
+            }
+        }
+    }
+
+    private IStructureLayer layerFor(char symbol) {
+        IStructureLayer layer = layers.get(symbol);
+        if (layer == null) throw new IllegalArgumentException("Unknown layer: " + symbol);
+        return layer;
+    }
+
     @Override
     public ChunkCoordinates checkStructure(StructureContext ctx) {
-        ctx.addX += controllerOffsetPos.posX;
-        ctx.addY += controllerOffsetPos.posY;
-        ctx.addZ += controllerOffsetPos.posZ;
+        applyOffset(ctx);
         predicates.forEach((character, predicate) -> predicate.preCheck(ctx, character));
         for(char c : layerSequence.toCharArray()) {
             IStructureLayer layer = layers.get(c);

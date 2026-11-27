@@ -53,6 +53,9 @@ public class PartPredicate implements IStructurePredicate {
     public PartPredicate(TileDesc... expected) {
         this.expected = expected;
     }
+    public boolean hasAlternatives() {return expected.length > 1;}
+    public TileDesc[] getPartOptions() {return expected.clone();}
+
     public PartPredicate allowShare(){
         allowPartShare = true;
         return this;

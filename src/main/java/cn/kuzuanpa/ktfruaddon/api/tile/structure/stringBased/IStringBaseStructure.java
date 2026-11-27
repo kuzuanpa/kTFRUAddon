@@ -19,10 +19,39 @@ import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.IStructur
 import gregapi.tileentity.multiblocks.ITileEntityMultiBlockController;
 import net.minecraft.util.ChunkCoordinates;
 
+import java.util.Collections;
 import java.util.Map;
 
 public interface IStringBaseStructure {
     ChunkCoordinates checkStructure(StructureContext context);
+
+    /** Enumerates the selected layout without invoking predicate hooks or reading the world. */
+    default void visitLayout(StructureContext context, Map<Character, Integer> repeats, LayoutVisitor visitor) {
+        throw new UnsupportedOperationException(getClass().getName() + " does not expose a concrete layout");
+    }
+
+    /** Opens a bounded layout traversal. Implementations with only visitLayout use a single traversal. */
+    default LayoutCursor openLayout(StructureContext context, Map<Character, Integer> repeats, LayoutVisitor visitor) {
+        return () -> {
+            visitLayout(context, repeats, visitor);
+            return false;
+        };
+    }
+
+    @FunctionalInterface
+    interface LayoutCursor {
+        /** Performs one step and returns false on exhaustion. */
+        boolean advance();
+    }
+
+    /** Maximum concrete repeat count per expandable layer, in display order. */
+    default Map<Character, Integer> getExpansionLimits() {return Collections.emptyMap();}
+
+    @FunctionalInterface
+    interface LayoutVisitor {
+        void visit(char symbol, IStructurePredicate predicate, int x, int y, int z);
+    }
+
     Map<Character, IStructurePredicate> getPredicates();
     /**expandable structure should return the max size of structure.**/
     ChunkCoordinates getSize();

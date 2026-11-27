@@ -24,6 +24,7 @@ import cpw.mods.fml.common.FMLLog;
 import gregapi.block.multitileentity.IMultiTileEntity;
 import gregapi.block.multitileentity.MultiTileEntityContainer;
 import gregapi.block.multitileentity.MultiTileEntityRegistry;
+import gregapi.tileentity.multiblocks.ITileEntityMultiBlockController;
 import net.minecraft.nbt.NBTTagCompound;
 import org.apache.logging.log4j.Level;
 import zmaster587.libVulpes.block.BlockMeta;
@@ -64,6 +65,12 @@ public class ChangeablePartPredicate implements IStructurePredicate {
             return;
         }
         expected = ((IChangeablePartSupplier) ctx.controller).getChangeablePartDesc(myID);
+    }
+
+    /** Resolves an instance's choices without changing the predicate's legacy check state. */
+    public static TileDesc[] getPartOptions(ITileEntityMultiBlockController controller, char symbol) {
+        return controller instanceof IChangeablePartSupplier
+                ? ((IChangeablePartSupplier) controller).getChangeablePartDesc(symbol) : null;
     }
 
     @Override
