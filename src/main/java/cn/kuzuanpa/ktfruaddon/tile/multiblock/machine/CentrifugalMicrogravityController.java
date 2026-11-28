@@ -10,6 +10,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.room.HollowBoxRoomRegion;
 import cn.kuzuanpa.ktfruaddon.api.tile.room.IRoomRegion;
 import cn.kuzuanpa.ktfruaddon.api.tile.room.RoomCapability;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -43,6 +44,7 @@ public class CentrifugalMicrogravityController extends TileEntityBaseRoom implem
     public static final long ENERGY_CAPACITY = 65536L, ENERGY_PER_TICK = 2048L;
     private long roomEnergy; private int spinProgress; private boolean roomActive;
 
+    @CheckStringLayout
     private static final IStringBaseStructure structure = new LayerStructure(StructureContext.Axis.Y)
             .layerRule("ABBBBBBBC")
             .fixedLayer('A',

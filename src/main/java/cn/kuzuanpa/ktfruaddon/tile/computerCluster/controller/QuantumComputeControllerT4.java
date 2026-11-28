@@ -1,6 +1,7 @@
 package cn.kuzuanpa.ktfruaddon.tile.computerCluster.controller;
 
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -13,6 +14,7 @@ import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 
 /** A distributed fault-tolerant quantum dome with four independent correction wings. */
 public class QuantumComputeControllerT4 extends QuantumComputeController {
+    @CheckStringLayout
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABCDEFGHIJK")
             .fixedLayer('A', "      WWW      ", "   WWWWWWWWW   ", "  WWW     WWW  ", " WWW       WWW ", " WW         WW ", "KW           WW", "XW           WW", "KW           WW", " WW         WW ", " WWW       WWW ", "  WWW     WWW  ", "   WWWWWWWWW   ", "      WWW      ")
             .fixedLayer('B', "      WQW      ", "   WW     WW   ", "  W         W  ", " W           W ", "W             W", "K             W", "W             W", "K             W", "W             W", " W           W ", "  W         W  ", "   WW     WW   ", "      WQW      ")

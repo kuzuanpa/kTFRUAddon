@@ -1,6 +1,7 @@
 package cn.kuzuanpa.ktfruaddon.tile.computerCluster.controller;
 
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -15,6 +16,7 @@ import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
  * keep the structure extensible: dedicated hooks can be added to exact decks.
  */
 public class SpacetimeComputeControllerT2 extends SpacetimeComputeController {
+    @CheckStringLayout
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("AAAABBBBBCCCCCDDDDDEEEEFGGGGHHHHIJJJJKLLLLLMMMMMNNNNNOOOOOPPPPPQQ")
             .fixedLayer('A',
                     "                                 ",

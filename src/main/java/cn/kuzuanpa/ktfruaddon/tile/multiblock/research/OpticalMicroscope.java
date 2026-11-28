@@ -17,6 +17,7 @@ package cn.kuzuanpa.ktfruaddon.tile.multiblock.research;
 import cn.kuzuanpa.ktfruaddon.api.research.task.IResearchTask;
 import cn.kuzuanpa.ktfruaddon.api.research.task.ItemConsumeTaskScope;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -27,6 +28,7 @@ import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 import net.minecraft.init.Blocks;
 
 public class OpticalMicroscope extends MultiResearchItemScopeBase {
+    @CheckStringLayout
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABC")
             .fixedLayer('A',
                     " C",

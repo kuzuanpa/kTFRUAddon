@@ -3,6 +3,7 @@ package cn.kuzuanpa.ktfruaddon.processor;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.ExpressionTree;
+import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.LambdaExpressionTree;
 import com.sun.source.tree.LiteralTree;
 import com.sun.source.tree.MemberSelectTree;
@@ -35,6 +36,7 @@ import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
 import javax.tools.Diagnostic;
@@ -109,7 +111,7 @@ public final class StringLayoutProcessor extends AbstractProcessor {
     }
 
     private final class Check {
-        private final TreePath declarationPath;
+        private final TreePath ownerPath;
         private final Tree source;
         private final CompilationUnitTree unit;
         private final boolean managed;
@@ -132,7 +134,8 @@ public final class StringLayoutProcessor extends AbstractProcessor {
             TypeElement owner = (TypeElement) declaration.getEnclosingElement();
             TypeElement controller = processingEnv.getElementUtils().getTypeElement(MANAGED_CONTROLLER);
             boolean managedOwner = controller != null && processingEnv.getTypeUtils().isSubtype(owner.asType(), controller.asType());
-            declarationPath = trees.getPath(declaration);
+            TreePath declarationPath = trees.getPath(declaration);
+            ownerPath = declarationPath.getParentPath();
             source = declarationPath.getLeaf();
             unit = declarationPath.getCompilationUnit();
             for (AnnotationMirror mirror : declaration.getAnnotationMirrors()) {
@@ -173,7 +176,7 @@ public final class StringLayoutProcessor extends AbstractProcessor {
             NewClassTree constructor = chain(layoutExpression(), LAYER_STRUCTURE, calls);
             arguments(constructor, constructor.getArguments(), 1);
             ExpressionTree axisArgument = unwrap(constructor.getArguments().get(0));
-            Element axisConstant = trees.getElement(TreePath.getPath(declarationPath, axisArgument));
+            Element axisConstant = elementOf(axisArgument);
             if (axisConstant == null || axisConstant.getKind() != ElementKind.ENUM_CONSTANT
                     || !sameType(axisConstant.asType(), STRUCTURE_AXIS)) {
                 fail(axisArgument, "use a StructureContext.Axis enum constant directly");
@@ -227,7 +230,7 @@ public final class StringLayoutProcessor extends AbstractProcessor {
                 case "layer":
                     arguments(call, args, 2);
                     List<MethodInvocationTree> variations = new ArrayList<>();
-                    NewClassTree constructor = chain(args.get(1), EXPANDABLE_LAYER, variations);
+                    NewClassTree constructor = chain(expandableInitializer(args.get(1)), EXPANDABLE_LAYER, variations);
                     arguments(constructor, constructor.getArguments(), 1);
                     int maximum = integer(constructor.getArguments().get(0));
                     if (maximum < 1 || variations.isEmpty()) {
@@ -261,6 +264,20 @@ public final class StringLayoutProcessor extends AbstractProcessor {
             if (symbol == ' ' || layers.putIfAbsent(symbol, layer) != null) fail(source, "duplicate or blank layer '" + symbol + "'");
         }
 
+        private ExpressionTree expandableInitializer(ExpressionTree expression) {
+            ExpressionTree value = unwrap(expression);
+            if (!(value instanceof IdentifierTree)) return expression;
+            Element field = elementOf(value);
+            if (field == null || field.getKind() != ElementKind.FIELD
+                    || !field.getModifiers().contains(Modifier.PRIVATE) || !field.getModifiers().contains(Modifier.FINAL)) {
+                return expression;
+            }
+            TreePath fieldPath = trees.getPath(field);
+            if (fieldPath == null || fieldPath.getParentPath().getLeaf() != ownerPath.getLeaf()) return expression;
+            ExpressionTree initializer = ((VariableTree) fieldPath.getLeaf()).getInitializer();
+            return initializer == null ? expression : initializer;
+        }
+
         private Slice readSlice(Tree source, List<? extends ExpressionTree> rules) {
             if (rules.isEmpty()) fail(source, "a layer slice needs at least one row");
             List<String> rows = new ArrayList<>(rules.size());
@@ -286,7 +303,7 @@ public final class StringLayoutProcessor extends AbstractProcessor {
             ExpressionTree value = unwrap(expression);
             if (value instanceof MethodInvocationTree) {
                 MethodInvocationTree call = (MethodInvocationTree) value;
-                Element method = trees.getElement(TreePath.getPath(declarationPath, call.getMethodSelect()));
+                Element method = elementOf(call.getMethodSelect());
                 if (method != null && method.getSimpleName().contentEquals("allowShare")
                         && (sameType(method.getEnclosingElement().asType(), PART)
                         || sameType(method.getEnclosingElement().asType(), CHANGEABLE_PART))
@@ -337,7 +354,11 @@ public final class StringLayoutProcessor extends AbstractProcessor {
         }
 
         private TypeMirror typeOf(Tree tree) {
-            return trees.getTypeMirror(TreePath.getPath(declarationPath, tree));
+            return trees.getTypeMirror(TreePath.getPath(ownerPath, tree));
+        }
+
+        private Element elementOf(Tree tree) {
+            return trees.getElement(TreePath.getPath(ownerPath, tree));
         }
 
         private boolean sameType(TypeMirror actual, String qualifiedName) {
@@ -696,7 +717,14 @@ public final class StringLayoutProcessor extends AbstractProcessor {
 
         private <T> T literal(Tree source, Class<T> type) {
             Object value = literalValue(source);
-            if (!type.isInstance(value)) fail(source, "expected an inline " + type.getSimpleName() + " literal");
+            if (value == null && source instanceof ExpressionTree) {
+                ExpressionTree expression = unwrap((ExpressionTree) source);
+                if (expression instanceof IdentifierTree || expression instanceof MemberSelectTree) {
+                    Element element = elementOf(expression);
+                    if (element instanceof VariableElement) value = ((VariableElement) element).getConstantValue();
+                }
+            }
+            if (!type.isInstance(value)) fail(source, "expected a " + type.getSimpleName() + " literal or constant variable");
             return type.cast(value);
         }
 

@@ -19,6 +19,7 @@ import cn.kuzuanpa.ktfruaddon.api.client.fx.FxRenderBlockOutline;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -67,6 +68,7 @@ public class MantleHeater extends HeaterBase implements IMultiBlockFluidHandler 
 
     public short progress = 0;
     /**The Drill Rod in the Center goes all the way down to the Bedrock, see {@link #checkStructure2}. The Controller sits in the Front Middle of the second Layer.**/
+    @CheckStringLayout
     static IStringBaseStructure structure = new LayerStructure(StructureContext.Axis.Y).layerRule("ABCD")
             .fixedLayer('A',
                     "WWWWW",

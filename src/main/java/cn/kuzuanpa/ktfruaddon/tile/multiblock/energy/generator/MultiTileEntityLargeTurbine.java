@@ -25,6 +25,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -94,7 +95,12 @@ public abstract class MultiTileEntityLargeTurbine extends TileEntityBase10MultiB
 		if (aNBT.hasKey("ktfru.turbine.efficiency")) mTurbineEfficiency = aNBT.getLong("ktfru.turbine.efficiency") / 1000F;
 		if (aNBT.hasKey("ktfru.turbine.checked")) usingCheckedTurbine = aNBT.getBoolean("ktfru.turbine.checked");
 		if (aNBT.hasKey("ktfru.turbine.overclock")) mOverclock = aNBT.getBoolean("ktfru.turbine.overclock");
-		structure = new LayerStructure(StructureContext.Axis.Y).layerRule("ABC")
+		structure = createLayout();
+	}
+
+	@CheckStringLayout
+	private IStringBaseStructure createLayout() {
+		return new LayerStructure(StructureContext.Axis.Y).layerRule("ABC")
 				.fixedLayer('A',
 						"AAAA",
 						"AAAC",

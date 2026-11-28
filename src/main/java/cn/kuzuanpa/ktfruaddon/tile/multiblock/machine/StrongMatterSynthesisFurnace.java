@@ -10,6 +10,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatusReport;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -61,6 +62,7 @@ public class StrongMatterSynthesisFurnace extends TileEntityBase10MultiBlockMach
     private static final int NU_PORT = 31124;
     private static final List<TagData> INPUT_TYPES = Collections.unmodifiableList(Arrays.asList(TD.Energy.QU, TD.Energy.NU));
 
+    @CheckStringLayout
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y)
             .layerRule("ABCDEFGHIJJKL")
             // Open front service bay leaves space for the controller item output target.

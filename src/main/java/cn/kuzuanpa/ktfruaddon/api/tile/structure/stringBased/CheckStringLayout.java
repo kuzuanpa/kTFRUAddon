@@ -8,6 +8,9 @@ import java.lang.annotation.Target;
 /**
  * Checks an inline LayerStructure at compile time. Its constructor must use a
  * StructureContext.Axis enum constant directly.
+ * Layout values can use Java constant variables. A named expandable layer can
+ * reference a private final field initialized with its complete builder chain
+ * in the same class.
  */
 @Target({ElementType.FIELD, ElementType.METHOD})
 @Retention(RetentionPolicy.SOURCE)

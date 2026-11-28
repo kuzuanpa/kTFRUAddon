@@ -17,6 +17,7 @@ package cn.kuzuanpa.ktfruaddon.tile.multiblock.research.ai;
 import cn.kuzuanpa.ktfruaddon.api.research.task.IResearchTask;
 import cn.kuzuanpa.ktfruaddon.api.research.task.minigame.MiniGameFillTask;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -25,6 +26,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 
 /** AI replacement for the Fill Pack planning game. */
 public class AiFillPlanningCenter extends AiResearchControllerBase {
+    @CheckStringLayout
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABCDE")
             .fixedLayer('A', "WWWWW", "WWWWW", " WWWW", "WWWWW", "WWWWW")
             .fixedLayer('B', "WWWWW", "W R W", "W M W", "W R W", "WWWWW")

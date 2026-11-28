@@ -24,6 +24,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -306,6 +307,7 @@ public class AsteroidMiner extends TileEntityBase10MultiBlockBase implements ITi
 
     //Structure
     ChunkCoordinates lastFailedPos=null;
+    @CheckStringLayout
     static final IStringBaseStructure structure = new LayerStructure(StructureContext.Axis.Y).layerRule("ABBBCBBD")
             .fixedLayer('A',
                     "  XX ",

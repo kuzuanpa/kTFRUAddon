@@ -25,6 +25,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ICircuitChangeableTileEnt
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.IComputePart;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -86,6 +87,7 @@ public class QuantumStateAnalysisStation extends MultiResearchTableBase implemen
         LH.add("ktfru.tooltip.multiblock.quantumstateanalysis.3", "Consumes one sample and %d Normal compute per tick while running.");
     }
 
+    @CheckStringLayout
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABC")
             .fixedLayer('A',
                     "QIQ",

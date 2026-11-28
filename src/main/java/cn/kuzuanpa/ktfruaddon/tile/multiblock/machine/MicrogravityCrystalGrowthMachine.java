@@ -17,6 +17,7 @@ package cn.kuzuanpa.ktfruaddon.tile.multiblock.machine;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -39,6 +40,7 @@ public class MicrogravityCrystalGrowthMachine extends MicrogravityMachine {
     private ChunkCoordinates lastFailedPos;
 
     // Structure
+    @CheckStringLayout
     private static final IStringBaseStructure structure = new LayerStructure(StructureContext.Axis.Y).layerRule("ABC")
             .fixedLayer('A',
                     "WCW",

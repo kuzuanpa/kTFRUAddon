@@ -25,6 +25,8 @@ import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout.Facing;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -253,6 +255,7 @@ public class AsteroidFinder extends TileEntityBase10MultiBlockBase implements IT
 
     //Structure
     ChunkCoordinates lastFailedPos=null;
+    @CheckStringLayout(facings = {Facing.NORTH, Facing.SOUTH, Facing.WEST, Facing.EAST})
     IStringBaseStructure structure = new LayerStructure(StructureContext.Axis.Y).layerRule("AXXXBCD")
             .fixedLayer('A',
                     " XXX ",
@@ -285,12 +288,6 @@ public class AsteroidFinder extends TileEntityBase10MultiBlockBase implements IT
                     "     ",
                     " SXS ",
                     "  S  "
-            ).fixedLayer('E',
-                    "     ",
-                    "  S  ",
-                    "     ",
-                    "  S  ",
-                    "     "
             )
             .where('X', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18002, MultiTileEntityMultiBlockPart.ONLY_ITEM_FLUID_ENERGY_IN)))
             .where('C', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18006, MultiTileEntityMultiBlockPart.ONLY_ITEM_FLUID_ENERGY_IN)))

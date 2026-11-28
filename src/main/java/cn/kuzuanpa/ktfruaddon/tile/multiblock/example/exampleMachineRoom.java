@@ -23,6 +23,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.room.IRoomRegion;
 import cn.kuzuanpa.ktfruaddon.api.tile.room.RoomCapability;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatusReport;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -106,6 +107,7 @@ public class exampleMachineRoom extends TileEntityBaseRoom implements IMachineSt
     public DelegatorTileEntity<IFluidHandler> getFluidInputTarget(byte aSide) {return null;}
 
     // Room
+    @CheckStringLayout
     private static final IStringBaseStructure exampleStructure = new LayerStructure(StructureContext.Axis.Y)
             .layerRule("A")
             .fixedLayer('A', "C")

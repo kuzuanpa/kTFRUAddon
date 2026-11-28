@@ -20,6 +20,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -47,6 +48,7 @@ import static gregapi.data.CS.T;
 public class CatalyticReactor extends TileEntityBase10MultiBlockMachine implements IMachineStatus, IWailaTile {
     private ChunkCoordinates lastFailedPos;
 
+    @CheckStringLayout
     private static final IStringBaseStructure structure = new LayerStructure(StructureContext.Axis.Y).layerRule("ABCDE")
             .fixedLayer('A',
                     "CCCCC",

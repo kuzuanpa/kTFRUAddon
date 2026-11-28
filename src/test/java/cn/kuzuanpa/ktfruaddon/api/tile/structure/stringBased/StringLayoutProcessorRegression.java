@@ -38,6 +38,15 @@ public final class StringLayoutProcessorRegression {
                 "-processorpath", args[0], "-d", output.toString());
         try {
             check(options, "missing where for 'P'", "class Fixture {", ANNOTATED_FACTORY, FIXED_LAYOUT + ";", "}}");
+            String namedExpansion = "return new LayerStructure(Y).layerRule(\"SE\").fixedLayer('S', \" P\")"
+                    + ".layer('E', expansion).where(PART, new PartPredicate(part));";
+            String constants = "static class Limits {static final int REPEATS = 2;} static final char PART = 'P';";
+            check(options, null, "class Fixture {", constants,
+                    "private static final ExpandableLayer expansion = new ExpandableLayer(Limits.REPEATS).variation(\" P\");",
+                    ANNOTATED_FACTORY, namedExpansion, "}}");
+            check(options, "missing where for 'Q'", "class Fixture {", constants,
+                    "private static final ExpandableLayer expansion = new ExpandableLayer(Limits.REPEATS).variation(\" Q\");",
+                    ANNOTATED_FACTORY, namedExpansion, "}}");
             check(options, "cell overlaps the structure manager for some repeat settings",
                     "class Fixture {", ANNOTATED_FACTORY,
                     "return new LayerStructure(Axis.Z).layerRule(\"ABS\")",

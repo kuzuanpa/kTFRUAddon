@@ -18,6 +18,7 @@ import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.IResearchDatabase;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -56,6 +57,7 @@ import static gregapi.data.CS.*;
 
 public class ResearchAssembler extends MultiResearchRequiredBasicMachine implements IMultiBlockInventory {
     ChunkCoordinates lastFailedPos = null;
+    @CheckStringLayout
     static IStringBaseStructure structure = new LayerStructure(StructureContext.Axis.Y).layerRule("AB")
             .fixedLayer('A',
                     " W",

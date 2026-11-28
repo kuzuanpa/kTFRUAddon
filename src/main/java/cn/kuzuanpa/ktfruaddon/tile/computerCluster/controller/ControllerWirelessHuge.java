@@ -14,6 +14,7 @@
 
 package cn.kuzuanpa.ktfruaddon.tile.computerCluster.controller;
 
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -26,6 +27,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.special.C
  * besides the layout and the node count is inherited from {@link ControllerWireless}.
  */
 public class ControllerWirelessHuge extends ControllerWireless {
+    @CheckStringLayout
     static final IStringBaseStructure structure = new LayerStructure(StructureContext.Axis.Y).layerRule("ANA")
             .fixedLayer('A',
                     "WWWWWWW",

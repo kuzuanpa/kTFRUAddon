@@ -1,6 +1,7 @@
 package cn.kuzuanpa.ktfruaddon.tile.computerCluster.controller;
 
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -13,6 +14,7 @@ import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 
 /** Two offset coherence rings joined by four error-correction readout spines. */
 public class QuantumComputeControllerT2 extends QuantumComputeController {
+    @CheckStringLayout
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABCDEFG")
             .fixedLayer('A', "   WWW   ", " WWWWWWW ", " WW   WW ", "KW     WW", "XW     WW", "KW     WW", " WW   WW ", " WWWWWWW ", "   WWW   ")
             .fixedLayer('B', "   WQW   ", " WW   WW ", " W     W ", "W       W", "W       W", "W       W", " W     W ", " WW   WW ", "   WQW   ")

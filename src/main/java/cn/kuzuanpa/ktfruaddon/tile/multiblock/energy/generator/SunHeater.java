@@ -18,6 +18,7 @@ package cn.kuzuanpa.ktfruaddon.tile.multiblock.energy.generator;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -75,7 +76,14 @@ public class SunHeater extends HeaterBase implements IMultiBlockFluidHandler, IT
     public ChunkCoordinates lastFailedPos = null;
     /**The Absorb Layers of the Tower repeat up to {@link #machineYmax} Layers, the Top Layer of Heat Pipe Tops caps them off.**/
     private static final int MAX_ABSORB_LAYERS = machineYmax - 2;
-    private static final ExpandableLayer absorbLayers = new ExpandableLayer(MAX_ABSORB_LAYERS);
+    private static final ExpandableLayer absorbLayers = new ExpandableLayer(MAX_ABSORB_LAYERS).variation(
+            "SSSSS",
+            "SPPPS",
+            "SPWPS",
+            "SPPPS",
+            "SSSSS"
+    );
+    @CheckStringLayout
     public static IStringBaseStructure structure = new LayerStructure(StructureContext.Axis.Y).layerRule("ABXD")
             .fixedLayer('A',
                     "WWWWW",
@@ -89,13 +97,7 @@ public class SunHeater extends HeaterBase implements IMultiBlockFluidHandler, IT
                     "KWWWW",
                     "WWWWW",
                     "WWWWW"
-            ).layer('X', absorbLayers.variation(
-                    "SSSSS",
-                    "SPPPS",
-                    "SPWPS",
-                    "SPPPS",
-                    "SSSSS"
-            )).fixedLayer('D',
+            ).layer('X', absorbLayers).fixedLayer('D',
                     "HHHHH",
                     "HHHHH",
                     "HHHHH",

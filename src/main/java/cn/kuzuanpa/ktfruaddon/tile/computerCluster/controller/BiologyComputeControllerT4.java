@@ -14,6 +14,7 @@
 package cn.kuzuanpa.ktfruaddon.tile.computerCluster.controller;
 
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -24,6 +25,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 
 public class BiologyComputeControllerT4 extends BiologyComputeController {
+    @CheckStringLayout
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABCDEFGH")
             .fixedLayer('A', "WWWWWWWWWWW", "WWW     WWW", "WW       WW", "W         W", "WWWWWWWWWWW")
             .fixedLayer('B', "WNNNW WNNNW", "N A     A N", "N A AAA A N", "N K AAA K N", "WNNNW WNNNW")

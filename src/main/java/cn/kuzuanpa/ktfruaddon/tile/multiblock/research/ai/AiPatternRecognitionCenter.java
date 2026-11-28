@@ -17,6 +17,7 @@ package cn.kuzuanpa.ktfruaddon.tile.multiblock.research.ai;
 import cn.kuzuanpa.ktfruaddon.api.research.task.IResearchTask;
 import cn.kuzuanpa.ktfruaddon.api.research.task.minigame.MiniGameIdentifyTask;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -25,6 +26,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 
 /** AI replacement for the Identify game. */
 public class AiPatternRecognitionCenter extends AiResearchControllerBase {
+    @CheckStringLayout
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABCDE")
             .fixedLayer('A', "WWWWW", "WWWWW", " WWWW", "WWWWW", "WWWWW")
             .fixedLayer('B', "WWWWW", "W M W", "W   W", "W M W", "WWWWW")

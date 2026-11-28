@@ -7,6 +7,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.storage.DustForms;
 import cn.kuzuanpa.ktfruaddon.api.tile.storage.MaterialStorage;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -62,6 +63,7 @@ public class DustStorage extends TileEntityBase10MultiBlockBase implements IWail
                     "PDP",
                     "PPP");
 
+    @CheckStringLayout
     private final IStringBaseStructure structure = new LayerStructure(StructureContext.Axis.Y).layerRule("BSC")
             .fixedLayer('B',
                     "PPP",

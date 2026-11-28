@@ -26,6 +26,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -106,7 +107,12 @@ public class ExpandedMotor extends TileEntityBase10MultiBlockBase implements IMu
 		kortex = new KortexWorker(this, 0, mRecipes, true);
 		kortex.fluidInputs[0].setCapacity(mInputTank.capacity());
 		kortex.readFromNBT(aNBT);
-		structure = new LayerStructure(StructureContext.Axis.Y).layerRule("AB")
+		structure = createLayout(kRegistry);
+	}
+
+	@CheckStringLayout
+	private IStringBaseStructure createLayout(boolean kRegistry) {
+		return new LayerStructure(StructureContext.Axis.Y).layerRule("AB")
 				.fixedLayer('A',
 						"AAA",
 						"AAA"

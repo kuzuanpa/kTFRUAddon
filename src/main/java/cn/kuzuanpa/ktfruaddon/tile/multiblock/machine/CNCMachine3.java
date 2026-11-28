@@ -18,6 +18,7 @@ package cn.kuzuanpa.ktfruaddon.tile.multiblock.machine;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.base.ModelRenderBaseMultiBlockMachine;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -70,6 +71,7 @@ public class  CNCMachine3 extends ModelRenderBaseMultiBlockMachine {
 
     //Structure
     ChunkCoordinates lastFailedPos=null;
+    @CheckStringLayout
     static IStringBaseStructure structure = new LayerStructure(StructureContext.Axis.Y).layerRule("ABC")
             .fixedLayer('A',
                     "AAA",

@@ -19,6 +19,7 @@ package cn.kuzuanpa.ktfruaddon.tile.multiblock;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.ICompressGasTank;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -52,7 +53,12 @@ public class LargeCompressedGasTank extends MultiTileEntityTank implements IComp
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {
         super.readFromNBT2(aNBT);
-        structure = new LayerStructure(StructureContext.Axis.Y).layerRule("ABC")
+        structure = createLayout();
+    }
+
+    @CheckStringLayout
+    private IStringBaseStructure createLayout() {
+        return new LayerStructure(StructureContext.Axis.Y).layerRule("ABC")
                 .fixedLayer('A',
                         "WWW",
                         "WWW",

@@ -1,6 +1,7 @@
 package cn.kuzuanpa.ktfruaddon.tile.computerCluster.controller;
 
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -13,6 +14,7 @@ import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 
 /** Experimental coherent-ring quantum computer. */
 public class QuantumComputeControllerT1 extends QuantumComputeController {
+    @CheckStringLayout
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABCDE")
             .fixedLayer('A', "  WWW  ", " WWWWW ", "WW   WW", "XW   WW", "KW   WW", " WWWWW ", "  WWW  ")
             .fixedLayer('B', "  WLW  ", " W   W ", "W     W", "W  Q  W", "W     W", " W   W ", "  WRW  ")

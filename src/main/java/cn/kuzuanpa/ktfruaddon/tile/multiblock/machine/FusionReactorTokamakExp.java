@@ -33,6 +33,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -512,6 +513,7 @@ public class FusionReactorTokamakExp extends TileEntityBase10MultiBlockBase impl
         return "ktfru.multitileentity.multiblock.fusion.tokamak.exp";
     }
 
+    @CheckStringLayout
     static IStringBaseStructure structure = new LayerStructure(StructureContext.Axis.Y).layerRule("0123456")
             .fixedLayer('0',
                     "         C        ",

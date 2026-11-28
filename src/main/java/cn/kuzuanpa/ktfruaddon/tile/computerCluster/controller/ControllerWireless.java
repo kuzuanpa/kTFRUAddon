@@ -16,6 +16,7 @@ package cn.kuzuanpa.ktfruaddon.tile.computerCluster.controller;
 
 import cn.kuzuanpa.ktfruaddon.api.code.WorldPos;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -37,6 +38,7 @@ public class ControllerWireless extends ControllerBase {
     protected static final TileDesc WALL = new TileDesc(GTTileEntityRegistry.gregtech, 18002);
     protected static final TileDesc GLASS = new TileDesc(GTTileEntityRegistry.ktfruaddon, 31056);
 
+    @CheckStringLayout
     static final IStringBaseStructure structure = new LayerStructure(StructureContext.Axis.Y).layerRule("ABA")
             .fixedLayer('A',
                     "WWW",

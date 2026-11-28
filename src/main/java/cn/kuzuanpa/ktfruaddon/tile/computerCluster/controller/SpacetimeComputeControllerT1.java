@@ -1,6 +1,7 @@
 package cn.kuzuanpa.ktfruaddon.tile.computerCluster.controller;
 
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -16,6 +17,7 @@ import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
  * deliberately declared below: this is a construction layout, not a generated shape.
  */
 public class SpacetimeComputeControllerT1 extends SpacetimeComputeController {
+    @CheckStringLayout
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("NOABBBCCCDDDEFFFGGGHHHIIIJJJKKLLM")
             .fixedLayer('A',
                     "                                 ",

@@ -2,6 +2,7 @@
 package cn.kuzuanpa.ktfruaddon.tile.multiblock.machine.laser;
 
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -15,6 +16,7 @@ import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 public final class LaserFusionExperimental extends LaserFusionControllerBase {
     private static final ChamberTextures TEXTURES = new ChamberTextures("machines/fusion/laser/experimental");
 
+    @CheckStringLayout
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABCDEFGHIJK")
             // Stainless base and service connections.
             .fixedLayer('A',
