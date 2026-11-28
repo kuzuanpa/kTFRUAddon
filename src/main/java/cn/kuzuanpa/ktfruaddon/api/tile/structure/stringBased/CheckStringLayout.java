@@ -5,7 +5,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** Checks an inline LayerStructure at compile time. */
+/**
+ * Checks an inline LayerStructure at compile time. Its constructor must use a
+ * StructureContext.Axis enum constant directly.
+ */
 @Target({ElementType.FIELD, ElementType.METHOD})
 @Retention(RetentionPolicy.SOURCE)
 public @interface CheckStringLayout {

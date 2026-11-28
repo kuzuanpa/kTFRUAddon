@@ -125,6 +125,16 @@ tasks.withType(JavaCompile) {
     options.encoding = "UTF-8"
 }
 
+def stringLayoutProcessorRegression = tasks.register('stringLayoutProcessorRegression', JavaExec) {
+    dependsOn testClasses, stringLayoutProcessorClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StringLayoutProcessorRegression'
+    args sourceSets.stringLayoutProcessor.output.asPath
+}
+tasks.named('check') {
+    dependsOn stringLayoutProcessorRegression
+}
+
 // This task creates a .jar file containing the source code of this mod.
 task sourcesJar(type: Jar, dependsOn: classes) {
     classifier = "sources"

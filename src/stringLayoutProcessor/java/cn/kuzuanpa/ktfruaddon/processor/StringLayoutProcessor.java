@@ -8,28 +8,39 @@ import com.sun.source.tree.LiteralTree;
 import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
+import com.sun.source.tree.NewArrayTree;
 import com.sun.source.tree.NewClassTree;
 import com.sun.source.tree.ParenthesizedTree;
 import com.sun.source.tree.ReturnTree;
 import com.sun.source.tree.StatementTree;
 import com.sun.source.tree.Tree;
+import com.sun.source.tree.TypeCastTree;
 import com.sun.source.tree.UnaryTree;
 import com.sun.source.tree.VariableTree;
+import com.sun.source.util.JavacTask;
+import com.sun.source.util.TaskEvent;
+import com.sun.source.util.TaskListener;
+import com.sun.source.util.TreePath;
 import com.sun.source.util.TreeScanner;
 import com.sun.source.util.Trees;
 
 import javax.annotation.processing.AbstractProcessor;
+import javax.annotation.processing.ProcessingEnvironment;
 import javax.annotation.processing.RoundEnvironment;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.AnnotationMirror;
 import javax.lang.model.element.AnnotationValue;
 import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
 import javax.tools.Diagnostic;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -40,33 +51,70 @@ import java.util.Map;
 import java.util.Set;
 
 public final class StringLayoutProcessor extends AbstractProcessor {
-    private static final String MANAGED_CONTROLLER = "cn.kuzuanpa.ktfruaddon.api.tile.structure.managed.IManagedStructureController";
-    private static final String ANNOTATION = "cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout";
+    private static final String STRUCTURE_PACKAGE = "cn.kuzuanpa.ktfruaddon.api.tile.structure.";
+    private static final String MANAGED_CONTROLLER = STRUCTURE_PACKAGE + "managed.IManagedStructureController";
+    private static final String STRING_BASED = STRUCTURE_PACKAGE + "stringBased.";
+    private static final String ANNOTATION = STRING_BASED + "CheckStringLayout";
+    private static final String STRUCTURE_AXIS = STRING_BASED + "StructureContext.Axis";
+    private static final String LAYER_PACKAGE = STRING_BASED + "mode.layer.";
+    private static final String LAYER_STRUCTURE = LAYER_PACKAGE + "LayerStructure";
+    private static final String EXPANDABLE_LAYER = LAYER_PACKAGE + "layerType.ExpandableLayer";
+    private static final String FIXED_LAYER = LAYER_PACKAGE + "layerType.FixedLayer";
+    private static final String PREDICATE_PACKAGE = STRING_BASED + "predicate.";
+    private static final String PART = PREDICATE_PACKAGE + "PartPredicate";
+    private static final String CHANGEABLE_PART = PREDICATE_PACKAGE + "ChangeablePartPredicate";
     private static final int MAX_CELLS = 100_000;
+
+    private final Map<String, List<Check>> pending = new HashMap<>();
+    private Trees trees;
 
     @Override public Set<String> getSupportedAnnotationTypes() {return Collections.singleton(ANNOTATION);}
     @Override public SourceVersion getSupportedSourceVersion() {return SourceVersion.latestSupported();}
 
+    @Override public synchronized void init(ProcessingEnvironment environment) {
+        super.init(environment);
+        trees = Trees.instance(environment);
+        // Method bodies and initializers have resolved types after javac's analysis phase.
+        JavacTask.instance(environment).addTaskListener(new TaskListener() {
+            @Override public void started(TaskEvent event) {}
+
+            @Override public void finished(TaskEvent event) {
+                if (event.getKind() != TaskEvent.Kind.ANALYZE) return;
+                List<Check> checks = pending.remove(event.getTypeElement().getQualifiedName().toString());
+                if (checks == null) return;
+                for (Check check : checks) {
+                    try {
+                        check.run();
+                    } catch (InvalidLayout ignored) {
+                        // The diagnostic already points at the invalid source expression.
+                    }
+                }
+            }
+        });
+    }
+
     @Override public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment round) {
         for (TypeElement annotation : annotations) {
             for (Element declaration : round.getElementsAnnotatedWith(annotation)) {
-                try {
-                    new Check(declaration, annotation).run();
-                } catch (InvalidLayout ignored) {
-                    // The diagnostic already points at the invalid source expression.
+                TypeElement topLevel = (TypeElement) declaration.getEnclosingElement();
+                while (topLevel.getEnclosingElement() instanceof TypeElement) {
+                    topLevel = (TypeElement) topLevel.getEnclosingElement();
                 }
+                // javac 8 re-enters the source after the processing rounds with new TypeElements.
+                pending.computeIfAbsent(topLevel.getQualifiedName().toString(), type -> new ArrayList<>())
+                        .add(new Check(declaration, annotation));
             }
         }
         return true;
     }
 
     private final class Check {
-        private final Trees trees = Trees.instance(processingEnv);
-        private final TypeElement owner;
-        private final TypeElement managedController;
+        private final TreePath declarationPath;
         private final Tree source;
         private final CompilationUnitTree unit;
         private final boolean managed;
+        private final boolean missingPartSupplier;
+        private final TreePath failingAfterCheck;
         private final Map<String, AnnotationValue> contract = new HashMap<>();
         private final Map<Character, Layer> layers = new LinkedHashMap<>();
         private final Map<Character, Kind> predicates = new LinkedHashMap<>();
@@ -74,18 +122,19 @@ public final class StringLayoutProcessor extends AbstractProcessor {
         private int[] offset = {0, 0, 0};
         private int[] manager;
         private Set<Character> opaqueParts;
-        private String axis, sequence;
+        private Axis axis;
+        private String sequence;
         private Tree sequenceSource;
         private boolean warnedAboutSkylight;
         private boolean warnedAboutLargeSkyCheck;
 
         Check(Element declaration, TypeElement annotation) {
-            owner = (TypeElement) declaration.getEnclosingElement();
+            TypeElement owner = (TypeElement) declaration.getEnclosingElement();
             TypeElement controller = processingEnv.getElementUtils().getTypeElement(MANAGED_CONTROLLER);
-            managedController = controller != null && processingEnv.getTypeUtils().isSubtype(owner.asType(), controller.asType())
-                    ? controller : null;
-            source = trees.getTree(declaration);
-            unit = trees.getPath(declaration).getCompilationUnit();
+            boolean managedOwner = controller != null && processingEnv.getTypeUtils().isSubtype(owner.asType(), controller.asType());
+            declarationPath = trees.getPath(declaration);
+            source = declarationPath.getLeaf();
+            unit = declarationPath.getCompilationUnit();
             for (AnnotationMirror mirror : declaration.getAnnotationMirrors()) {
                 if (mirror.getAnnotationType().asElement().equals(annotation)) {
                     processingEnv.getElementUtils().getElementValuesWithDefaults(mirror)
@@ -93,7 +142,10 @@ public final class StringLayoutProcessor extends AbstractProcessor {
                 }
             }
             String mode = contract.get("mode").getValue().toString();
-            managed = "MANAGED".equals(mode) || "AUTO".equals(mode) && managedController != null;
+            managed = "MANAGED".equals(mode) || "AUTO".equals(mode) && managedOwner;
+            missingPartSupplier = managed && managedOwner && !owner.getModifiers().contains(Modifier.ABSTRACT)
+                    && !isSubtype(owner.asType(), CHANGEABLE_PART + ".IChangeablePartSupplier");
+            failingAfterCheck = managed && managedOwner ? findFailingAfterCheck(owner, controller) : null;
         }
 
         void run() {
@@ -118,10 +170,15 @@ public final class StringLayoutProcessor extends AbstractProcessor {
             }
 
             List<MethodInvocationTree> calls = new ArrayList<>();
-            NewClassTree constructor = chain(layoutExpression(), "LayerStructure", calls);
+            NewClassTree constructor = chain(layoutExpression(), LAYER_STRUCTURE, calls);
             arguments(constructor, constructor.getArguments(), 1);
-            axis = simpleName(constructor.getArguments().get(0));
-            if (!Arrays.asList("X", "Y", "Z").contains(axis)) fail(constructor, "use StructureContext.Axis.X, Y or Z");
+            ExpressionTree axisArgument = unwrap(constructor.getArguments().get(0));
+            Element axisConstant = trees.getElement(TreePath.getPath(declarationPath, axisArgument));
+            if (axisConstant == null || axisConstant.getKind() != ElementKind.ENUM_CONSTANT
+                    || !sameType(axisConstant.asType(), STRUCTURE_AXIS)) {
+                fail(axisArgument, "use a StructureContext.Axis enum constant directly");
+            }
+            axis = Axis.valueOf(axisConstant.getSimpleName().toString());
             for (MethodInvocationTree call : calls) readLayoutCall(call);
             boolean expandable = validateLayout();
             if (!expandable) {
@@ -130,8 +187,12 @@ public final class StringLayoutProcessor extends AbstractProcessor {
                 if (managed) validateGeometry(0, "zero repeats", skyDirections);
                 validateGeometry(1, "default repeats", skyDirections);
                 validateGeometry(-1, "maximum repeats", skyDirections);
+                if (managed) validateManagedExpansion(skyDirections);
             }
-            if (managed) validateAfterCheck();
+            if (failingAfterCheck != null) {
+                trees.printMessage(Diagnostic.Kind.ERROR, prefix() + "afterManagedStructureCheck always returns false",
+                        failingAfterCheck.getLeaf(), failingAfterCheck.getCompilationUnit());
+            }
         }
 
         private ExpressionTree layoutExpression() {
@@ -151,7 +212,7 @@ public final class StringLayoutProcessor extends AbstractProcessor {
 
         private void readLayoutCall(MethodInvocationTree call) {
             List<? extends ExpressionTree> args = call.getArguments();
-            switch (simpleName(call.getMethodSelect())) {
+            switch (methodName(call)) {
                 case "layerRule":
                     arguments(call, args, 1);
                     if (sequence != null) fail(call, "duplicate layerRule");
@@ -166,7 +227,7 @@ public final class StringLayoutProcessor extends AbstractProcessor {
                 case "layer":
                     arguments(call, args, 2);
                     List<MethodInvocationTree> variations = new ArrayList<>();
-                    NewClassTree constructor = chain(args.get(1), "ExpandableLayer", variations);
+                    NewClassTree constructor = chain(args.get(1), EXPANDABLE_LAYER, variations);
                     arguments(constructor, constructor.getArguments(), 1);
                     int maximum = integer(constructor.getArguments().get(0));
                     if (maximum < 1 || variations.isEmpty()) {
@@ -174,7 +235,7 @@ public final class StringLayoutProcessor extends AbstractProcessor {
                     }
                     List<Slice> slices = new ArrayList<>();
                     for (MethodInvocationTree variation : variations) {
-                        if (!"variation".equals(simpleName(variation.getMethodSelect()))) fail(variation, "use variation with inline rows");
+                        if (!"variation".equals(methodName(variation))) fail(variation, "use variation with inline rows");
                         slices.add(readVariation(variation));
                     }
                     defineLayer(call, args.get(0), new Layer(true, maximum, slices));
@@ -211,9 +272,9 @@ public final class StringLayoutProcessor extends AbstractProcessor {
             List<? extends ExpressionTree> args = variation.getArguments();
             if (args.size() == 1 && unwrap(args.get(0)) instanceof MethodInvocationTree) {
                 List<MethodInvocationTree> calls = new ArrayList<>();
-                NewClassTree constructor = chain(args.get(0), "FixedLayer", calls);
+                NewClassTree constructor = chain(args.get(0), FIXED_LAYER, calls);
                 arguments(constructor, constructor.getArguments(), 0);
-                if (calls.size() != 1 || !"blockRule".equals(simpleName(calls.get(0).getMethodSelect()))) {
+                if (calls.size() != 1 || !"blockRule".equals(methodName(calls.get(0)))) {
                     fail(variation, "use a single inline FixedLayer.blockRule for the variation");
                 }
                 return readSlice(calls.get(0), calls.get(0).getArguments());
@@ -225,30 +286,68 @@ public final class StringLayoutProcessor extends AbstractProcessor {
             ExpressionTree value = unwrap(expression);
             if (value instanceof MethodInvocationTree) {
                 MethodInvocationTree call = (MethodInvocationTree) value;
-                if ("allowShare".equals(simpleName(call.getMethodSelect())) && call.getArguments().isEmpty()
+                Element method = trees.getElement(TreePath.getPath(declarationPath, call.getMethodSelect()));
+                if (method != null && method.getSimpleName().contentEquals("allowShare")
+                        && (sameType(method.getEnclosingElement().asType(), PART)
+                        || sameType(method.getEnclosingElement().asType(), CHANGEABLE_PART))
                         && call.getMethodSelect() instanceof MemberSelectTree) {
                     value = unwrap(((MemberSelectTree) call.getMethodSelect()).getExpression());
                 }
             }
-            if (value instanceof NewClassTree && ((NewClassTree) value).getClassBody() == null) {
+            if (value instanceof NewClassTree) {
                 NewClassTree constructor = (NewClassTree) value;
-                switch (simpleName(constructor.getIdentifier())) {
-                    case "PartPredicate":
-                        if (constructor.getArguments().isEmpty()) fail(expression, "PartPredicate needs at least one part option");
-                        return Kind.PART;
-                    case "ChangeablePartPredicate": return Kind.PART;
-                    case "ControllerPredicate": return Kind.CONTROLLER;
-                    case "AirPredicate": return Kind.AIR;
-                    case "SkyPredicate": return Kind.SKY;
-                    case "BlockPredicate":
-                    case "OpaqueCubePredicate":
-                        if (!managed) return Kind.BLOCK;
-                        break;
+                TypeMirror type = typeOf(constructor);
+                if (sameType(type, PART)) {
+                    List<? extends ExpressionTree> options = constructor.getArguments();
+                    if (options.isEmpty() || options.stream().anyMatch(this::hasMissingOption)) {
+                        fail(expression, "PartPredicate needs at least one part option and no null options");
+                    }
+                    return Kind.PART;
                 }
+                if (managed && isSubtype(type, PART)) return Kind.PART;
+                if (sameType(type, CHANGEABLE_PART) || managed && isSubtype(type, CHANGEABLE_PART)) {
+                    if (missingPartSupplier) {
+                        fail(expression, "a managed controller using ChangeablePartPredicate must implement IChangeablePartSupplier");
+                    }
+                    return Kind.PART;
+                }
+                String controller = PREDICATE_PACKAGE + "ControllerPredicate";
+                if (sameType(type, controller) || managed && isSubtype(type, controller)) return Kind.CONTROLLER;
+                if (sameType(type, PREDICATE_PACKAGE + "AirPredicate")) return Kind.AIR;
+                if (sameType(type, PREDICATE_PACKAGE + "SkyPredicate")) return Kind.SKY;
+                if (!managed && (sameType(type, PREDICATE_PACKAGE + "BlockPredicate")
+                        || sameType(type, PREDICATE_PACKAGE + "OpaqueCubePredicate"))) return Kind.BLOCK;
             }
-            if (!managed && unwrap(expression).getKind() != Tree.Kind.NULL_LITERAL) return Kind.OTHER;
+            if (!managed && !isNull(expression)) return Kind.OTHER;
             fail(expression, managed ? "use an inline predicate supported by managed structures" : "a predicate cannot be null");
             throw new AssertionError();
+        }
+
+        private boolean hasMissingOption(ExpressionTree expression) {
+            ExpressionTree option = unwrapCasts(expression);
+            if (option instanceof NewArrayTree) {
+                List<? extends ExpressionTree> values = ((NewArrayTree) option).getInitializers();
+                return values == null || values.isEmpty() || values.stream().anyMatch(this::isNull);
+            }
+            return isNull(option);
+        }
+
+        private boolean isNull(ExpressionTree expression) {
+            return unwrapCasts(expression).getKind() == Tree.Kind.NULL_LITERAL;
+        }
+
+        private TypeMirror typeOf(Tree tree) {
+            return trees.getTypeMirror(TreePath.getPath(declarationPath, tree));
+        }
+
+        private boolean sameType(TypeMirror actual, String qualifiedName) {
+            TypeElement expected = processingEnv.getElementUtils().getTypeElement(qualifiedName);
+            return actual != null && expected != null && processingEnv.getTypeUtils().isSameType(actual, expected.asType());
+        }
+
+        private boolean isSubtype(TypeMirror actual, String qualifiedName) {
+            TypeElement expected = processingEnv.getElementUtils().getTypeElement(qualifiedName);
+            return actual != null && expected != null && processingEnv.getTypeUtils().isSubtype(actual, expected.asType());
         }
 
         private boolean validateLayout() {
@@ -396,6 +495,100 @@ public final class StringLayoutProcessor extends AbstractProcessor {
             return layer.expandable ? (repeats < 0 ? layer.maximum : repeats) : 1;
         }
 
+        private void validateManagedExpansion(Set<SkyDirection> skyDirections) {
+            Map<Layer, Integer> prefix = new LinkedHashMap<>();
+            int axisIndex = axis.ordinal();
+            int managerAxis = manager == null ? 0 : manager[axisIndex];
+            int fixedSlices = 0;
+            long maximumStart = 0;
+            for (char symbol : sequence.toCharArray()) {
+                Layer layer = layers.get(symbol);
+                int previous = prefix.getOrDefault(layer, 0);
+                long previousLength = (long) previous * layer.thickness;
+                // For this layer to exist, its earlier occurrences must also repeat at least once.
+                long minimumStart = fixedSlices + previousLength;
+                long advance = maximumStart - minimumStart + (long) layer.thickness * (layer.maximum - 1);
+                BitSet starts = null;
+                for (Pattern pattern : layer.patterns) {
+                    Cell first = position(pattern, minimumStart + pattern.slice);
+                    if (predicates.get(pattern.symbol) == Kind.CONTROLLER) {
+                        if (!first.at(0, 0, 0)) {
+                            fail(pattern.source, "ControllerPredicate must be at the controller anchor for every repeat setting");
+                        }
+                        continue;
+                    }
+                    // Pairwise cell distances are greatest at maximum repeats. An optional cell can
+                    // still be farther below a fixed anchor when only its own layer repeats.
+                    for (SkyDirection direction : skyDirections) {
+                        long height = direction.height(first.y, first.z);
+                        if (Math.abs(height) >= 256 || manager != null
+                                && Math.abs(height - direction.height(manager[1], manager[2])) >= 256) {
+                            fail(pattern.source, "layout cannot fit within world height for some repeat settings facing " + direction);
+                        }
+                    }
+                    long firstAxis = first.coordinate(axis);
+                    long lastAxis = firstAxis + advance;
+                    boolean checkController = firstAxis <= 0 && lastAxis >= 0 && first.onAxisLine(axis, 0, 0, 0);
+                    boolean checkManager = manager != null && firstAxis <= managerAxis && lastAxis >= managerAxis
+                            && first.onAxisLine(axis, manager[0], manager[1], manager[2]);
+                    if (!checkController && !checkManager) continue;
+                    long base = firstAxis - previousLength;
+                    if (starts == null) {
+                        int limit = Math.max(0, managerAxis) - offset[axisIndex] - fixedSlices;
+                        starts = reachablePrefix(prefix, layer, limit);
+                    }
+                    if (checkController && reachesSlice(starts, Math.toIntExact(-base), layer, previous)) {
+                        fail(pattern.source, "cell overlaps the controller for some repeat settings");
+                    }
+                    if (checkManager && reachesSlice(starts, Math.toIntExact(managerAxis - base), layer, previous)) {
+                        fail(pattern.source, "cell overlaps the structure manager for some repeat settings");
+                    }
+                }
+                if (layer.expandable) prefix.merge(layer, 1, Integer::sum);
+                else fixedSlices++;
+                maximumStart += (long) layer.thickness * layer.maximum;
+            }
+        }
+
+        private BitSet reachablePrefix(Map<Layer, Integer> prefix, Layer current, int limit) {
+            BitSet starts = new BitSet();
+            starts.set(0);
+            for (Map.Entry<Layer, Integer> entry : prefix.entrySet()) {
+                Layer layer = entry.getKey();
+                if (layer == current) continue;
+                long step = (long) entry.getValue() * layer.thickness;
+                if (step > limit) continue;
+                int repeats = Math.min(layer.maximum, limit / (int) step);
+                // Split the bounded count into groups to add all possible shifts without a Cartesian product.
+                for (int group = 1; repeats > 0; group *= 2) {
+                    int count = Math.min(group, repeats);
+                    int shift = count * (int) step;
+                    for (int start = starts.previousSetBit(limit - shift); start >= 0; start = starts.previousSetBit(start - 1)) {
+                        starts.set(start + shift);
+                    }
+                    repeats -= count;
+                }
+            }
+            return starts;
+        }
+
+        private boolean reachesSlice(BitSet starts, int target, Layer layer, int previous) {
+            if (!layer.expandable) return starts.get(target);
+            // With r repeats of this symbol, the current occurrence covers copy numbers
+            // previous * r through (previous + 1) * r - 1, including its earlier occurrences.
+            int maxStart = Math.toIntExact(target - (long) previous * layer.thickness);
+            long lastCopy = (previous + 1L) * layer.maximum - 1;
+            long minStart = target - lastCopy * layer.thickness;
+            for (int start = starts.previousSetBit(maxStart); start >= 0 && start >= minStart; start = starts.previousSetBit(start - 1)) {
+                int delta = target - start;
+                if (delta % layer.thickness != 0) continue;
+                int copy = delta / layer.thickness;
+                int minimumRepeats = copy / (previous + 1) + 1;
+                if (minimumRepeats <= layer.maximum && (long) previous * minimumRepeats <= copy) return true;
+            }
+            return false;
+        }
+
         private boolean couldBlockSky(Kind kind, char symbol) {
             return kind == Kind.PART || kind == Kind.BLOCK || opaqueParts.contains(symbol);
         }
@@ -428,25 +621,24 @@ public final class StringLayoutProcessor extends AbstractProcessor {
         }
 
         private Cell position(Pattern pattern, long slice) {
-            long x = offset[0] + ("X".equals(axis) ? slice : "Y".equals(axis) ? pattern.row : pattern.col);
-            long y = offset[1] + ("Y".equals(axis) ? slice : pattern.row);
-            long z = offset[2] + ("Z".equals(axis) ? slice : pattern.col);
+            long x = offset[0] + (axis == Axis.X ? slice : axis == Axis.Y ? pattern.row : pattern.col);
+            long y = offset[1] + (axis == Axis.Y ? slice : pattern.row);
+            long z = offset[2] + (axis == Axis.Z ? slice : pattern.col);
             if (Math.abs(x) >= 60_000_000 || Math.abs(y) >= 60_000_000 || Math.abs(z) >= 60_000_000) {
                 fail(pattern.source, "cell lies outside the possible world coordinate range");
             }
             return new Cell((int) x, (int) y, (int) z, pattern);
         }
 
-        private void validateAfterCheck() {
-            if (managedController == null) return;
-            ExecutableElement contract = ElementFilter.methodsIn(managedController.getEnclosedElements()).stream()
+        private TreePath findFailingAfterCheck(TypeElement owner, TypeElement controller) {
+            ExecutableElement contract = ElementFilter.methodsIn(controller.getEnclosedElements()).stream()
                     .filter(member -> member.getSimpleName().contentEquals("afterManagedStructureCheck")).findFirst().orElse(null);
-            if (contract == null) return;
-            for (ExecutableElement sibling : ElementFilter.methodsIn(owner.getEnclosedElements())) {
-                if (!processingEnv.getElementUtils().overrides(sibling, contract, owner)) continue;
-                Tree candidate = trees.getTree(sibling);
-                if (!(candidate instanceof MethodTree)) continue;
-                MethodTree hook = (MethodTree) candidate;
+            if (contract == null) return null;
+            for (ExecutableElement member : ElementFilter.methodsIn(processingEnv.getElementUtils().getAllMembers(owner))) {
+                if (!processingEnv.getElementUtils().overrides(member, contract, owner)) continue;
+                TreePath hookPath = trees.getPath(member);
+                if (hookPath == null) continue;
+                MethodTree hook = (MethodTree) hookPath.getLeaf();
                 if (hook.getBody() == null) continue;
                 List<ReturnTree> returns = new ArrayList<>();
                 new TreeScanner<Void, Void>() {
@@ -458,9 +650,10 @@ public final class StringLayoutProcessor extends AbstractProcessor {
                     @Override public Void visitLambdaExpression(LambdaExpressionTree nested, Void unused) {return null;}
                 }.scan(hook.getBody(), null);
                 if (!returns.isEmpty() && returns.stream().allMatch(value -> Boolean.FALSE.equals(literalValue(value.getExpression())))) {
-                    fail(returns.get(0), "afterManagedStructureCheck always returns false");
+                    return TreePath.getPath(hookPath, returns.get(0));
                 }
             }
+            return null;
         }
 
         private Set<Character> symbols(String name) {
@@ -472,15 +665,17 @@ public final class StringLayoutProcessor extends AbstractProcessor {
         }
 
         private NewClassTree chain(ExpressionTree expression, String type, List<MethodInvocationTree> calls) {
+            String name = type.substring(type.lastIndexOf('.') + 1);
             ExpressionTree current = unwrap(expression);
             while (current instanceof MethodInvocationTree) {
                 MethodInvocationTree call = (MethodInvocationTree) current;
-                if (!(call.getMethodSelect() instanceof MemberSelectTree)) fail(call, "expected an inline " + type + " chain");
+                if (!(call.getMethodSelect() instanceof MemberSelectTree)) fail(call, "expected an inline " + name + " chain");
                 calls.add(call);
                 current = unwrap(((MemberSelectTree) call.getMethodSelect()).getExpression());
             }
-            if (!(current instanceof NewClassTree) || !type.equals(simpleName(((NewClassTree) current).getIdentifier()))
-                    || ((NewClassTree) current).getClassBody() != null) fail(expression, "expected new " + type + " in the builder chain");
+            if (!(current instanceof NewClassTree) || !sameType(typeOf(current), type)) {
+                fail(expression, "expected new " + name + " in the builder chain");
+            }
             Collections.reverse(calls);
             return (NewClassTree) current;
         }
@@ -517,13 +712,18 @@ public final class StringLayoutProcessor extends AbstractProcessor {
         private String prefix() {return managed ? "Managed layout: " : "String layout: ";}
     }
 
-    private static String simpleName(Tree tree) {
-        String name = tree.toString();
-        return name.substring(name.lastIndexOf('.') + 1);
+    private static String methodName(MethodInvocationTree call) {
+        return ((MemberSelectTree) call.getMethodSelect()).getIdentifier().toString();
     }
 
     private static ExpressionTree unwrap(ExpressionTree tree) {
         while (tree instanceof ParenthesizedTree) tree = ((ParenthesizedTree) tree).getExpression();
+        return tree;
+    }
+
+    private static ExpressionTree unwrapCasts(ExpressionTree tree) {
+        tree = unwrap(tree);
+        while (tree instanceof TypeCastTree) tree = unwrap(((TypeCastTree) tree).getExpression());
         return tree;
     }
 
@@ -536,6 +736,8 @@ public final class StringLayoutProcessor extends AbstractProcessor {
         Cell old = roofs.get(column);
         if (old == null || direction.height(cell.y, cell.z) > direction.height(old.y, old.z)) roofs.put(column, cell);
     }
+
+    private enum Axis {X, Y, Z}
 
     private enum Kind {PART, AIR, SKY, CONTROLLER, BLOCK, OTHER}
 
@@ -602,6 +804,12 @@ public final class StringLayoutProcessor extends AbstractProcessor {
         }
 
         boolean at(int x, int y, int z) {return this.x == x && this.y == y && this.z == z;}
+
+        int coordinate(Axis axis) {return axis == Axis.X ? x : axis == Axis.Y ? y : z;}
+
+        boolean onAxisLine(Axis axis, int x, int y, int z) {
+            return (axis == Axis.X || this.x == x) && (axis == Axis.Y || this.y == y) && (axis == Axis.Z || this.z == z);
+        }
 
         boolean reaches(Cell last, int step, int x, int y, int z) {
             return contains(this.x, last.x, step, x) && contains(this.y, last.y, step, y) && contains(this.z, last.z, step, z);
