@@ -1,6 +1,7 @@
 package cn.kuzuanpa.ktfruaddon.tile.multiblock.example;
 
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.managed.IManagedStructureController;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -33,6 +34,7 @@ public class ExampleManagedStructure extends TileEntityBase10MultiBlockBase impl
     private static IStringBaseStructure layout;
     private long energy;
 
+    @CheckStringLayout
     private static IStringBaseStructure createLayout(MultiTileEntityRegistry registry) {
         return new LayerStructure(StructureContext.Axis.Y).layerRule("BE")
                 .fixedLayer('B', "PP", " W", "PP")

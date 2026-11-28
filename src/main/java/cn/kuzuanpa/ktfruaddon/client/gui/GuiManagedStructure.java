@@ -1,6 +1,7 @@
 package cn.kuzuanpa.ktfruaddon.client.gui;
 
 import cn.kuzuanpa.ktfruaddon.api.client.fx.FxRenderBlockOutline;
+import cn.kuzuanpa.ktfruaddon.api.network.PacketManagedStructureReplace;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.managed.ContainerManagedStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.managed.ContainerManagedStructure.Action;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.managed.ContainerManagedStructure.Field;
@@ -76,6 +77,9 @@ public final class GuiManagedStructure extends GuiContainer {
         int outcome = menu.get(Field.RESULT);
         Status status = outcome <= 0 || outcome > Status.values().length ? null : Status.values()[outcome - 1];
         feedback = status == null ? "" : feedback(status);
+        if (!feedback.isEmpty() && menu.get(Field.RESULT_POSITION) != 0) {
+            feedback = tr("result_at", feedback, menu.get(Field.RESULT_X), menu.get(Field.RESULT_Y), menu.get(Field.RESULT_Z));
+        }
 
         button(Action.BUILD).enabled = !working && (flags & LINKED) != 0;
         button(Action.BUILD).displayString = tr((flags & BUILT) == 0 ? "build" : "apply");
@@ -87,7 +91,7 @@ public final class GuiManagedStructure extends GuiContainer {
         button(Action.NEXT_PORT).enabled = hasPorts;
         button(Action.NEXT_VARIANT).enabled = menu.get(Field.VARIANTS) > 1;
         button(Action.NEXT_VARIANT).displayString = replacement.isEmpty() ? tr("variant") : fontRendererObj.trimStringToWidth(replacement, 98);
-        button(Action.REPLACE).enabled = !replacement.isEmpty();
+        button(Action.REPLACE).enabled = !replacement.isEmpty() && menu.get(Field.REPLACE_TOKEN) != 0;
         button(Action.DISMANTLE).enabled = (flags & BUILT) != 0;
         button(Action.DISMANTLE).displayString = tr((flags & CONFIRM_DISMANTLE) == 0 ? "dismantle" : "confirm");
     }
@@ -140,7 +144,11 @@ public final class GuiManagedStructure extends GuiContainer {
     private GuiButton button(Action action) {return buttons[action.ordinal()];}
 
     @Override protected void actionPerformed(GuiButton button) {
-        mc.playerController.sendEnchantPacket(menu.windowId, button.id);
+        if (button.id == Action.REPLACE.ordinal()) {
+            PacketManagedStructureReplace.send(menu.windowId, menu.get(Field.REPLACE_TOKEN));
+        } else {
+            mc.playerController.sendEnchantPacket(menu.windowId, button.id);
+        }
     }
 
     @Override protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {

@@ -69,9 +69,7 @@ final class ManagedStructureEdit {
         if (layout != null) positions.addAll(layout.cells.keySet());
         for (ChunkPosition key : positions) {
             Cell cell = layout == null ? null : layout.cells.get(key);
-            PartEntry installed = previous.get(key);
             ChunkCoordinates pos = coordinates(key);
-            if (installed != null && installed.samePlacement(cell)) continue;
             if (!isLoaded(world, pos)) throw new EditFailure(Status.NOT_LOADED, pos);
             prepare(pos, cell == null ? null : cell.chosen);
         }
@@ -181,13 +179,6 @@ final class ManagedStructureEdit {
         if (!isLoaded(world, main) || world.getTileEntity(main.posX, main.posY, main.posZ) != controller
                 || controller.getFacing() != layout.context.facing || !manager.getCoords().equals(controller.managedManagerPosition())) {
             throw new EditFailure(Status.NO_CONTROLLER, main);
-        }
-        for (Map.Entry<ChunkPosition, Cell> entry : layout.cells.entrySet()) {
-            Cell cell = entry.getValue();
-            if (cell.chosen != null) continue;
-            ChunkCoordinates pos = coordinates(entry.getKey());
-            if (!isLoaded(world, pos)) throw new EditFailure(Status.NOT_LOADED, pos);
-            if (!cell.predicate.check(layout.context, pos.posX, pos.posY, pos.posZ)) throw new EditFailure(Status.CONDITION, pos);
         }
     }
 

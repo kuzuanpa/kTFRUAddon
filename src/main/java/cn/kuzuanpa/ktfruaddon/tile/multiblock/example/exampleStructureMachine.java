@@ -23,6 +23,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatusReport;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringStructureMachine;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
@@ -60,6 +61,7 @@ public class exampleStructureMachine extends TileEntityBase10MultiBlockBase impl
     @Override public boolean isProcessing() {return false;}
 
     //Structure
+    @CheckStringLayout
     static final IStringBaseStructure structure  = new LayerStructure(StructureContext.Axis.Y).layerRule("A")
             .layer('A',
                     new ExpandableLayer(6)

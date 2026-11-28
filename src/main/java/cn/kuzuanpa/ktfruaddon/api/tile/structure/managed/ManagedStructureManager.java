@@ -5,9 +5,10 @@ import cn.kuzuanpa.ktfruaddon.api.tile.structure.managed.ManagedStructureLayout.
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 import cn.kuzuanpa.ktfruaddon.client.gui.GuiManagedStructure;
+import com.mojang.authlib.GameProfile;
+import cpw.mods.fml.common.FMLLog;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import cpw.mods.fml.common.FMLLog;
 import gregapi.block.multitileentity.IMultiTileEntity.IMTE_AddToolTips;
 import gregapi.block.multitileentity.IMultiTileEntity.IMTE_BreakBlock;
 import gregapi.block.multitileentity.IMultiTileEntity.IMTE_CanEntityDestroy;
@@ -33,10 +34,12 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.StatCollector;
+import net.minecraft.world.ChunkPosition;
 import net.minecraft.world.Explosion;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.util.FakePlayer;
 import org.apache.logging.log4j.Level;
-import net.minecraft.world.ChunkPosition;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -82,6 +85,7 @@ public class ManagedStructureManager extends TileEntityBase05Paintable implement
     private final Map<EntityPlayer, ChunkCoordinates> selectedPorts = new WeakHashMap<>();
     private boolean editing, clientBuilt;
     private ManagedStructureJob job;
+    private EntityPlayer jobActor;
     private Result jobResult;
     private long retryAt;
 
@@ -91,18 +95,21 @@ public class ManagedStructureManager extends TileEntityBase05Paintable implement
     public final int repeats(char layer) {return repeats.getOrDefault(layer, 1);}
     public final Map<Character, Integer> getRepeats() {return Collections.unmodifiableMap(repeats);}
 
-    /** Builds the layout with one repeat per expandable layer by default. */
-    public final Result buildOrRepair(EntityPlayer player) {return edit(player, repeats, null, null, false, false);}
+    /** Starts construction using the builder's stock. */
+    public final Result build(EntityPlayer player) {return edit(player, repeats, null, null, false, true);}
+    /** @deprecated Use {@link #build(EntityPlayer)}. Formation is retained after construction. */
+    @Deprecated
+    public final Result buildOrRepair(EntityPlayer player) {return build(player);}
     /** Applies a complete map of repeat counts by layer symbol, with omitted layers using their default. */
     public final Result resize(EntityPlayer player, Map<Character, Integer> newRepeats) {
-        return edit(player, newRepeats, null, null, false, false);
+        return edit(player, newRepeats, null, null, false, true);
     }
     /** Selects an allowed registry item at one world position and settles materials from the player's inventory. */
     public final Result replacePort(EntityPlayer player, ChunkCoordinates pos, ItemStack replacement) {
         if (pos == null || replacement == null) return new Result(Status.INVALID_PORT, pos);
         return edit(player, repeats, new ChunkCoordinates(pos), replacement.copy(), false, false);
     }
-    public final Result dismantle(EntityPlayer player) {return edit(player, repeats, null, null, true, false);}
+    public final Result dismantle(EntityPlayer player) {return edit(player, repeats, null, null, true, true);}
 
     final Result editFromStock(EntityPlayer player, Map<Character, Integer> settings, ChunkCoordinates port, ItemStack item, boolean dismantle) {
         return edit(player, settings, port, item, dismantle, true);
@@ -129,39 +136,28 @@ public class ManagedStructureManager extends TileEntityBase05Paintable implement
                 return new Result(Status.OK, null);
             }
             UUID id = structureId == null ? UUID.randomUUID() : structureId;
-            ManagedStructureLayout layout = null;
-            Map<ChunkPosition, PartEntry> editedParts = parts;
-            if (port != null) {
-                ChunkPosition key = positionKey(port);
-                PartEntry installed = parts.get(key);
-                layout = ManagedStructureLayout.replacement(this, controller, port, installed, item);
-                editedParts = Collections.singletonMap(key, installed);
-            } else {
-                boolean ready = true;
+            if (port == null) {
+                ManagedStructureLayout layout = null;
                 if (!dismantle) {
                     layout = ManagedStructureLayout.open(this, controller, nextRepeats, parts);
-                    ready = layout.advance(ManagedStructureJob.CELLS_PER_TICK * 4);
+                    layout.advance(ManagedStructureJob.CELLS_PER_TICK * 4);
                 }
-                int cells = parts.size() + (layout == null ? 0 : layout.cells.size());
-                if (!ready || cells > ManagedStructureJob.CELLS_PER_TICK) {
-                    bind(id, controller);
-                    job = new ManagedStructureJob(player.getUniqueID(), useStock, dismantle, nextRepeats, layout);
-                    jobResult = new Result(Status.QUEUED, null);
-                    retryAt = 0;
-                    structureChanged(controller);
-                    return jobResult;
-                }
+                bind(id, controller);
+                job = new ManagedStructureJob(dismantle, nextRepeats, layout);
+                jobResult = new Result(Status.QUEUED, null);
+                retryAt = 0;
+                structureChanged(controller);
+                return jobResult;
             }
-            ManagedStructureEdit operation = applyBatch(player, controller, layout, id, editedParts, useStock);
-            bind(id, controller);
-            if (port == null) parts = operation.manifest;
-            else parts.putAll(operation.manifest);
-            boolean replacedJob = job != null;
-            finish(dismantle, nextRepeats, controller);
+            ChunkPosition key = positionKey(port);
+            PartEntry installed = parts.get(key);
+            ManagedStructureLayout layout = ManagedStructureLayout.replacement(this, controller, port, installed, item);
+            ManagedStructureEdit operation = applyBatch(player, controller, layout, id,
+                    Collections.singletonMap(key, installed), useStock ? stock : player.inventory);
+            parts.putAll(operation.manifest);
+            structureChanged(controller);
             operation.notifyNeighbors();
-            Result result = new Result(dismantle ? Status.DISMANTLED : Status.OK, null, null, operation.returned);
-            if (replacedJob) jobResult = result;
-            return result;
+            return new Result(Status.OK, null, null, operation.returned);
         } catch (RuntimeException failure) {
             return editFailure(failure);
         } finally {
@@ -176,10 +172,11 @@ public class ManagedStructureManager extends TileEntityBase05Paintable implement
         super.updateEntity();
         if (worldObj.isRemote || isInvalid() || job == null || editing || job.stopped != null
                 || worldObj.getTotalWorldTime() < retryAt) return;
-        EntityPlayer player = worldObj.func_152378_a(job.playerId);
         editing = true;
         try {
-            tickJob(player);
+            if (jobActor == null) jobActor = createManagedEditActor();
+            if (!canContinue(jobActor)) throw new EditFailure(Status.DENIED, getCoords());
+            tickJob();
         } catch (RuntimeException failure) {
             Result error = editFailure(failure);
             switch (error.status) {
@@ -193,24 +190,27 @@ public class ManagedStructureManager extends TileEntityBase05Paintable implement
                 default:
                     retryAt = worldObj.getTotalWorldTime() + 20;
             }
-            reportJob(player, error);
+            reportJob(error);
         } finally {
             editing = false;
         }
     }
 
-    private void tickJob(EntityPlayer player) {
-        if (player == null || player.isDead) {
-            reportJob(null, new Result(Status.WAITING_FOR_PLAYER, null));
-            retryAt = worldObj.getTotalWorldTime() + 20;
-            return;
-        }
-        if (!canContinue(player)) throw new EditFailure(Status.DENIED, getCoords());
-        IManagedStructureController controller = editController(player, job.dismantle);
+    /** Provides a per-structure identity for Forge permission checks and block events. */
+    private EntityPlayer createManagedEditActor() {
+        FakePlayer actor = new FakePlayer((WorldServer) worldObj, new GameProfile(structureId, "[kTFRU Builder]")) {
+            @Override public ChunkCoordinates getPlayerCoordinates() {return ManagedStructureManager.this.getCoords();}
+        };
+        actor.setPosition(xCoord + 0.5, yCoord, zCoord + 0.5);
+        return actor;
+    }
+
+    private void tickJob() {
+        IManagedStructureController controller = editController(null, job.dismantle);
         if (!job.prepare(this, controller, parts)) return;
         ManagedStructureJob.Batch batch = job.nextBatch(this, controller, parts);
         if (batch != null) {
-            ManagedStructureEdit operation = applyBatch(player, controller, batch.layout, structureId, batch.previous, job.useStock);
+            ManagedStructureEdit operation = applyBatch(jobActor, controller, batch.layout, structureId, batch.previous, stock);
             batch.previous.keySet().forEach(parts::remove);
             parts.putAll(operation.manifest);
             job.committed(operation.returned);
@@ -218,19 +218,19 @@ public class ManagedStructureManager extends TileEntityBase05Paintable implement
             operation.notifyNeighbors();
         }
         if (job.finished()) {
+            job.checkFormation(controller);
             Result result = new Result(job.dismantle ? Status.DISMANTLED : Status.OK, null, null, job.returned);
             finish(job.dismantle, job.settings, controller);
-            reportJob(player, result);
+            reportJob(result);
         } else if (jobResult.status != Status.QUEUED) {
-            reportJob(null, new Result(Status.QUEUED, null));
+            reportJob(new Result(Status.QUEUED, null));
         }
     }
 
-    private void reportJob(EntityPlayer player, Result result) {
+    private void reportJob(Result result) {
         if (jobResult != null && jobResult.status == result.status && Objects.equals(jobResult.position, result.position)
                 && ItemStack.areItemStacksEqual(jobResult.material, result.material) && jobResult.returned == result.returned) return;
         jobResult = result;
-        if (player != null) player.addChatMessage(result.message());
     }
 
     private IManagedStructureController editController(EntityPlayer player, boolean dismantle) {
@@ -238,19 +238,20 @@ public class ManagedStructureManager extends TileEntityBase05Paintable implement
         IManagedStructureController controller = findController();
         if (controller == null && !dismantle) throw new EditFailure(Status.NO_CONTROLLER, controllerPos);
         IManagedStructureController access = controller == null ? controllerAt(controllerPos) : controller;
-        if (access != null && !access.canEditManagedStructure(player)) throw new EditFailure(Status.DENIED, access.getCoords());
+        if (access != null && !(player == null ? access.canContinueManagedStructure() : access.canEditManagedStructure(player))) {
+            throw new EditFailure(Status.DENIED, access.getCoords());
+        }
         return controller;
     }
 
     private ManagedStructureEdit applyBatch(EntityPlayer player, IManagedStructureController controller,
                                             ManagedStructureLayout layout, UUID id, Map<ChunkPosition, PartEntry> previous,
-                                            boolean useStock) {
+                                            IInventory materials) {
         World world = worldObj;
         boolean capture = world.captureBlockSnapshots;
         world.captureBlockSnapshots = false; // Forge item-use snapshots must not undo an independently committed batch.
         try {
-            ManagedStructureEdit operation = new ManagedStructureEdit(this, player, controller, layout, id, previous,
-                    useStock ? stock : player.inventory);
+            ManagedStructureEdit operation = new ManagedStructureEdit(this, player, controller, layout, id, previous, materials);
             operation.apply();
             return operation;
         } finally {
@@ -279,6 +280,7 @@ public class ManagedStructureManager extends TileEntityBase05Paintable implement
         if (dismantle || !repeats.equals(nextRepeats)) selectedPorts.clear();
         repeats = dismantle ? Collections.emptyMap() : nextRepeats;
         job = null;
+        jobActor = null;
         structureChanged(controller);
     }
 
@@ -340,6 +342,11 @@ public class ManagedStructureManager extends TileEntityBase05Paintable implement
         return !part.isInvalid() && part.belongsTo(this, id) ? part : null;
     }
 
+    final boolean hasInstalledPart(ChunkPosition pos, IManagedStructureController controller, TileDesc expected) {
+        ManagedStructurePart part = ownedPart(coordinates(pos), structureId);
+        return part != null && part.isInstalled() && part.matches(expected) && part.assignedTo(controller, expected);
+    }
+
     final IManagedStructureController findController() {
         if (worldObj == null || worldObj.isRemote) return null;
         if (structureId != null) {
@@ -390,7 +397,7 @@ public class ManagedStructureManager extends TileEntityBase05Paintable implement
     final boolean canContinue(EntityPlayer player) {
         return worldObj != null && !worldObj.isRemote && player != null && player.worldObj == worldObj && !player.isDead
                 && !isInvalid() && isLoaded(worldObj, getCoords())
-                && worldObj.getTileEntity(xCoord, yCoord, zCoord) == this && allowInteraction(player)
+                && worldObj.getTileEntity(xCoord, yCoord, zCoord) == this && (player == jobActor || allowInteraction(player))
                 && ManagedStructureEdit.canEdit(worldObj, player, getCoords(), player.getHeldItem());
     }
 
@@ -488,7 +495,7 @@ public class ManagedStructureManager extends TileEntityBase05Paintable implement
         if (worldObj.isRemote || !(actor instanceof EntityPlayer)) return 0;
         EntityPlayer player = (EntityPlayer) actor;
         Result result;
-        if (TOOL_builderwand.equals(tool)) result = sneaking ? dismantle(player) : buildOrRepair(player);
+        if (TOOL_builderwand.equals(tool)) result = sneaking ? dismantle(player) : build(player);
         else if (TOOL_screwdriver.equals(tool)) {
             IManagedStructureController controller = findController();
             Character layer = controller == null ? null : controller.managedInteractionLayer();
@@ -553,9 +560,6 @@ public class ManagedStructureManager extends TileEntityBase05Paintable implement
         state.setTag("layers", writeRepeats(repeats));
         if (job != null) {
             NBTTagCompound pending = new NBTTagCompound();
-            pending.setLong("playerMost", job.playerId.getMostSignificantBits());
-            pending.setLong("playerLeast", job.playerId.getLeastSignificantBits());
-            pending.setBoolean("stock", job.useStock);
             pending.setBoolean("dismantle", job.dismantle);
             pending.setTag("layers", writeRepeats(job.settings));
             pending.setInteger("returned", job.returned);
@@ -625,6 +629,7 @@ public class ManagedStructureManager extends TileEntityBase05Paintable implement
         repeats = Collections.emptyMap();
         parts = Collections.emptyMap();
         job = null;
+        jobActor = null;
         jobResult = null;
         retryAt = 0;
         if (!tag.hasKey(NBT_STATE, 10)) return;
@@ -639,9 +644,7 @@ public class ManagedStructureManager extends TileEntityBase05Paintable implement
         else readLegacyParts(state);
         if (state.hasKey("job", 10)) {
             NBTTagCompound pending = state.getCompoundTag("job");
-            UUID playerId = new UUID(pending.getLong("playerMost"), pending.getLong("playerLeast"));
-            job = new ManagedStructureJob(playerId, pending.getBoolean("stock"), pending.getBoolean("dismantle"),
-                    readRepeats(pending.getCompoundTag("layers")), null);
+            job = new ManagedStructureJob(pending.getBoolean("dismantle"), readRepeats(pending.getCompoundTag("layers")), null);
             job.returned = pending.getInteger("returned");
             if (pending.hasKey("stopped", 8)) {
                 try {
@@ -709,7 +712,7 @@ public class ManagedStructureManager extends TileEntityBase05Paintable implement
     public enum Status {
         OK, DISMANTLED, NOT_BUILT, INCOMPLETE, PORT_SELECTED, INVALID_PORT, INVALID_LAYOUT, NOT_MANAGED_PART,
         UNSUPPORTED_PREDICATE, NOT_LOADED, OCCUPIED, CONDITION, PART_IN_USE, MISSING_MATERIAL, INVENTORY_FULL,
-        INVENTORY_CHANGED, NO_CONTROLLER, DENIED, BUSY, WRITE_FAILED, ROLLBACK_FAILED, QUEUED, WAITING_FOR_PLAYER
+        INVENTORY_CHANGED, NO_CONTROLLER, DENIED, BUSY, WRITE_FAILED, ROLLBACK_FAILED, QUEUED, STALE_SELECTION
     }
 
     public static final class Result {

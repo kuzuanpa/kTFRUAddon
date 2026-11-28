@@ -7,6 +7,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatusReport;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
@@ -25,6 +26,7 @@ import java.util.List;
 
 /**Low-voltage research assembly using a bronze workbench structure.*/
 public class EarlyResearchAssembler extends ResearchAssembler implements IMachineStatus {
+    @CheckStringLayout
     private static final IStringBaseStructure EARLY_STRUCTURE = new LayerStructure(StructureContext.Axis.Y)
             .layerRule("AB")
             .fixedLayer('A', " W", "TW", "WW")

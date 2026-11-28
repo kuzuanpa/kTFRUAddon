@@ -2,12 +2,12 @@ package cn.kuzuanpa.ktfruaddon.api.tile.structure.managed;
 
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.managed.ManagedStructureLayout.Cell;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.managed.ManagedStructureLayout.PartEntry;
-import gregapi.block.multitileentity.MultiTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.managed.ManagedStructureManager.EditFailure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.managed.ManagedStructureManager.Result;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.managed.ManagedStructureManager.Status;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
+import gregapi.block.multitileentity.MultiTileEntityRegistry;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.ICrafting;
@@ -30,9 +30,14 @@ import static cn.kuzuanpa.ktfruaddon.api.tile.structure.managed.ManagedStructure
 /** The builder uses ordinary inventory window packets for slots, display fields, and actions. */
 public final class ContainerManagedStructure extends Container {
     public enum Action {BUILD, NEXT_LAYER, SHRINK, EXTEND, PREVIOUS_PORT, NEXT_PORT, NEXT_VARIANT, REPLACE, DISMANTLE}
-    public enum Field {FLAGS, LAYER, LAYERS, REPEATS, MAX_REPEATS, PORT, PORTS, X, Y, Z, VARIANT_ITEM, VARIANT_META, VARIANTS, RESULT, CURRENT_ITEM, CURRENT_META, NEEDED_ITEM, NEEDED_META, RETURNED}
+    public enum Field {
+        FLAGS, LAYER, LAYERS, REPEATS, MAX_REPEATS, PORT, PORTS, X, Y, Z, VARIANT_ITEM, VARIANT_META, VARIANTS,
+        RESULT, CURRENT_ITEM, CURRENT_META, NEEDED_ITEM, NEEDED_META, RETURNED,
+        RESULT_POSITION, RESULT_X, RESULT_Y, RESULT_Z, REPLACE_TOKEN
+    }
 
     public static final int LINKED = 1, BUILT = 2, FORMED = 4, CONFIRM_DISMANTLE = 8, WORKING = 16;
+    private static int lastReplaceToken;
 
     private final ManagedStructureManager manager;
     private final EntityPlayer player;
@@ -43,11 +48,12 @@ public final class ContainerManagedStructure extends Container {
     private Map<Character, Integer> limits = Collections.emptyMap();
     private List<Character> layers = Collections.emptyList();
     private List<Map.Entry<ChunkPosition, Cell>> ports = Collections.emptyList();
-    private int revision = -1, layer, port = -1, variant;
+    private int revision = -1, layer, port = -1, variant, replaceToken;
     private boolean confirmDismantle;
     private Status result;
     private Result seenJobResult;
     private ItemStack neededMaterial;
+    private ChunkCoordinates resultPosition;
     private int returned;
 
     public ContainerManagedStructure(ManagedStructureManager manager, EntityPlayer player) {
@@ -93,7 +99,7 @@ public final class ContainerManagedStructure extends Container {
         if (actor.worldObj.isRemote || !canInteractWith(actor) || button < 0 || button >= Action.values().length) return false;
         refreshLayout();
         Action action = Action.values()[button];
-        if (manager.hasJob() && action != Action.DISMANTLE) return false;
+        if (action == Action.REPLACE || manager.hasJob() && action != Action.DISMANTLE) return false;
         if (action != Action.DISMANTLE) confirmDismantle = false;
         switch (action) {
             case BUILD:
@@ -121,16 +127,12 @@ public final class ContainerManagedStructure extends Container {
                         : Math.floorMod(port + (action == Action.NEXT_PORT ? 1 : -1), ports.size());
                 variant = 0;
                 manager.selectPort(actor, coordinates(ports.get(port).getKey()));
+                updateReplaceToken();
                 break;
             case NEXT_VARIANT:
                 if (port < 0) return false;
                 variant = (variant + 1) % (ports.get(port).getValue().alternatives.length);
-                break;
-            case REPLACE:
-                if (port < 0) return false;
-                TileDesc replacement = selectedVariant();
-                execute(manager.getRepeats(), coordinates(ports.get(port).getKey()),
-                        replacement.aRegistry.getItem(replacement.aRegistryMeta), false);
+                updateReplaceToken();
                 break;
             case DISMANTLE:
                 if (!manager.hasStructure()) return false;
@@ -140,6 +142,20 @@ public final class ContainerManagedStructure extends Container {
                 } else confirmDismantle = true;
                 break;
         }
+        return true;
+    }
+
+    public boolean replaceSelectedPort(EntityPlayer actor, int expectedToken) {
+        if (!canInteractWith(actor) || actor.worldObj.isRemote) return false;
+        refreshLayout();
+        if (port < 0 || expectedToken == 0 || expectedToken != replaceToken || manager.hasJob()) {
+            setResult(new Result(Status.STALE_SELECTION, null));
+            return false;
+        }
+        confirmDismantle = false;
+        TileDesc replacement = selectedVariant();
+        execute(manager.getRepeats(), coordinates(ports.get(port).getKey()),
+                replacement.aRegistry.getItem(replacement.aRegistryMeta), false);
         return true;
     }
 
@@ -154,6 +170,7 @@ public final class ContainerManagedStructure extends Container {
     private void setResult(Result outcome) {
         result = outcome.status;
         neededMaterial = outcome.material;
+        resultPosition = outcome.position;
         returned = outcome.returned;
     }
 
@@ -167,10 +184,14 @@ public final class ContainerManagedStructure extends Container {
         port = -1;
         variant = 0;
         confirmDismantle = false;
-        IStringBaseStructure layout = controller == null ? null : controller.managedLayout();
-        limits = layout == null ? Collections.emptyMap() : layout.getExpansionLimits();
-        layers = new ArrayList<>(limits.keySet());
+        limits = Collections.emptyMap();
+        layers = Collections.emptyList();
         try {
+            IStringBaseStructure layout = controller == null ? null : controller.managedLayout();
+            if (layout != null) {
+                limits = layout.getExpansionLimits();
+                layers = new ArrayList<>(limits.keySet());
+            }
             ports = new ArrayList<>(manager.replaceablePorts(controller).entrySet());
             ChunkCoordinates selectedPos = manager.selectedPort(player);
             ChunkPosition selected = selectedPos == null ? null : positionKey(selectedPos);
@@ -182,7 +203,17 @@ public final class ContainerManagedStructure extends Container {
             }
         } catch (EditFailure | IllegalArgumentException | UnsupportedOperationException failure) {
             ports = Collections.emptyList();
-            result = Status.INVALID_LAYOUT;
+            setResult(new Result(Status.INVALID_LAYOUT, null));
+        }
+        updateReplaceToken();
+    }
+
+    private void updateReplaceToken() {
+        if (port < 0) {
+            replaceToken = 0;
+        } else {
+            if (++lastReplaceToken == 0) ++lastReplaceToken;
+            replaceToken = lastReplaceToken;
         }
     }
 
@@ -234,6 +265,11 @@ public final class ContainerManagedStructure extends Container {
         set(Field.NEEDED_ITEM, neededMaterial == null ? 0 : Item.getIdFromItem(neededMaterial.getItem()));
         set(Field.NEEDED_META, neededMaterial == null ? 0 : neededMaterial.getItemDamage());
         set(Field.RETURNED, returned);
+        set(Field.RESULT_POSITION, resultPosition == null ? 0 : 1);
+        set(Field.RESULT_X, resultPosition == null ? 0 : resultPosition.posX);
+        set(Field.RESULT_Y, resultPosition == null ? 0 : resultPosition.posY);
+        set(Field.RESULT_Z, resultPosition == null ? 0 : resultPosition.posZ);
+        set(Field.REPLACE_TOKEN, replaceToken);
     }
 
     private void set(Field field, int value) {

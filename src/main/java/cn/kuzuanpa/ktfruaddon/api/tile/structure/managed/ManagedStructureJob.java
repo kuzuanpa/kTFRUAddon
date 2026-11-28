@@ -2,6 +2,7 @@ package cn.kuzuanpa.ktfruaddon.api.tile.structure.managed;
 
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.managed.ManagedStructureLayout.Cell;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.managed.ManagedStructureLayout.PartEntry;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.managed.ManagedStructureManager.EditFailure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.managed.ManagedStructureManager.Status;
 import net.minecraft.world.ChunkPosition;
 
@@ -11,15 +12,13 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 /** The request persists. The plan can be rebuilt against the partially committed manifest after a reload. */
 final class ManagedStructureJob {
     static final int CELLS_PER_TICK = 32;
     private static final int PLAN_STEPS_PER_TICK = 2048;
 
-    final UUID playerId;
-    final boolean useStock, dismantle;
+    final boolean dismantle;
     final Map<Character, Integer> settings;
     int returned;
     Status stopped;
@@ -32,12 +31,9 @@ final class ManagedStructureJob {
     private boolean planned;
     private Batch batch;
 
-    ManagedStructureJob(UUID playerId, boolean useStock, boolean dismantle, Map<Character, Integer> settings,
-                        ManagedStructureLayout layout) {
-        this.playerId = playerId;
-        this.useStock = useStock;
+    ManagedStructureJob(boolean dismantle, Map<Character, Integer> settings, ManagedStructureLayout layout) {
         this.dismantle = dismantle;
-        this.settings = settings;
+        this.settings = Collections.unmodifiableMap(settings);
         this.layout = layout;
     }
 
@@ -90,7 +86,7 @@ final class ManagedStructureJob {
                 ChunkPosition pos = target.getKey();
                 Cell cell = target.getValue();
                 PartEntry installed = parts.get(pos);
-                if (installed != null && installed.samePlacement(cell)) continue;
+                if (installed != null && installed.samePlacement(cell) && manager.hasInstalledPart(pos, controller, cell.chosen)) continue;
                 if (installed != null) next.previous.put(pos, installed);
                 next.layout.cells.put(pos, cell);
             }
@@ -106,6 +102,12 @@ final class ManagedStructureJob {
     }
 
     boolean finished() {return planned && batch == null && removalIndex == removals.size() && !targets.hasNext();}
+
+    void checkFormation(IManagedStructureController controller) {
+        if (dismantle) return;
+        layout.checkConditions();
+        if (!controller.afterManagedStructureCheck(settings)) throw new EditFailure(Status.CONDITION, controller.getCoords());
+    }
 
     static final class Batch {
         final ManagedStructureLayout layout;

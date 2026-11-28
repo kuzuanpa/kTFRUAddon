@@ -53,6 +53,7 @@ public class commonProxy extends Abstract_Proxy {
         cn.kuzuanpa.ktfruaddon.api.tile.structure.snapshot.StructureScheduler.init();
         FMLCommonHandler.instance().bus().register(this);
         ItemTickRegistry.init();
+        PacketManagedStructureReplace.init();
         FMLCommonHandler.instance().registerCrashCallable(new EnvironmentHelper.TFRUValidator.TFRUValidatorCallable());
         EnvironmentHelper.update(aEvent);
         kNetworkHandler = new NetworkHandler(MOD_ID, "kAdd", new PacketFxBlockOutline(), new PacketContainerButtonPressed(), new PacketUUIDAssignedData()
@@ -101,17 +102,19 @@ public class commonProxy extends Abstract_Proxy {
     public void serverStopped(FMLServerStoppedEvent aEvent) {
         //Cluster state is static, without this a second world in the same session would see stale clusters.
         ComputerCluster.clearServerData();
+        PacketManagedStructureReplace.clearPendingRequests();
     }
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent e){
         sendMessage(e);
     }
 
-    /**Cluster GUI requests arrive on the netty thread, they get applied here so cluster state stays single threaded.**/
+    /** Apply queued GUI requests on the logical server thread. */
     @SubscribeEvent
     public void onServerTick(TickEvent.ServerTickEvent event){
         if (event.phase == TickEvent.Phase.END) {
             ComputerCluster.processPendingRequests();
+            PacketManagedStructureReplace.processPendingRequests();
         }
     }
 

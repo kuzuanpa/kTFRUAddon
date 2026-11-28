@@ -28,9 +28,9 @@ final class ManagedStructureLayout {
     static final int MAX_CELLS = 100_000;
     private static final TileDesc[] NO_OPTIONS = new TileDesc[0];
     final Map<ChunkPosition, Cell> cells = new LinkedHashMap<>();
+    private final Map<ChunkPosition, IStructurePredicate> conditions = new LinkedHashMap<>();
     final StructureContext context;
     private IStringBaseStructure.LayoutCursor cursor;
-    private boolean hasParts;
 
     static ManagedStructureLayout open(ManagedStructureManager manager, IManagedStructureController controller,
                                        Map<Character, Integer> repeats, Map<ChunkPosition, PartEntry> previous) {
@@ -44,12 +44,13 @@ final class ManagedStructureLayout {
             ChunkPosition pos = new ChunkPosition(x, y, z);
             // The GT controller is the anchor. Older blueprints may still name it explicitly.
             if (pos.equals(main)) return;
-            if (layout.cells.size() >= MAX_CELLS || layout.cells.containsKey(pos) || pos.equals(builder)
+            if (layout.cells.size() + layout.conditions.size() >= MAX_CELLS || layout.cells.containsKey(pos)
+                    || layout.conditions.containsKey(pos) || pos.equals(builder)
                     || predicate instanceof ControllerPredicate) throw new EditFailure(Status.INVALID_LAYOUT, coordinates(pos));
             if (!isWorldPosition(manager.getWorld(), x, y, z)) throw new EditFailure(Status.INVALID_LAYOUT, coordinates(pos));
             TileDesc[] options = partOptions(controller, symbol, predicate, pos, fixedOptions);
-            layout.hasParts |= options.length > 0;
-            layout.cells.put(pos, new Cell(symbol, predicate, options, previous.get(pos), false));
+            if (options.length == 0) layout.conditions.put(pos, predicate);
+            else layout.cells.put(pos, new Cell(symbol, options, previous.get(pos), false));
         });
         return layout;
     }
@@ -59,10 +60,20 @@ final class ManagedStructureLayout {
         for (int i = 0; i < budget; i++) {
             if (cursor.advance()) continue;
             cursor = null;
-            if (!hasParts) throw new EditFailure(Status.INVALID_LAYOUT, null);
+            if (cells.isEmpty()) throw new EditFailure(Status.INVALID_LAYOUT, null);
             return true;
         }
         return false;
+    }
+
+    void checkConditions() {
+        conditions.forEach((pos, predicate) -> {
+            ChunkCoordinates coords = coordinates(pos);
+            if (!isLoaded(context.world, coords)) throw new EditFailure(Status.NOT_LOADED, coords);
+            if (!predicate.check(context, pos.chunkPosX, pos.chunkPosY, pos.chunkPosZ)) {
+                throw new EditFailure(Status.CONDITION, coords);
+            }
+        });
     }
 
     static ManagedStructureLayout replacement(ManagedStructureManager manager, IManagedStructureController controller,
@@ -87,7 +98,7 @@ final class ManagedStructureLayout {
         if (!(predicate instanceof PartPredicate || predicate instanceof ChangeablePartPredicate)) return null;
         if (predicate instanceof PartPredicate && !((PartPredicate) predicate).hasAlternatives()) return null;
         TileDesc[] options = partOptions(controller, installed.symbol, predicate, pos, fixedOptions);
-        Cell port = new Cell(installed.symbol, predicate, options, installed, true);
+        Cell port = new Cell(installed.symbol, options, installed, true);
         return port.alternatives.length == 0 ? null : port;
     }
 
@@ -144,18 +155,15 @@ final class ManagedStructureLayout {
 
     static final class Cell {
         final char symbol;
-        final IStructurePredicate predicate;
         final TileDesc[] alternatives;
         final PartEntry installed;
         TileDesc chosen;
 
-        Cell(char symbol, IStructurePredicate predicate, TileDesc[] options, PartEntry previous, boolean forPort) {
+        Cell(char symbol, TileDesc[] options, PartEntry previous, boolean forPort) {
             this.symbol = symbol;
-            this.predicate = predicate;
             installed = previous != null && previous.symbol == symbol ? previous : null;
             alternatives = !forPort ? NO_OPTIONS : installed == null ? options : Arrays.stream(options)
                     .filter(option -> !installed.matches(option)).toArray(TileDesc[]::new);
-            if (options.length == 0) return;
             chosen = options[0];
             if (installed == null) return;
             for (TileDesc option : options) {

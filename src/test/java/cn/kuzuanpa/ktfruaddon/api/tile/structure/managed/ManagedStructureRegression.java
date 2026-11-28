@@ -30,6 +30,7 @@ public final class ManagedStructureRegression {
         }
         ownershipSurvivesReload();
         managerSettingsSurviveReload();
+        legacyJobBecomesMachineJob();
         largeManifestSurvivesReload();
         stockSurvivesUnbuiltManagerReload();
         System.out.println("Managed structure regressions passed");
@@ -203,6 +204,34 @@ public final class ManagedStructureRegression {
         manager.writeToNBT2(savedAgain);
         check(packed.getCompoundTag("ktfru.managedStructure").hasKey("packedParts", 11)
                 && packed.equals(savedAgain), "100,000 manifest entries survive packed NBT serialization");
+    }
+
+    private static void legacyJobBecomesMachineJob() {
+        NBTTagCompound job = new NBTTagCompound();
+        job.setLong("playerMost", 123);
+        job.setLong("playerLeast", 456);
+        job.setBoolean("stock", false);
+        job.setBoolean("dismantle", true);
+        job.setInteger("returned", 32);
+        NBTTagCompound layers = new NBTTagCompound();
+        layers.setInteger("E", 2);
+        job.setTag("layers", layers);
+        NBTTagCompound state = new NBTTagCompound();
+        state.setTag("job", job);
+        NBTTagCompound saved = new NBTTagCompound();
+        saved.setTag("ktfru.managedStructure", state);
+
+        ManagedStructureManager manager = new ManagedStructureManager();
+        manager.readFromNBT2(saved);
+        check(manager.hasJob() && manager.jobResult().status == ManagedStructureManager.Status.QUEUED,
+                "a legacy player-inventory job resumes as a machine job");
+        NBTTagCompound updated = new NBTTagCompound();
+        manager.writeToNBT2(updated);
+        NBTTagCompound pending = updated.getCompoundTag("ktfru.managedStructure").getCompoundTag("job");
+        check(!pending.hasKey("playerMost") && !pending.hasKey("playerLeast") && !pending.hasKey("stock"),
+                "the pending job no longer stores a player or inventory mode");
+        check(pending.getBoolean("dismantle") && pending.getInteger("returned") == 32
+                && pending.getCompoundTag("layers").getInteger("E") == 2, "legacy work state survives migration");
     }
 
     private static void stockSurvivesUnbuiltManagerReload() {

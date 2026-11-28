@@ -9,6 +9,8 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.world.World;
 
+import java.util.Map;
+
 import static gregapi.data.CS.*;
 
 /**
@@ -18,7 +20,7 @@ import static gregapi.data.CS.*;
  * to the machine through the usual GT6 interfaces it exposes.
  */
 public interface IManagedStructureController extends ITileEntityMultiBlockController, IMultiTileEntity {
-    /** Reuse a string layout that exposes concrete cells through visitLayout. */
+    /** Reuse a string layout that exposes concrete cells through openLayout. */
     IStringBaseStructure managedLayout();
     short getFacing();
     boolean allowInteraction(Entity player);
@@ -33,8 +35,17 @@ public interface IManagedStructureController extends ITileEntityMultiBlockContro
     /** Optional single layer controlled by the manager's screwdriver shortcut. */
     default Character managedInteractionLayer() {return null;}
 
-    /** Override to enforce machine-specific access or require the machine to stop before edits. */
+    /** Checks a player's request to edit the structure. */
     default boolean canEditManagedStructure(EntityPlayer player) {return allowInteraction(player);}
+
+    /** Checked on each work tick. Override to pause construction while the machine is busy. */
+    default boolean canContinueManagedStructure() {return true;}
+
+    /**
+     * Checks machine-specific conditions after construction writes and before formation is committed.
+     * The manager retries a failed check. Do not mutate the layout or load chunks in this callback.
+     */
+    default boolean afterManagedStructureCheck(Map<Character, Integer> repeats) {return true;}
 
     default ManagedStructureManager managedManager() {
         World world = getWorld();
@@ -50,7 +61,7 @@ public interface IManagedStructureController extends ITileEntityMultiBlockContro
         return manager != null && manager.holds(this);
     }
 
-    /** Delegate the server side of GT's checkStructure here. The committed manager state supplies formation. */
+    /** Reads committed formation without scanning the structure, including when force is true. */
     default boolean checkManagedStructure(boolean force) {
         ManagedStructureManager manager = managedManager();
         return manager != null && manager.isFormed(this);

@@ -44,6 +44,10 @@ repositories {
 version = project.version
 group = project.group
 
+sourceSets {
+    stringLayoutProcessor
+}
+
 configurations {
     shade
     compile.extendsFrom shade
@@ -58,6 +62,10 @@ minecraft {
 }
 
 dependencies {
+    annotationProcessor files(sourceSets.stringLayoutProcessor.output)
+    if (!JavaVersion.current().isJava9Compatible()) {
+        stringLayoutProcessorCompileOnly files(new File(System.getProperty('java.home'), '../lib/tools.jar'))
+    }
     implementation 'org.jetbrains:annotations:24.0.1'
 
     // you may put jars on which you depend on in ./libs
