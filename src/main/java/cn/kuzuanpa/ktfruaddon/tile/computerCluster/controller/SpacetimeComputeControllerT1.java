@@ -5,6 +5,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructur
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.AirPredicate;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.ControllerPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.PartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.special.ComputePartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
@@ -15,7 +16,7 @@ import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
  * deliberately declared below: this is a construction layout, not a generated shape.
  */
 public class SpacetimeComputeControllerT1 extends SpacetimeComputeController {
-    private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("AAABBBCCCDDDEFFFGGGHHHIIIJJJKKLLM")
+    private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("NOABBBCCCDDDEFFFGGGHHHIIIJJJKKLLM")
             .fixedLayer('A',
                     "                                 ",
                     "                                 ",
@@ -161,7 +162,7 @@ public class SpacetimeComputeControllerT1 extends SpacetimeComputeController {
                     " F     PPPPPPPPPPPPPPPPPPP     F ",
                     " F                             F ",
                     " F   P                     P   F ",
-                    " F   P  K       L       K  P   F ",
+                    " F   P          L          P   F ",
                     " F   P                     P   F ",
                     " F   P          L          P   F ",
                     " F   P     AAAAAAAAAAA     P   F ",
@@ -177,7 +178,7 @@ public class SpacetimeComputeControllerT1 extends SpacetimeComputeController {
                     " F   P     AAAAAAAAAAA     P   F ",
                     " F   P          L          P   F ",
                     " F   P                     P   F ",
-                    " F   P  K       L       K  P   F ",
+                    " F   P          L          P   F ",
                     " F   P                     P   F ",
                     " F                             F ",
                     " F     PPPPPPPPPPPPPPPPPPP     F ",
@@ -458,12 +459,82 @@ public class SpacetimeComputeControllerT1 extends SpacetimeComputeController {
                     "                                 ",
                     "                                 ",
                     "                                 ")
+            // Two-tier service console at the front of the assembly.
+            .fixedLayer('N',
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "           FFFFFFFFFFF           ",
+                    "                                 ",
+                    "                                 ",
+                    "        F               F        ",
+                    "        F               F        ",
+                    "        F               F        ",
+                    "        F               F        ",
+                    "KF      F               F        ",
+                    "XFFFFFFFF               F        ",
+                    "KF      F               F        ",
+                    "        F               F        ",
+                    "        F               F        ",
+                    "        F               F        ",
+                    "        F               F        ",
+                    "                                 ",
+                    "                                 ",
+                    "           FFFFFFFFFFF           ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ")
+            .fixedLayer('O',
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "           FFFFFFFFFFF           ",
+                    "                                 ",
+                    "                                 ",
+                    "        F               F        ",
+                    "        F               F        ",
+                    "        F               F        ",
+                    "        F               F        ",
+                    "KF      F               F        ",
+                    "FFFFFFFFF               F        ",
+                    "KF      F               F        ",
+                    "        F               F        ",
+                    "        F               F        ",
+                    "        F               F        ",
+                    "        F               F        ",
+                    "                                 ",
+                    "                                 ",
+                    "           FFFFFFFFFFF           ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ",
+                    "                                 ")
             .where('F', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31080, MultiTileEntityMultiBlockPart.ONLY_ENERGY)))
             .where('P', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31081)))
             .where('L', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31082)))
             .where('C', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31083)))
             .where('S', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31084)))
             .where('E', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31080, MultiTileEntityMultiBlockPart.ONLY_ENERGY_IN)))
+            .where('X', new ControllerPredicate())
             .where('K', new ComputePartPredicate())
             .where('A', new AirPredicate())
             .setOffset(-16, 0, 0);

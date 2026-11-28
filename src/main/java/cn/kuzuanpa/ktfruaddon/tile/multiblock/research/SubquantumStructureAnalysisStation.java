@@ -77,38 +77,117 @@ public class SubquantumStructureAnalysisStation extends MultiResearchTableBase i
         LH.add(STATUS_NO_SAMPLE, "Input slot needs subquantum interference data");
         LH.add(STATUS_NO_COMPUTE, "Insufficient Normal compute");
         LH.add(STATUS_RUNNING, "Analysing subquantum interference data");
-        LH.add("ktfru.tooltip.multiblock.subquantum_analysis.1", "3x3x4 Subquantum Structure Analysis Station: coherence walls, readout coils and an entanglement channel around one item port and one compute slot.");
+        LH.add("ktfru.tooltip.multiblock.subquantum_analysis.1", "7×17×7 Subquantum Structure Analysis Station with two readout bridges around a glass sample column. Both ports are in the base.");
         LH.add("ktfru.tooltip.multiblock.subquantum_analysis.2", "Bind a research monitor with a data stick, then feed it subquantum interference data. It advances only the current project's dedicated subquantum analysis task.");
         LH.add("ktfru.tooltip.multiblock.subquantum_analysis.3", "Analyses 4 samples every 20 ticks and requires 262,144 Normal compute per tick.");
         LH.add("ktfru.subquantum_analysis.status.compute", "Normal compute per tick:");
         LH.add("ktfru.subquantum_analysis.status.rate", "Samples analysed every cycle:");
     }
 
-    private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABCD")
+    private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABCDECFDCCCGDEHIJ")
+            // Sample port and compute node flank the controller.
             .fixedLayer('A',
-                    "QIQ",
-                    "QKQ",
-                    "QCQ")
+                    " FFFFF ",
+                    "FFFFFFF",
+                    "IFFFFFF",
+                    "KFFFFFF",
+                    "CFFFFFF",
+                    "FFFFFFF",
+                    " FFFFF "
+            )
             .fixedLayer('B',
-                    "QRQ",
-                    "QGQ",
-                    "QRQ")
+                    "       ",
+                    " FFFFF ",
+                    " F   F ",
+                    " F G F ",
+                    " F   F ",
+                    " FFFFF ",
+                    "       "
+            )
             .fixedLayer('C',
-                    "QQQ",
-                    "QLQ",
-                    "QQQ")
+                    "       ",
+                    " F   F ",
+                    "       ",
+                    "   V   ",
+                    "       ",
+                    " F   F ",
+                    "       "
+            )
             .fixedLayer('D',
-                    "QQQ",
-                    "QQQ",
-                    "QQQ")
+                    "       ",
+                    " F   F ",
+                    "   Q   ",
+                    "  QVQ  ",
+                    "   Q   ",
+                    " F   F ",
+                    "       "
+            )
+            .fixedLayer('E',
+                    "       ",
+                    " FFFFF ",
+                    " F   F ",
+                    " F V F ",
+                    " F   F ",
+                    " FFFFF ",
+                    "       "
+            )
+            // Lower readout bridge.
+            .fixedLayer('F',
+                    "       ",
+                    " QQQ F ",
+                    "   R   ",
+                    "   V   ",
+                    "       ",
+                    " F   F ",
+                    "       "
+            )
+            // Upper readout bridge.
+            .fixedLayer('G',
+                    "       ",
+                    " F   F ",
+                    "       ",
+                    "   V   ",
+                    "   R   ",
+                    " F QQQ ",
+                    "       "
+            )
+            .fixedLayer('H',
+                    "       ",
+                    " FFFFF ",
+                    " FFQFF ",
+                    " FFVFF ",
+                    " FFQFF ",
+                    " FFFFF ",
+                    "       "
+            )
+            .fixedLayer('I',
+                    "       ",
+                    "       ",
+                    "  FQF  ",
+                    "   L   ",
+                    "  FQF  ",
+                    "       ",
+                    "       "
+            )
+            .fixedLayer('J',
+                    "       ",
+                    "       ",
+                    "  FFF  ",
+                    "  FFF  ",
+                    "  FFF  ",
+                    "       ",
+                    "       "
+            )
             .where('Q', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31111, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('R', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31114, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('G', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31112, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('L', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31113, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('I', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31000, MultiTileEntityMultiBlockPart.ONLY_ITEM_FLUID, 0)))
-            .where('C', new ComputePartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31111, MultiTileEntityMultiBlockPart.NOTHING, 0)))
+            .where('C', new ComputePartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18002)))
             .where('K', new ControllerPredicate())
-            .setOffset(-1, 0, -1);
+            .where('F', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18002)))
+            .where('V', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31056)))
+            .setOffset(-3, 0, 0);
 
     private final List<ChunkCoordinates> computeNodesCoord = new ArrayList<>();
     private long computePowerNeeded = COMPUTE_PER_TICK;

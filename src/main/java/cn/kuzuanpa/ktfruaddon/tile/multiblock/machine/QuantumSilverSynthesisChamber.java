@@ -12,6 +12,8 @@ import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.AirPredicate;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.ControllerPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.PartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 import gregapi.data.LH;
@@ -32,37 +34,148 @@ import java.util.List;
 
 import static gregapi.data.CS.*;
 
-/**
- * Q2-02.  The chamber is deliberately a real multiblock: the quantumization
- * furnace prepares its drive and lattice parts, while this structure combines
- * their fields around Mirror Gold to create Quantum Gold.  There is no
- * persistent "quantumized Mirror Gold" material between the two operations.
- *
- * Structure (three layers, viewed from the controller front):
- * Bottom:  QEQ / Q D / QQQ
- * Middle:  QGQ / GLG / QGQ
- * Top:     SSS / SRS / SSS
- * Q=31111 coherence wall, D=31000 item/fluid port, E=31000 energy port,
- * G=31115 drive module, L=31116 lattice stabilizer, S=31112 substrate,
- * R=31113 entanglement channel module.  The controller occupies the blank
- * position in the bottom layer; E is the top-right Q position on that layer.
- */
+/** An octagonal synthesis chamber with four drives around the suspended lattice stabilizer. */
 public class QuantumSilverSynthesisChamber extends TileEntityBaseControlledMachine {
     private ChunkCoordinates lastFailedPos;
 
-    private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABC")
+    private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABCDEFGHI")
+            // Floor cap and front controller.
             .fixedLayer('A',
-                    "QEQ",
-                    "Q D",
-                    "QQQ")
+                    "   QQQQQQQ   ",
+                    "  QFFFFFFFQ  ",
+                    " QFFFFFFFFFQ ",
+                    "QFFFFFFFFFFFQ",
+                    "QFFFFFFFFFFFQ",
+                    "QFFFFFFFFFFFQ",
+                    "KFFFFFFFFFFFQ",
+                    "QFFFFFFFFFFFQ",
+                    "QFFFFFFFFFFFQ",
+                    "QFFFFFFFFFFFQ",
+                    " QFFFFFFFFFQ ",
+                    "  QFFFFFFFQ  ",
+                    "   QQQQQQQ   "
+            )
             .fixedLayer('B',
-                    "QGQ",
-                    "GLG",
-                    "QGQ")
+                    "   QQQQQQQ   ",
+                    "  Q       Q  ",
+                    " Q         Q ",
+                    "Q           Q",
+                    "Q           Q",
+                    "E           Q",
+                    "Q           Q",
+                    "D           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    " Q         Q ",
+                    "  Q       Q  ",
+                    "   QQQQQQQ   "
+            )
             .fixedLayer('C',
-                    "SSS",
-                    "SRS",
-                    "SSS")
+                    "   FSFQFQF   ",
+                    "  V       V  ",
+                    " V         V ",
+                    "F           F",
+                    "Q           S",
+                    "F           F",
+                    "Q           Q",
+                    "F           F",
+                    "S           Q",
+                    "F           F",
+                    " V         V ",
+                    "  V       V  ",
+                    "   FQFQFSF   "
+            )
+            .fixedLayer('D',
+                    "   FQFQFQF   ",
+                    "  V       V  ",
+                    " V    Q    V ",
+                    "F           F",
+                    "Q           Q",
+                    "F           F",
+                    "Q Q       Q Q",
+                    "F           F",
+                    "Q           Q",
+                    "F           F",
+                    " V    Q    V ",
+                    "  V       V  ",
+                    "   FQFQFQF   "
+            )
+            // Four inward drive modules around the central lattice.
+            .fixedLayer('E',
+                    "   FQFQFQF   ",
+                    "  V   Q   V  ",
+                    " V    G    V ",
+                    "F     A     F",
+                    "Q     A     Q",
+                    "F     A     F",
+                    "QQGAAALAAAGQR",
+                    "F     A     F",
+                    "Q     A     Q",
+                    "F     A     F",
+                    " V    G    V ",
+                    "  V   Q   V  ",
+                    "   FQFQFQF   "
+            )
+            .fixedLayer('F',
+                    "   FQFQFQF   ",
+                    "  V       V  ",
+                    " VA       AV ",
+                    "F  A     A  F",
+                    "Q           Q",
+                    "F           F",
+                    "Q     F     Q",
+                    "F           F",
+                    "Q           Q",
+                    "F  A     A  F",
+                    " VA       AV ",
+                    "  V       V  ",
+                    "   FQFQFQF   "
+            )
+            .fixedLayer('G',
+                    "   FQFQFSF   ",
+                    "  V       V  ",
+                    " V         V ",
+                    "F           F",
+                    "S           Q",
+                    "F           F",
+                    "Q     F     Q",
+                    "F           F",
+                    "Q           S",
+                    "F           F",
+                    " V         V ",
+                    "  V       V  ",
+                    "   FSFQFQF   "
+            )
+            .fixedLayer('H',
+                    "   QQQQQQQ   ",
+                    "  Q       Q  ",
+                    " Q         Q ",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q     F     Q",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    " Q         Q ",
+                    "  Q       Q  ",
+                    "   QQQQQQQ   "
+            )
+            .fixedLayer('I',
+                    "   QQQQQQQ   ",
+                    "  QFFFFFFFQ  ",
+                    " QFFFFFFFFFQ ",
+                    "QFFFFFFFFFFFQ",
+                    "QFFFFFFFFFFFQ",
+                    "QFFFFFFFFFFFQ",
+                    "QFFFFFFFFFFFQ",
+                    "QFFFFFFFFFFFQ",
+                    "QFFFFFFFFFFFQ",
+                    "QFFFFFFFFFFFQ",
+                    " QFFFFFFFFFQ ",
+                    "  QFFFFFFFQ  ",
+                    "   QQQQQQQ   "
+            )
             .where('Q', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31111, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('D', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31000, MultiTileEntityMultiBlockPart.ONLY_ITEM_FLUID, 0)))
             .where('E', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31000, MultiTileEntityMultiBlockPart.ONLY_ENERGY_IN, 0)))
@@ -70,7 +183,11 @@ public class QuantumSilverSynthesisChamber extends TileEntityBaseControlledMachi
             .where('L', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31116, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('S', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31112, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('R', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31113, MultiTileEntityMultiBlockPart.NOTHING, 0)))
-            .setOffset(-1, 0, -1);
+            .where('F', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18002)))
+            .where('K', new ControllerPredicate())
+            .where('V', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31056)))
+            .where('A', new AirPredicate())
+            .setOffset(-6, 0, 0);
 
     @Override
     public boolean checkStructure2(ChunkCoordinates aClickedAt, Entity aPlayer, IInventory aInventory) {

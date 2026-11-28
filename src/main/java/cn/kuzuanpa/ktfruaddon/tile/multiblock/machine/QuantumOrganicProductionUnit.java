@@ -16,6 +16,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.ControllerPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.PartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.SpecialPartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.special.ComputePartPredicate;
@@ -50,7 +51,7 @@ public class QuantumOrganicProductionUnit extends TileEntityBaseControlledMachin
     private boolean computePowerEnough;
 
     static {
-        LH.add("ktfru.tooltip.multiblock.quantumorganic.1", "3x3x4: 22 Coherence Walls, 4 Drive Modules, 1 Lattice Stabilizer, 4 Stabilization Substrates, 1 Entanglement Channel Module, 2 ports and one compute slot.");
+        LH.add("ktfru.tooltip.multiblock.quantumorganic.1", "17×11×13 Quantum Organic Production Unit: two service bays flank a central chamber with four drives and a lattice stabilizer.");
         LH.add("ktfru.tooltip.multiblock.quantumorganic.2", "Put a T3 data stick written by the GT6 Molecular Scanner into the special slot. Its gt.replicator.data selects the target; the stick is not consumed.");
         LH.add("ktfru.tooltip.multiblock.quantumorganic.3", "Each run consumes distilled water and Quantum Pure C/N/S dusts; targets with Cl, F or Si consume the matching Quantum Pure dust as well.");
         LH.add("ktfru.tooltip.multiblock.quantumorganic.4", "Tier I: 65,536 QU / 512t. Tier II: 262,144 QU / 2,048t. Tier III: 1,048,576 QU / 8,192t. Energy port accepts QU only.");
@@ -64,23 +65,218 @@ public class QuantumOrganicProductionUnit extends TileEntityBaseControlledMachin
         LH.add("ktfru.organic.status.qu", "QU per completed run:");
     }
 
-    private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABCD")
+    private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABCDEFGHIJK")
+            // Two service bays and the central reconstruction vessel.
             .fixedLayer('A',
-                    "QEQ",
-                    "Q D",
-                    "QQQ")
+                    "  FFFFFFFFF  ",
+                    "  FFFFFFFFF  ",
+                    "  FFFFFFFFF  ",
+                    "  EFFFFFFFF  ",
+                    "FFFFFFFFFFFFF",
+                    "FFFFFFFFFFFFF",
+                    "FFFFFFFFFFFFF",
+                    "FFFFFFFFFFFFF",
+                    "KFFFFFFFFFFFF",
+                    "CFFFFFFFFFFFF",
+                    "FFFFFFFFFFFFF",
+                    "FFFFFFFFFFFFF",
+                    "FFFFFFFFFFFFF",
+                    "  DFFFFFFFF  ",
+                    "  FFFFFFFFF  ",
+                    "  FFFFFFFFF  ",
+                    "  FFFFFFFFF  "
+            )
             .fixedLayer('B',
-                    "QGQ",
-                    "GLG",
-                    "QGQ")
+                    "  QFFFFFFFQ  ",
+                    "  F       F  ",
+                    "  F       F  ",
+                    "  F       F  ",
+                    "QQQQQQQQQQQQQ",
+                    "Q           Q",
+                    "Q   Q   Q   Q",
+                    "Q           Q",
+                    "Q     Q     Q",
+                    "Q           Q",
+                    "Q   Q   Q   Q",
+                    "Q           Q",
+                    "QQQQQQQQQQQQQ",
+                    "  F       F  ",
+                    "  F       F  ",
+                    "  F       F  ",
+                    "  QFFFFFFFQ  "
+            )
             .fixedLayer('C',
-                    "QSQ",
-                    "SRS",
-                    "QSQ")
+                    "  QFFFFFFFQ  ",
+                    "  V       V  ",
+                    "  V       V  ",
+                    "  V       V  ",
+                    "QFFFFFFFFFFFQ",
+                    "V           V",
+                    "V   S   S   V",
+                    "V           V",
+                    "V     Q     V",
+                    "V           V",
+                    "V   S   S   V",
+                    "V           V",
+                    "QFQFFFFFFFQFQ",
+                    "  V       V  ",
+                    "  V       V  ",
+                    "  V       V  ",
+                    "  QFFFFFFFQ  "
+            )
+            // Four drives around the reconstruction core.
             .fixedLayer('D',
-                    "QCQ",
-                    "QQQ",
-                    "QQQ")
+                    "  QFFFFFFFQ  ",
+                    "  V       V  ",
+                    "  V       V  ",
+                    "  V       V  ",
+                    "QFFFFFFFFFFFQ",
+                    "V           V",
+                    "V   G   G   V",
+                    "V           V",
+                    "V     L     V",
+                    "V           V",
+                    "V   G   G   V",
+                    "V           V",
+                    "QFQFFFFFFFQFQ",
+                    "  V       V  ",
+                    "  V       V  ",
+                    "  V       V  ",
+                    "  QFFFFFFFQ  "
+            )
+            .fixedLayer('E',
+                    "  QFFFFFFFQ  ",
+                    "  V       V  ",
+                    "  V       V  ",
+                    "  V       V  ",
+                    "QQQQQQQQQQQQQ",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    "QQQQQQQQQQQQQ",
+                    "  V       V  ",
+                    "  V       V  ",
+                    "  V       V  ",
+                    "  QFFFFFFFQ  "
+            )
+            .fixedLayer('F',
+                    "  QFFFFFFFQ  ",
+                    "  V       V  ",
+                    "  V       V  ",
+                    "  V       V  ",
+                    "QFFFFFFFFFFFQ",
+                    "V           V",
+                    "V           V",
+                    "V           V",
+                    "V           R",
+                    "V           V",
+                    "V           V",
+                    "V           V",
+                    "QFQFFFFFFFQFQ",
+                    "  V       V  ",
+                    "  V       V  ",
+                    "  V       V  ",
+                    "  QFFFFFFFQ  "
+            )
+            .fixedLayer('G',
+                    "  QFFFFFFFQ  ",
+                    "  F       F  ",
+                    "  F       F  ",
+                    "  F       F  ",
+                    "QFFFFFFFFFFFQ",
+                    "V           V",
+                    "V           V",
+                    "V           V",
+                    "V           V",
+                    "V           V",
+                    "V           V",
+                    "V           V",
+                    "QFQFFFFFFFQFQ",
+                    "  F       F  ",
+                    "  F       F  ",
+                    "  F       F  ",
+                    "  QFFFFFFFQ  "
+            )
+            .fixedLayer('H',
+                    "  FFFFFFFFF  ",
+                    "  FFFFFFFFF  ",
+                    "  FFFFFFFFF  ",
+                    "  FFFFFFFFF  ",
+                    "QQQQQQQQQQQQQ",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    "QQQQQQQQQQQQQ",
+                    "  FFFFFFFFF  ",
+                    "  FFFFFFFFF  ",
+                    "  FFFFFFFFF  ",
+                    "  FFFFFFFFF  "
+            )
+            .fixedLayer('I',
+                    "             ",
+                    "             ",
+                    "             ",
+                    "             ",
+                    "QFFFFFFFFFFFQ",
+                    "V           V",
+                    "V           V",
+                    "V           V",
+                    "V           V",
+                    "V           V",
+                    "V           V",
+                    "V           V",
+                    "QFFFFFFFFFFFQ",
+                    "             ",
+                    "             ",
+                    "             ",
+                    "             "
+            )
+            .fixedLayer('J',
+                    "             ",
+                    "             ",
+                    "             ",
+                    "             ",
+                    "QQQQQQQQQQQQQ",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    "Q           Q",
+                    "QQQQQQQQQQQQQ",
+                    "             ",
+                    "             ",
+                    "             ",
+                    "             "
+            )
+            .fixedLayer('K',
+                    "             ",
+                    "             ",
+                    "             ",
+                    "             ",
+                    "FFFFFFFFFFFFF",
+                    "FFFFFFFFFFFFF",
+                    "FFFFFFFFFFFFF",
+                    "FFFFFFFFFFFFF",
+                    "FFFFFFFFFFFFF",
+                    "FFFFFFFFFFFFF",
+                    "FFFFFFFFFFFFF",
+                    "FFFFFFFFFFFFF",
+                    "FFFFFFFFFFFFF",
+                    "             ",
+                    "             ",
+                    "             ",
+                    "             "
+            )
             .where('Q', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31111, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('G', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31115, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('L', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31116, MultiTileEntityMultiBlockPart.NOTHING, 0)))
@@ -88,8 +284,11 @@ public class QuantumOrganicProductionUnit extends TileEntityBaseControlledMachin
             .where('R', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31113, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('E', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31000, MultiTileEntityMultiBlockPart.ONLY_ENERGY_IN, 0)))
             .where('D', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31000, MultiTileEntityMultiBlockPart.ONLY_ITEM_FLUID, 0)))
-            .where('C', new ComputePartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31111, MultiTileEntityMultiBlockPart.NOTHING, 0)))
-            .setOffset(-1, 0, -1);
+            .where('C', new ComputePartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18002)))
+            .where('F', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18002)))
+            .where('K', new ControllerPredicate())
+            .where('V', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31056)))
+            .setOffset(-8, 0, 0);
 
     // Structure
     @Override

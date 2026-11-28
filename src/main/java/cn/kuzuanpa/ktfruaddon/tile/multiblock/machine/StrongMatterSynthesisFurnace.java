@@ -13,6 +13,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatusReport;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.ControllerPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.AirPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.PartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.SpecialPartPredicate;
@@ -61,10 +62,238 @@ public class StrongMatterSynthesisFurnace extends TileEntityBase10MultiBlockMach
     private static final List<TagData> INPUT_TYPES = Collections.unmodifiableList(Arrays.asList(TD.Energy.QU, TD.Energy.NU));
 
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y)
-            .layerRule("ABC")
-            .fixedLayer('A', "WQW", " WI", "WNW")
-            .fixedLayer('B', "WRW", "RAR", "WRW")
-            .fixedLayer('C', "WSW", "CWC", "WWW")
+            .layerRule("ABCDEFGHIJJKL")
+            // Open front service bay leaves space for the controller item output target.
+            .fixedLayer('A',
+                    "    FFFFQFFFF    ",
+                    "   FFFFFFFFFFF   ",
+                    "  FFFFFFFFFFFFF  ",
+                    " FFFFFFFFFFFFFFF ",
+                    "FFFFFFFFFFFFFFFFF",
+                    "      FFFFFFFFFFF",
+                    "      FFFFFFFFFFF",
+                    "      FFFFFFFFFFF",
+                    "K     FFFFFFFFFFF",
+                    "      FFFFFFFFFFF",
+                    "      FFFFFFFFFFF",
+                    "I     FFFFFFFFFFF",
+                    "FFFFFFFFFFFFFFFFF",
+                    " FFFFFFFFFFFFFFF ",
+                    "  FFFFFFFFFFFFF  ",
+                    "   FFFFFFFFFFF   ",
+                    "    FFFFNFFFF    "
+            )
+            .fixedLayer('B',
+                    "                 ",
+                    "   F    F    F   ",
+                    "                 ",
+                    "                 ",
+                    "FFFFF            ",
+                    "F                ",
+                    "F                ",
+                    "C                ",
+                    "F                ",
+                    "C                ",
+                    "F                ",
+                    "F                ",
+                    "FFFFF            ",
+                    "                 ",
+                    "                 ",
+                    "   F    F    F   ",
+                    "                 "
+            )
+            .fixedLayer('C',
+                    "                 ",
+                    "   F    F    F   ",
+                    "   FFFFFFFFFFF   ",
+                    "   F    F    F   ",
+                    "   FF   F    F   ",
+                    "   F    F    F   ",
+                    "   F    F    F   ",
+                    "   F    F    F   ",
+                    "   F    F    F   ",
+                    "   F    F    F   ",
+                    "   F    F    F   ",
+                    "   F    F    F   ",
+                    "   FF   F    F   ",
+                    "   F    F    F   ",
+                    "   FFFFFFFFFFF   ",
+                    "   F    F    F   ",
+                    "                 "
+            )
+            .fixedLayer('D',
+                    "                 ",
+                    "   F    F    F   ",
+                    "   W    W    W   ",
+                    "   F    F    F   ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "   F    F    F   ",
+                    "   W    W    W   ",
+                    "   F    F    F   ",
+                    "                 "
+            )
+            .fixedLayer('E',
+                    "                 ",
+                    "   F    F    F   ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "   F    F    F   ",
+                    "                 "
+            )
+            // Confinement ring supports.
+            .fixedLayer('F',
+                    "                 ",
+                    "   F    W    F   ",
+                    "   F    W        ",
+                    "   F    W        ",
+                    "   F    W        ",
+                    "   F    W        ",
+                    "   F             ",
+                    "   F             ",
+                    " WWWWWFFFFFWWWWW ",
+                    "   F             ",
+                    "   F             ",
+                    "   F    WFFFFF   ",
+                    "        W    F   ",
+                    "        W    F   ",
+                    "        W    F   ",
+                    "   F    W    F   ",
+                    "                 "
+            )
+            .fixedLayer('G',
+                    "                 ",
+                    "   F    F    F   ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "        R        ",
+                    "                 ",
+                    "                 ",
+                    "     R  A  R     ",
+                    "                 ",
+                    "                 ",
+                    "        R        ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "   F    F    F   ",
+                    "                 "
+            )
+            .fixedLayer('H',
+                    "                 ",
+                    "   F    F    F   ",
+                    "   FFFFFFFFFFF   ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "   FFFFFFFFFFF   ",
+                    "   F    F    F   ",
+                    "                 "
+            )
+            .fixedLayer('I',
+                    "                 ",
+                    "   F    F    F   ",
+                    "   F    F    F   ",
+                    "   W    W    W   ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "   W    W    W   ",
+                    "   F    F    F   ",
+                    "   F    F    F   ",
+                    "                 "
+            )
+            .fixedLayer('J',
+                    "                 ",
+                    "                 ",
+                    "   F    F    F   ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "   F    F    F   ",
+                    "                 ",
+                    "                 "
+            )
+            // Overhead nuclear-scale stabilizer.
+            .fixedLayer('K',
+                    "                 ",
+                    "                 ",
+                    "   FFFFFFFFFFF   ",
+                    "   F    F    F   ",
+                    "   F    F    F   ",
+                    "   W    W    W   ",
+                    "   F    F    F   ",
+                    "   F    F    F   ",
+                    "   F    S    F   ",
+                    "   F    F    F   ",
+                    "   F    F    F   ",
+                    "   W    W    W   ",
+                    "   F    F    F   ",
+                    "   F    F    F   ",
+                    "   FFFFFFFFFFF   ",
+                    "                 ",
+                    "                 "
+            )
+            .fixedLayer('L',
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "        F        ",
+                    "        F        ",
+                    "        F        ",
+                    "        F        ",
+                    "        F        ",
+                    "        F        ",
+                    "        F        ",
+                    "        F        ",
+                    "        F        ",
+                    "                 ",
+                    "                 ",
+                    "                 ",
+                    "                 "
+            )
             .where('W', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31111)))
             .where('R', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31123)))
             .where('S', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 30091)))
@@ -81,10 +310,12 @@ public class StrongMatterSynthesisFurnace extends TileEntityBase10MultiBlockMach
                 }
             })
             .where('A', new AirPredicate())
-            .setOffset(-1, 0, 0);
+            .where('F', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18002)))
+            .where('K', new ControllerPredicate())
+            .setOffset(-8, 0, 0);
 
     static {
-        LH.add("ktfru.strong_matter.structure", "3×3×3 furnace with four confinement rings, a stabilizer, and dedicated QU and NU inputs.");
+        LH.add("ktfru.strong_matter.structure", "17×13×17 furnace with three portal frames, four confinement rings, and separate QU and NU inputs.");
         LH.add("ktfru.strong_matter.compute", "Install one Quantum and one Spacetime compute node. Need %d Quantum/t and %d Spacetime/t.");
         LH.add("ktfru.strong_matter.charging", "Remaining batch charge: %d NU");
     }

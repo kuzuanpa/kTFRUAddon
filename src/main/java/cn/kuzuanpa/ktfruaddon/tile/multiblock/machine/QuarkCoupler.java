@@ -20,6 +20,8 @@ import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.AirPredicate;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.ControllerPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.PartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.SpecialPartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.special.ComputePartPredicate;
@@ -53,7 +55,7 @@ public class QuarkCoupler extends TileEntityBaseControlledMachine
     public static final long COMPUTE_PER_TICK = 1048576L;
 
     static {
-        LH.add("ktfru.tooltip.multiblock.quark_coupler.1", "5x5x4 Quark Coupler: quark phase coils and subquantum anchor layers surround a QU energy port, item port and Quantum compute slot.");
+        LH.add("ktfru.tooltip.multiblock.quark_coupler.1", "13×11×21 Quark Coupler with two opposed assemblies, eight phase coils, and eight subquantum anchors.");
         LH.add("ktfru.tooltip.multiblock.quark_coupler.2", "Combines the light and heavy quark coupling samples with Absolutely Pure Naquadria Dust to make Etched Gold.");
         LH.add("ktfru.tooltip.multiblock.quark_coupler.3", "The energy port accepts QU only. The completed structure requires 1,048,576 Quantum compute per tick.");
         LH.add("ktfru.quark_coupler.status.compute", "Quantum compute per tick:");
@@ -62,39 +64,125 @@ public class QuarkCoupler extends TileEntityBaseControlledMachine
     }
 
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y)
-            .layerRule("ABCD")
+            .layerRule("ABCDEFEDCGC")
+            // Two coil bases joined by the side rails.
             .fixedLayer('A',
-                    "QQQQQ",
-                    "QEQIQ",
-                    "Q K Q",
-                    "QSCSQ",
-                    "QQQQQ")
+                    "FFFFFF         FFFFFF",
+                    "FFFFFFFFFFFFFFFFFFFFF",
+                    "FFFFFF    F    FFFFFF",
+                    "FFFFFF    F    FFFFFF",
+                    "EFFFFF    F    FFFFFF",
+                    "FFFFFF    F    FFFFFF",
+                    "KFFFFF    S    FFFFFF",
+                    "CFFFFF    F    FFFFFF",
+                    "IFFFFF    F    FFFFFF",
+                    "FFFFFF    F    FFFFFF",
+                    "FFFFFF    F    FFFFFF",
+                    "FFFFFFFFFFFFFFFFFFFFF",
+                    "FFFFFF         FFFFFF"
+            )
             .fixedLayer('B',
-                    "QQQQQ",
-                    "QDMDQ",
-                    "QMQMQ",
-                    "QDMDQ",
-                    "QQQQQ")
+                    "FFFFFF         FFFFFF",
+                    "F    FFFFFFFFFFF    F",
+                    "F    F         F    F",
+                    "F    F         F    F",
+                    "F    F         F    F",
+                    "F    F         F    F",
+                    "F    F         F    F",
+                    "F    F         F    F",
+                    "F    F         F    F",
+                    "F    F         F    F",
+                    "F    F         F    F",
+                    "F    FFFFFFFFFFF    F",
+                    "FFFFFF         FFFFFF"
+            )
             .fixedLayer('C',
-                    "QQQQQ",
-                    "QMDMQ",
-                    "DQSQD",
-                    "QMDMQ",
-                    "QQQQQ")
+                    "                     ",
+                    "    FFFFFFFFFFFFF    ",
+                    "    F           F    ",
+                    "    F           F    ",
+                    "    F           F    ",
+                    "    F           F    ",
+                    "    F           F    ",
+                    "    F           F    ",
+                    "    F           F    ",
+                    "    F           F    ",
+                    "    F           F    ",
+                    "    FFFFFFFFFFFFF    ",
+                    "                     "
+            )
+            // Opposed phase coils and anchor frames.
             .fixedLayer('D',
-                    "QQQQQ",
-                    "QQQQQ",
-                    "QQQQQ",
-                    "QQQQQ",
-                    "QQQQQ")
+                    "                     ",
+                    "    Q           Q    ",
+                    "    Q           Q    ",
+                    "    Q           Q    ",
+                    "    D           D    ",
+                    "                     ",
+                    "                     ",
+                    "                     ",
+                    "    D           D    ",
+                    "    Q           Q    ",
+                    "    Q           Q    ",
+                    "    Q           Q    ",
+                    "                     "
+            )
+            .fixedLayer('E',
+                    "                     ",
+                    "    Q           Q    ",
+                    "    Q           Q    ",
+                    "    M           M    ",
+                    "                     ",
+                    "                     ",
+                    "                     ",
+                    "                     ",
+                    "                     ",
+                    "    M           M    ",
+                    "    Q           Q    ",
+                    "    Q           Q    ",
+                    "                     "
+            )
+            .fixedLayer('F',
+                    "                     ",
+                    "    Q           Q    ",
+                    "    Q           Q    ",
+                    "    Q           Q    ",
+                    "    Q           Q    ",
+                    "    Q           Q    ",
+                    "    SAAAAAAAAAAAS    ",
+                    "    Q           Q    ",
+                    "    Q           Q    ",
+                    "    Q           Q    ",
+                    "    Q           Q    ",
+                    "    Q           Q    ",
+                    "                     "
+            )
+            .fixedLayer('G',
+                    "                     ",
+                    "    F           F    ",
+                    "                     ",
+                    "                     ",
+                    "                     ",
+                    "                     ",
+                    "                     ",
+                    "                     ",
+                    "                     ",
+                    "                     ",
+                    "                     ",
+                    "    F           F    ",
+                    "                     "
+            )
             .where('Q', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31111, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('D', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31121, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('M', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31122, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('S', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31112, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('E', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31000, MultiTileEntityMultiBlockPart.ONLY_ENERGY_IN, 0)))
             .where('I', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31000, MultiTileEntityMultiBlockPart.ONLY_ITEM_FLUID, 0)))
-            .where('C', new ComputePartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31111, MultiTileEntityMultiBlockPart.NOTHING, 0)))
-            .setOffset(-2, 0, -2);
+            .where('C', new ComputePartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18002)))
+            .where('F', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18002)))
+            .where('K', new ControllerPredicate())
+            .where('A', new AirPredicate())
+            .setOffset(-6, 0, 0);
 
     private final List<ChunkCoordinates> computeNodesCoord = new ArrayList<>();
     private long computePowerNeeded = COMPUTE_PER_TICK;

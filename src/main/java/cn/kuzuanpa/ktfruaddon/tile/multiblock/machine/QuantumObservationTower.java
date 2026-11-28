@@ -15,6 +15,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.AirPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.ControllerPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.PartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.SpecialPartPredicate;
@@ -43,7 +44,7 @@ import java.util.Map;
 
 import static gregapi.data.CS.*;
 
-/** Q3-01. Fixed 3x3x5 observation tower; the controller occupies K in the middle layer. */
+/** An open observation tower with its controller on the front of the base. */
 public class QuantumObservationTower extends TileEntityBaseControlledMachine implements SpecialPartPredicate.IReceiveSpecialPart {
     private ChunkCoordinates lastFailedPos;
     private final List<ChunkCoordinates> computeNodesCoord = new ArrayList<>();
@@ -51,34 +52,160 @@ public class QuantumObservationTower extends TileEntityBaseControlledMachine imp
     private boolean computePowerEnough;
 
     static {
-        LH.add("ktfru.tooltip.multiblock.quantumobservation.4", "Needs a compute part in the floor slot and 65,536 Normal compute/tick while running.");
+        LH.add("ktfru.tooltip.multiblock.quantumobservation.4", "Install a compute part beside the controller. Operating demand is 65,536 Normal compute per tick.");
         LH.add("ktfru.tooltip.multiblock.quantumobservation.5", "Energy port accepts 16,384 EU/t; observation data leaves through the item/fluid port.");
         LH.add("ktfru.observation.status.compute", "Normal compute per tick:");
         LH.add("ktfru.observation.status.insufficient", "Insufficient Normal compute");
         LH.add("ktfru.observation.status.ready", "Structure complete, compute available");
     }
 
-    private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABCDE")
+    private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABCCDEFDDGHDFDDIDJKLM")
+            // Service base, with the compute node on the front beside the controller.
             .fixedLayer('A',
-                    "WWW",
-                    "WXW",
-                    "WEW")
+                    "  IFFFI  ",
+                    " FFFFFFF ",
+                    "FFFFFFFFF",
+                    "EFFFFFFFF",
+                    "KFFFFFFFF",
+                    "XFFFFFFFF",
+                    "EFFFFFFFF",
+                    " FFFFFFF ",
+                    "  IFFFI  "
+            )
             .fixedLayer('B',
-                    "WIW",
-                    "BSB",
-                    "WIW")
+                    "  FFFFF  ",
+                    " F  F  F ",
+                    "F FWFWF F",
+                    "F WB BW F",
+                    "FFF   FFF",
+                    "F WB BW F",
+                    "F FWFWF F",
+                    " F  F  F ",
+                    "  FFFFF  "
+            )
             .fixedLayer('C',
-                    "RCR",
-                    "DKS",
-                    "RCR")
+                    "         ",
+                    "         ",
+                    "  FWWWF  ",
+                    "  W   W  ",
+                    "  W   W  ",
+                    "  W   W  ",
+                    "  FWWWF  ",
+                    "         ",
+                    "         "
+            )
+            // Open shaft and offset readout coils.
             .fixedLayer('D',
-                    "WIW",
-                    "BSB",
-                    "WIW")
+                    "         ",
+                    "         ",
+                    "  F   F  ",
+                    "         ",
+                    "    A    ",
+                    "         ",
+                    "  F   F  ",
+                    "         ",
+                    "         "
+            )
             .fixedLayer('E',
-                    "WWW",
-                    "WEW",
-                    "WWW")
+                    "         ",
+                    "         ",
+                    "  FFFFF  ",
+                    "  C   F  ",
+                    "  F A F  ",
+                    "  F   F  ",
+                    "  FFFFF  ",
+                    "         ",
+                    "         "
+            )
+            .fixedLayer('F',
+                    "         ",
+                    "         ",
+                    "  W   F  ",
+                    "  WR     ",
+                    "    A    ",
+                    "         ",
+                    "  F   F  ",
+                    "         ",
+                    "         "
+            )
+            .fixedLayer('G',
+                    "         ",
+                    "         ",
+                    "  F   F  ",
+                    "         ",
+                    "    A    ",
+                    "     RW  ",
+                    "  F   W  ",
+                    "         ",
+                    "         "
+            )
+            .fixedLayer('H',
+                    "         ",
+                    "         ",
+                    "  FFFFF  ",
+                    "  F   F  ",
+                    "  F A F  ",
+                    "  F   C  ",
+                    "  FFFFF  ",
+                    "         ",
+                    "         "
+            )
+            .fixedLayer('I',
+                    "         ",
+                    "         ",
+                    "  FFFFF  ",
+                    "  F   F  ",
+                    "  F A F  ",
+                    "  F  RW  ",
+                    "  FFFFW  ",
+                    "         ",
+                    "         "
+            )
+            // Downward-facing observation head.
+            .fixedLayer('J',
+                    "         ",
+                    "         ",
+                    "  WWWWW  ",
+                    "  W W W  ",
+                    "  W S W  ",
+                    "  W W W  ",
+                    "  WWWWW  ",
+                    "         ",
+                    "         "
+            )
+            .fixedLayer('K',
+                    "         ",
+                    "         ",
+                    "   WWW   ",
+                    "  WWSWW  ",
+                    "  WWDWW  ",
+                    "  WWSWW  ",
+                    "   WWW   ",
+                    "         ",
+                    "         "
+            )
+            .fixedLayer('L',
+                    "         ",
+                    "         ",
+                    "    W    ",
+                    "   WFW   ",
+                    "  WF FW  ",
+                    "   WFW   ",
+                    "    W    ",
+                    "         ",
+                    "         "
+            )
+            .fixedLayer('M',
+                    "         ",
+                    "         ",
+                    "         ",
+                    "   FFF   ",
+                    "   FFF   ",
+                    "   FFF   ",
+                    "         ",
+                    "         ",
+                    "         "
+            )
             .where('W', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31111, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('B', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31112, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('C', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31113, MultiTileEntityMultiBlockPart.NOTHING, 0)))
@@ -87,9 +214,11 @@ public class QuantumObservationTower extends TileEntityBaseControlledMachine imp
             .where('S', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31116, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('E', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31000, MultiTileEntityMultiBlockPart.ONLY_ENERGY_IN, 0)))
             .where('I', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31000, MultiTileEntityMultiBlockPart.ONLY_ITEM_FLUID, 0)))
-            .where('X', new ComputePartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31111, MultiTileEntityMultiBlockPart.NOTHING, 0)))
+            .where('X', new ComputePartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18002)))
             .where('K', new ControllerPredicate())
-            .setOffset(-1, -2, -1);
+            .where('F', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18002)))
+            .where('A', new AirPredicate())
+            .setOffset(-4, 0, 0);
 
     @Override
     public boolean checkStructure2(ChunkCoordinates aClickedAt, Entity aPlayer, IInventory aInventory) {

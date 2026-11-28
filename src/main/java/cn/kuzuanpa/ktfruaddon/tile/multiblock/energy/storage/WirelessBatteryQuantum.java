@@ -35,14 +35,6 @@ public class WirelessBatteryQuantum extends WirelessBatteryBase {
     public static final String NBT_STORED_ENERGY_TYPE = "ktfru.wireless.storedEnergyType";
     public int mChannel = 31113, mReadout = 31114;
 
-    private static final String[] CORE_LAYER = {
-            "SSSSS",
-            "SPPPS",
-            "SPRPS",
-            "SPPPS",
-            "SSSSS"
-    };
-
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {
         super.readFromNBT2(aNBT);
@@ -66,17 +58,117 @@ public class WirelessBatteryQuantum extends WirelessBatteryBase {
 
     @Override
     protected IStringBaseStructure createStructure() {
-        return new LayerStructure(StructureContext.Axis.Y).layerRule("ABCCCD")
-                .fixedLayer('A', "XWWSS", "WSSSS", "SSSSS", "SSSSS", "SSSSS")
-                .fixedLayer('B', "SSSSS", "SSSSS", "SSSSS", "SSSSS", "SSSSS")
-                .fixedLayer('C', CORE_LAYER)
-                .fixedLayer('D', "SSSSS", "SSSSS", "SSSSS", "SSSSS", "SSSSS")
+        return new LayerStructure(StructureContext.Axis.Y).layerRule("ABCDEDDFGHDEDDFGHDEDDFGHDEIJK")
+                // Open service plinth and energy inputs.
+                .fixedLayer('A',
+                        " SSSSS ",
+                        "W   S S",
+                        "S   S S",
+                        "XSSSSSW",
+                        "S   S S",
+                        "W   S S",
+                        " SSSSS "
+                )
+                .fixedLayer('B',
+                        "   S   ",
+                        " VSSSV ",
+                        " S  SS ",
+                        "SS  SSS",
+                        " S  SS ",
+                        " VSSSV ",
+                        "   S   "
+                )
+                .fixedLayer('C',
+                        "       ",
+                        "    S  ",
+                        "  VVS  ",
+                        " SSSSS ",
+                        "  VVS  ",
+                        "    S  ",
+                        "       "
+                )
+                // Narrow spine with two glass supports.
+                .fixedLayer('D',
+                        "       ",
+                        "       ",
+                        "    V  ",
+                        "   S   ",
+                        "    V  ",
+                        "       ",
+                        "       "
+                )
+                .fixedLayer('E',
+                        "       ",
+                        "       ",
+                        "   SV  ",
+                        "   SS  ",
+                        "   SV  ",
+                        "       ",
+                        "       "
+                )
+                .fixedLayer('F',
+                        "       ",
+                        "   V   ",
+                        "   VV  ",
+                        " VVSVV ",
+                        "   VV  ",
+                        "   V   ",
+                        "       "
+                )
+                // Entanglement modules ring the readout coil.
+                .fixedLayer('G',
+                        "       ",
+                        "   P   ",
+                        "  PVP  ",
+                        " PVRVP ",
+                        "  PVP  ",
+                        "   P   ",
+                        "       "
+                )
+                .fixedLayer('H',
+                        "       ",
+                        "       ",
+                        "   VV  ",
+                        "  VSV  ",
+                        "   VV  ",
+                        "       ",
+                        "       "
+                )
+                // Antenna cap.
+                .fixedLayer('I',
+                        "       ",
+                        "       ",
+                        "    S  ",
+                        "  VVSV ",
+                        "    S  ",
+                        "       ",
+                        "       "
+                )
+                .fixedLayer('J',
+                        "       ",
+                        "       ",
+                        "   V   ",
+                        "  SSS  ",
+                        "   V   ",
+                        "       ",
+                        "       "
+                )
+                .fixedLayer('K',
+                        "       ",
+                        "       ",
+                        "       ",
+                        "   S   ",
+                        "       ",
+                        "       ",
+                        "       "
+                )
                 .where('X', new ControllerPredicate())
                 .where('W', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, mWall, MultiTileEntityMultiBlockPart.ONLY_ENERGY_IN)))
                 .where('S', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, mWall)))
                 .where('P', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, mChannel)))
                 .where('R', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, mReadout)))
-                .setOffset(0, 0, 0);
+                .where('V', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31056)))
+                .setOffset(-3, 0, 0);
     }
 
     @Override

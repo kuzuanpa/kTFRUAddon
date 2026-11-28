@@ -5,6 +5,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructur
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.AirPredicate;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.ControllerPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.PartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.special.ComputePartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
@@ -13,8 +14,8 @@ import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 /** A distributed fault-tolerant quantum dome with four independent correction wings. */
 public class QuantumComputeControllerT4 extends QuantumComputeController {
     private static final IStringBaseStructure STRUCTURE = new LayerStructure(StructureContext.Axis.Y).layerRule("ABCDEFGHIJK")
-            .fixedLayer('A', "      WWW      ", "   WWWWWWWWW   ", "  WWW     WWW  ", " WWW       WWW ", " WW         WW ", "WW           WW", "WW           WW", "WW           WW", " WW         WW ", " WWW       WWW ", "  WWW     WWW  ", "   WWWWWWWWW   ", "      WWW      ")
-            .fixedLayer('B', "      WQW      ", "   WW     WW   ", "  W         W  ", " W           W ", "W K         K W", "W             W", "W             W", "W K           W", "W             W", " W           W ", "  W         W  ", "   WW     WW   ", "      WQW      ")
+            .fixedLayer('A', "      WWW      ", "   WWWWWWWWW   ", "  WWW     WWW  ", " WWW       WWW ", " WW         WW ", "KW           WW", "XW           WW", "KW           WW", " WW         WW ", " WWW       WWW ", "  WWW     WWW  ", "   WWWWWWWWW   ", "      WWW      ")
+            .fixedLayer('B', "      WQW      ", "   WW     WW   ", "  W         W  ", " W           W ", "W             W", "K             W", "W             W", "K             W", "W             W", " W           W ", "  W         W  ", "   WW     WW   ", "      WQW      ")
             .fixedLayer('C', "      WUW      ", "   W A A A W   ", "  W A     A W  ", " W A       A W ", "U A    F    A U", "W A   Q Q   A W", "U    Q   Q    U", "W A   Q Q   A W", "U A    F    A U", " W A       A W ", "  W A     A W  ", "   W A A A W   ", "      WUW      ")
             .fixedLayer('D', "      WUW      ", "   W A A A W   ", "  U A     A U  ", " W A   F   A W ", "U A  F Q F  A U", " W A Q   Q A W ", "U   Q Q Q Q   U", " W A Q   Q A W ", "U A  F Q F  A U", " W A   F   A W ", "  U A     A U  ", "   W A A A W   ", "      WUW      ")
             .fixedLayer('E', "      WUW      ", "   U A A A U   ", "  W A     A W  ", " U A   F   A U ", "W A  F Q F  A W", " U A Q   Q A U ", "W  Q QQQQQ Q  W", " U A Q   Q A U ", "W A  F Q F  A W", " U A   F   A U ", "  W A     A W  ", "   U A A A U   ", "      WUW      ")
@@ -28,6 +29,7 @@ public class QuantumComputeControllerT4 extends QuantumComputeController {
             .where('U', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31077)))
             .where('F', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31078)))
             .where('Q', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31079)))
+            .where('X', new ControllerPredicate())
             .where('K', new ComputePartPredicate())
             .where('A', new AirPredicate())
             .setOffset(-6, 0, 0);
