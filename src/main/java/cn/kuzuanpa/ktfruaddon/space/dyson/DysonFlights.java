@@ -41,7 +41,7 @@ public final class DysonFlights {
     private final PriorityQueue<Flight> arrivals = new PriorityQueue<>(Comparator
             .comparingLong((Flight f) -> f.due).thenComparingLong(f -> f.id));
     private final LinkedHashMap<Long, Flight> returns = new LinkedHashMap<>();
-    private final Map<UUID, LinkedHashMap<Long, Flight>> telemetry = new HashMap<>();
+    private final NavigableMap<Long, Flight> telemetry = new TreeMap<>();
     private final Map<UUID, NBTTagCompound> surveys = new HashMap<>();
     private final Set<UUID> collectingSurveys = new HashSet<>();
     private final Set<Long> collecting = new HashSet<>();
@@ -91,7 +91,7 @@ public final class DysonFlights {
 
     private void indexOutput(Flight flight) {
         if (flight.cargo == PROBE && flight.state == State.DELIVERED && flight.telemetryBatch == null) {
-            telemetry.computeIfAbsent(flight.research, key -> new LinkedHashMap<>()).put(flight.id, flight);
+            telemetry.put(flight.id, flight);
         }
         if (flight.returnCargo > 0 || flight.returnFuel > 0) returns.put(flight.id, flight);
     }
@@ -169,9 +169,8 @@ public final class DysonFlights {
         return budget;
     }
 
-    Flight nextOutput(UUID research) {
-        Map<Long, Flight> samples = telemetry.get(research);
-        if (samples != null) for (Flight flight : samples.values()) if (!collecting.contains(flight.id)) return flight;
+    private Flight nextOutput() {
+        for (Flight flight : telemetry.values()) if (!collecting.contains(flight.id)) return flight;
         for (Flight flight : returns.values()) if (!collecting.contains(flight.id)) return flight;
         return null;
     }
@@ -196,9 +195,7 @@ public final class DysonFlights {
         Flight flight = history.get(batch.flightId);
         if (batch.cargo == TELEMETRY) {
             flight.telemetryBatch = batch.id;
-            Map<Long, Flight> samples = telemetry.get(flight.research);
-            samples.remove(flight.id);
-            if (samples.isEmpty()) telemetry.remove(flight.research);
+            telemetry.remove(flight.id);
         } else if (batch.cargo == FUEL) {
             flight.returnFuel = 0;
         } else {
@@ -238,9 +235,11 @@ public final class DysonFlights {
         return viewing;
     }
 
-    boolean hasSurvey(UUID research, UUID batch) {
-        NBTTagCompound survey = surveys.get(research);
-        if (batch == null || survey == null) return false;
+    boolean hasSurvey(UUID batch) {
+        return batch != null && surveys.values().stream().anyMatch(survey -> matchesSurvey(survey, batch));
+    }
+
+    private static boolean matchesSurvey(NBTTagCompound survey, UUID batch) {
         if (batch.equals(readUuid(survey, "issued"))) return true;
         NBTTagList earlier = survey.getTagList("earlier", NBT.TAG_COMPOUND);
         for (int i = 0; i < earlier.tagCount(); i++) if (batch.equals(readUuid(earlier.getCompoundTagAt(i), "issued"))) return true;
@@ -421,16 +420,20 @@ public final class DysonFlights {
         }
     }
 
-    Handoff output(UUID station, UUID operator, UUID research, int dimension, int x, int y, int z) {
-        Flight flight = nextOutput(research);
+    Handoff output(UUID station, UUID operator, int dimension, int x, int y, int z) {
+        Flight flight = nextOutput();
         if (flight == null) {
-            NBTTagCompound survey = surveys.get(research);
-            if (survey == null || readUuid(survey, "issued") != null || collectingSurveys.contains(research)) return null;
-            return new Handoff(UUID.randomUUID(), station, operator, research, -1, SURVEY, 1, 0, 0, dimension, x, y, z, 0);
+            for (Map.Entry<UUID, NBTTagCompound> entry : surveys.entrySet()) {
+                UUID sampleOwner = entry.getKey();
+                if (readUuid(entry.getValue(), "issued") == null && !collectingSurveys.contains(sampleOwner)) {
+                    return new Handoff(UUID.randomUUID(), station, operator, sampleOwner, -1, SURVEY, 1, 0, 0, dimension, x, y, z, 0);
+                }
+            }
+            return null;
         }
         boolean sample = flight.cargo == PROBE && flight.state == State.DELIVERED;
         int cargo = sample ? TELEMETRY : flight.returnCargo > 0 ? flight.cargo : FUEL;
         int count = sample ? 1 : cargo == FUEL ? flight.returnFuel : flight.returnCargo;
-        return new Handoff(UUID.randomUUID(), station, operator, research, flight.id, cargo, count, 0, 0, dimension, x, y, z, 0);
+        return new Handoff(UUID.randomUUID(), station, operator, flight.research, flight.id, cargo, count, 0, 0, dimension, x, y, z, 0);
     }
 }

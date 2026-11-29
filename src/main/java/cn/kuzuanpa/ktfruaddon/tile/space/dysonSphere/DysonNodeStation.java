@@ -1,5 +1,6 @@
 package cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere;
 
+import cn.kuzuanpa.ktfruaddon.api.tile.IResearchDatabase;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.client.gui.ContainerClientDysonNodeStation;
 import cn.kuzuanpa.ktfruaddon.client.gui.ContainerCommonDysonNodeStation;
@@ -60,27 +61,25 @@ public abstract class DysonNodeStation extends DysonMachine {
         if (target < 0 || request.starId != target) return NO_STAR;
         if (request.revision != projects.revision(target)) return STALE;
         if (!allowed(projects, target, actor)) return NO_PERMISSION;
+        if (!IResearchDatabase.isResearchUnlockedAdjacent(this, DysonResearch.STRUCTURE)) return NO_RESEARCH;
         if (request.operation == DysonProjects.Operation.BIND) {
-            UUID tree = access(player, DysonResearch.STRUCTURE);
-            if (!DysonResearch.structureAccess(tree, target)) return NO_RESEARCH;
             star = target;
             operator = actor;
-            research = tree;
             if (station == null) station = UUID.randomUUID();
             markDirty();
             return OK;
         }
-        if (station == null || star != target || !DysonResearch.structureAccess(research, target)) return NO_RESEARCH;
+        if (station == null || star != target) return NO_RESEARCH;
         switch (request.operation) {
             case BUILD:
-                if (isAssembly()) return projects.build(star, request.x, request.y, actor, station, research, rotation());
+                if (isAssembly()) return projects.build(star, request.x, request.y, actor, station, rotation());
                 break;
             case TOGGLE_NODE:
                 if (isAssembly()) return projects.toggleNode(star, request.x, request.y, actor);
                 break;
             case DEPART:
                 if (this instanceof DysonDockingStation && getStateOnOff()) {
-                    return projects.depart(star, request.x, request.y, player, research, (DysonDockingStation) this);
+                    return projects.depart(star, request.x, request.y, player, (DysonDockingStation) this);
                 }
                 break;
             default: break;

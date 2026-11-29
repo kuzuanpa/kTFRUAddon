@@ -3,7 +3,6 @@ package cn.kuzuanpa.ktfruaddon.tile.research;
 import cn.kuzuanpa.ktfruaddon.api.code.ItemType;
 import cn.kuzuanpa.ktfruaddon.api.research.ResearchProject;
 import cn.kuzuanpa.ktfruaddon.api.tile.IResearchDatabase;
-import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
 import gregapi.old.Textures;
 import gregapi.render.BlockTextureDefault;
 import gregapi.render.BlockTextureMulti;
@@ -11,24 +10,26 @@ import gregapi.render.IIconContainer;
 import gregapi.render.ITexture;
 import net.minecraft.block.Block;
 
-import java.util.UUID;
-
 public class ResearchDatabaseOnline extends ResearchTableBase implements IResearchDatabase {
 
+    @Override
     public boolean isItemUnlocked(ItemType singleItem) {
-        if (getMonitor() == null || getMonitor().theTree == null) return false;
-        int requirement = DysonResearch.requirement(singleItem);
-        if (requirement != 0) return getDysonResearch(requirement) != null;
-        for (ResearchProject project : getMonitor().theTree.allResearch.values()){
-            if (!project.isUnlocked || !project.unlockItems.contains(singleItem))continue;
+        ResearchTreeMonitor monitor = getMonitor();
+        if (monitor == null || monitor.theTree == null) return false;
+        for (ResearchProject project : monitor.theTree.allResearch.values()){
+            if (!project.isCompleted || !project.unlockItems.contains(singleItem))continue;
             return true;
         }
         return false;
     }
 
-    @Override public UUID getDysonResearch(int printId) {
-        if (worldObj == null || !worldObj.blockExists(xCoord, yCoord, zCoord) || worldObj.getTileEntity(xCoord, yCoord, zCoord) != this) return null;
-        return getMonitor() == null ? null : DysonResearch.certify(getMonitor().theTree, printId);
+    @Override public boolean isResearchUnlocked(int id) {
+        ResearchTreeMonitor monitor = getMonitor();
+        if (id < 0 || monitor == null || monitor.isInvalid() || monitor.theTree == null) return false;
+        for (ResearchProject project : monitor.theTree.allResearch.values()) {
+            if (project.printItemMeta == id && project.isCompleted) return true;
+        }
+        return false;
     }
 
     // Icons

@@ -81,7 +81,7 @@ public final class DysonLightReceiver extends DysonMachine {
             waste = light * (1 - efficiency);
             energy += generated;
         }
-        if (emitted > 0 && light > 0) projects.recordSurvey(star, research, light, emitted);
+        if (emitted > 0 && light > 0) projects.recordSurvey(star, light, emitted);
         running = light > 0 || emitted > 0;
         if (running) markDirty();
         else status = room <= 0 ? MachineStatus.OUTPUT_BLOCKED_ENERGY : MachineStatus.NO_RECIPE;

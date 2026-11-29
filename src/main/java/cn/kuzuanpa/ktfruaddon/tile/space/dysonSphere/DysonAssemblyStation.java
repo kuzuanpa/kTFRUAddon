@@ -1,5 +1,6 @@
 package cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere;
 
+import cn.kuzuanpa.ktfruaddon.api.tile.IResearchDatabase;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
@@ -48,7 +49,7 @@ public final class DysonAssemblyStation extends DysonNodeStation implements ITil
             state = null;
             return;
         }
-        if (!projects.canPlan(star, operator) || !DysonResearch.structureAccess(research, star)) {
+        if (!projects.canPlan(star, operator) || !IResearchDatabase.isResearchUnlockedAdjacent(this, DysonResearch.STRUCTURE)) {
             state = DysonProjects.AssemblyState.UNAUTHORIZED;
             return;
         }

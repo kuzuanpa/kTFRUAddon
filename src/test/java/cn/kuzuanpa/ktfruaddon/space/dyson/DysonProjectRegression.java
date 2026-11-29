@@ -170,15 +170,15 @@ public final class DysonProjectRegression {
         ledger = reloadFlights(ledger);
         flight = ledger.get(flight.id);
         check(ledger.preparing(station) == flight && ledger.cancel(flight, 20), "Pending cancellation failed after restart");
-        DysonFlights.Handoff payload = ledger.output(station, operator, research, 0, 5, 80, 5);
+        DysonFlights.Handoff payload = ledger.output(station, operator, 0, 5, 80, 5);
         check(payload.cargo == DysonFlights.SAIL && payload.count == 4, "Pending cancellation lost its cargo");
         ledger.startHandoff(payload);
         ledger = reloadFlights(ledger);
-        check(ledger.output(station, operator, research, 0, 5, 80, 5) == null, "An unresolved output custody transfer was offered twice");
+        check(ledger.output(station, operator, 0, 5, 80, 5) == null, "An unresolved output custody transfer was offered twice");
         payload = ledger.handoffs.get(station);
         ledger.collect(payload);
         ledger.clearHandoff(payload);
-        DysonFlights.Handoff propellant = ledger.output(station, operator, research, 0, 5, 80, 5);
+        DysonFlights.Handoff propellant = ledger.output(station, operator, 0, 5, 80, 5);
         check(propellant.cargo == DysonFlights.FUEL && propellant.count == 4, "Pending cancellation spent propellant");
         ledger.collect(propellant);
 
@@ -193,10 +193,22 @@ public final class DysonProjectRegression {
         check(ledger.launch(station, returning, 450) && ledger.cancel(ledger.get(returning), 480), "In-flight return request failed");
         ledger = reloadFlights(ledger);
         check(ledger.settle(returning, 510, true).state() == DysonFlights.State.RETURNED, "Return did not finish after restart");
-        DysonFlights.Handoff refund = ledger.output(station, operator, research, 0, 5, 80, 5);
+        DysonFlights.Handoff refund = ledger.output(station, operator, 0, 5, 80, 5);
         check(refund.cargo == DysonFlights.SAIL && refund.count == 4, "Return lost cargo");
         ledger.collect(refund);
-        check(ledger.output(station, operator, research, 0, 5, 80, 5) == null, "In-flight return refunded spent propellant");
+        check(ledger.output(station, operator, 0, 5, 80, 5) == null, "In-flight return refunded spent propellant");
+
+        DysonFlights.Handoff probe = new DysonFlights.Handoff(UUID.randomUUID(), station, operator, research, 0,
+                DysonFlights.PROBE, 1, 1, 64, 0, 5, 80, 5, 220);
+        long probeId = ledger.reserve(probe, 510).id;
+        check(ledger.launch(station, probeId, 510), "Probe launch failed");
+        ledger.settle(probeId, 730, true);
+        ledger = reloadFlights(ledger);
+        DysonFlights.Handoff telemetry = ledger.output(UUID.randomUUID(), UUID.randomUUID(), 0, 5, 80, 5);
+        check(telemetry != null && telemetry.cargo == DysonFlights.TELEMETRY && telemetry.flightId == probeId,
+                "Saved telemetry was unavailable without the original station or research network");
+        ledger.collect(telemetry);
+        check(reloadFlights(ledger).get(probeId).matchesTelemetry(telemetry.id), "Telemetry lost its receipt after reload");
     }
 
     private static DysonFlights reloadFlights(DysonFlights original) throws IOException {
@@ -256,19 +268,19 @@ public final class DysonProjectRegression {
         ledger.orbit.resolve(sector, 128, 128, 300, 300);
         check(!ledger.recordSurvey(research, 301, 100, 0), "A receiver with no usable output recorded field measurements");
         check(ledger.recordSurvey(research, 301, 100, 80), "Field measurements were not registered");
-        DysonFlights.Handoff sample = ledger.output(station, owner, research, 0, 1, 64, 1);
-        check(sample != null && sample.cargo == DysonFlights.SURVEY && ledger.output(station, owner, observer, 0, 1, 64, 1) == null,
-                "A research network could collect another network's measurements");
+        DysonFlights.Handoff sample = ledger.output(station, observer, 0, 1, 64, 1);
+        check(sample != null && sample.cargo == DysonFlights.SURVEY && research.equals(sample.research),
+                "A saved survey could not be collected without the originating research network");
         ledger.startHandoff(sample);
         ledger = reloadFlights(ledger);
-        check(ledger.output(station, owner, research, 0, 1, 64, 1) == null, "Measurements in handoff were offered twice");
+        check(ledger.output(station, owner, 0, 1, 64, 1) == null, "Measurements in handoff were offered twice");
         sample = ledger.handoffs.get(station);
         ledger.collect(sample);
         ledger.clearHandoff(sample);
-        check(ledger.hasSurvey(research, sample.id) && !ledger.hasSurvey(observer, sample.id),
-                "The issued report lost its research network or batch ID");
+        check(ledger.hasSurvey(sample.id) && !ledger.hasSurvey(UUID.randomUUID()),
+                "The issued report lost its batch ID or a fabricated batch was accepted");
         check(!ledger.recordSurvey(research, 302, 100, 80) && ledger.recordSurvey(research, 1600, 100, 80)
-                && ledger.hasSurvey(research, sample.id), "A subsequent observation invalidated an existing report");
+                && ledger.hasSurvey(sample.id), "A subsequent observation invalidated an existing report");
     }
 
     private static void checkOrbitalConstructionCargo() throws IOException {
@@ -291,7 +303,7 @@ public final class DysonProjectRegression {
         id = ledger.reserve(kit, 401).id;
         check(ledger.launch(station, id, 601), "Prefab could not depart");
         ledger.settle(id, 801, false);
-        DysonFlights.Handoff refund = ledger.output(station, operator, research, 0, 5, 80, 5);
+        DysonFlights.Handoff refund = ledger.output(station, operator, 0, 5, 80, 5);
         check(ledger.prefabs == 0 && refund != null && refund.cargo == DysonFlights.PREFAB && refund.count == 1,
                 "Lost target did not return the prefab");
     }

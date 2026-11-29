@@ -4,7 +4,6 @@ import cn.kuzuanpa.ktfruaddon.api.code.ItemType;
 import cn.kuzuanpa.ktfruaddon.api.research.ResearchItemManager;
 import cn.kuzuanpa.ktfruaddon.api.tile.IResearchDatabase;
 import cn.kuzuanpa.ktfruaddon.item.items.research.ItemResearchBase;
-import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
 import gregapi.gui.ContainerClientDefault;
 import gregapi.gui.ContainerCommonDefault;
 import gregapi.old.Textures;
@@ -21,7 +20,6 @@ import net.minecraft.nbt.NBTTagCompound;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static gregapi.data.CS.T;
 
@@ -29,16 +27,16 @@ public class ResearchDatabaseItem extends TileEntityBase09FacingSingle implement
     public List<ItemType> cachedItems = new ArrayList<>();
     @Override
     public boolean isItemUnlocked(ItemType singleItem) {
-        int requirement = DysonResearch.requirement(singleItem);
-        return requirement == 0 ? cachedItems.contains(singleItem) : getDysonResearch(requirement) != null;
+        return cachedItems.contains(singleItem);
     }
-    @Override public UUID getDysonResearch(int printId) {
-        if (worldObj == null || !worldObj.blockExists(xCoord, yCoord, zCoord) || worldObj.getTileEntity(xCoord, yCoord, zCoord) != this) return null;
+
+    @Override public boolean isResearchUnlocked(int id) {
         for (int slot = 0; slot < getSizeInventory(); slot++) {
-            UUID tree = DysonResearch.printAccess(getStackInSlot(slot), printId);
-            if (tree != null) return tree;
+            if (!slotHas(slot)) continue;
+            ItemStack stack = slot(slot);
+            if (stack.stackSize > 0 && stack.getItem() instanceof ItemResearchBase && stack.getItemDamage() == id) return true;
         }
-        return null;
+        return false;
     }
 
     @Override public String getTileEntityName() {return "ktfru.multitileentity.research.database.item";}

@@ -40,7 +40,6 @@ public final class DysonProjects extends WorldSavedData {
     private int lastFlightStar = Integer.MIN_VALUE;
     private final Map<Integer, StellarBody> publishedStars = new HashMap<>();
     private final Set<Integer> changedBlueprints = new HashSet<>();
-    private final Map<UUID, Integer> certifiedResearch = new HashMap<>();
     private final Map<UUID, Integer> telemetryTargets = new HashMap<>();
     private final DysonDocking docking = new DysonDocking();
     private long clock;
@@ -132,14 +131,11 @@ public final class DysonProjects extends WorldSavedData {
     public static int orbitWidth() {return DysonOrbit.WIDTH;}
     public static int orbitHeight() {return DysonOrbit.HEIGHT;}
 
-    void certifyResearch(UUID tree, int level) {
-        if (certifiedResearch.getOrDefault(tree, 0) >= level) return;
-        certifiedResearch.put(tree, level);
-        markDirty();
+    void setTelemetryTarget(UUID tree, int starId) {
+        if (telemetryTargets.putIfAbsent(tree, starId) == null) markDirty();
     }
 
-    boolean hasCertifiedResearch(UUID tree, int level) {return certifiedResearch.getOrDefault(tree, 0) >= level;}
-    boolean isTelemetryTarget(UUID tree, int starId) {return Integer.valueOf(starId).equals(telemetryTargets.get(tree));}
+    boolean matchesTelemetryStar(UUID tree, int starId) {return telemetryTargets.getOrDefault(tree, starId) == starId;}
 
     public DysonFlights flights(int starId) {
         Project project = projects.get(starId);
@@ -151,42 +147,35 @@ public final class DysonProjects extends WorldSavedData {
         return flights == null ? null : flights.handoffs.get(station);
     }
 
-    public Result reserve(int starId, UUID station, UUID operator, UUID research, int cargo, int count, int fuel,
+    public Result reserve(int starId, UUID station, UUID operator, int cargo, int count, int fuel,
                           int column, int row, int dimension, int x, int y, int z, int travel) {
         if (!canLaunch(starId, operator)) return Result.NO_PERMISSION;
-        if (!DysonOrbit.valid(column, row) || count < 1 || travel < 1 || research == null
+        if (!DysonOrbit.valid(column, row) || count < 1 || travel < 1
                 || (cargo != DysonFlights.PROBE && cargo != DysonFlights.SAIL && !DysonFlights.constructionCargo(cargo))
                 || count > (cargo == DysonFlights.PROBE ? 1 : DysonFlights.CRATES) || fuel != count) return Result.INVALID;
         Project project = projects.get(starId);
-        if (project == null) return Result.INVALID;
-        if (DysonFlights.constructionCargo(cargo)) {
-            if (!DysonResearch.structureAccess(research, starId)) return Result.NO_RESEARCH;
-            if (!hasBlueprint(project, column, row)) return Result.INVALID;
-        }
+        if (project == null || project.owner == null) return Result.INVALID;
+        if (DysonFlights.constructionCargo(cargo) && !hasBlueprint(project, column, row)) return Result.INVALID;
         DysonFlights flights = project.flights;
         if (flights.handoffs.containsKey(station) || flights.pendingOrder(station)) return Result.BUSY;
         if (flights.full()) return Result.CAPACITY;
-        DysonFlights.Handoff batch = new DysonFlights.Handoff(UUID.randomUUID(), station, operator, research, 0,
+        DysonFlights.Handoff batch = new DysonFlights.Handoff(UUID.randomUUID(), station, operator, project.owner, 0,
                 cargo, count, fuel, DysonOrbit.index(column, row), dimension, x, y, z, travel);
-        boolean setsTarget = cargo == DysonFlights.PROBE && !telemetryTargets.containsKey(research);
-        if (setsTarget) telemetryTargets.put(research, starId);
-        Result result = startHandoff(project, batch);
-        if (setsTarget && result != Result.OK) telemetryTargets.remove(research);
-        return result;
+        return startHandoff(project, batch);
     }
 
-    public Result collect(int starId, UUID station, UUID operator, UUID research, int dimension, int x, int y, int z) {
+    public Result collect(int starId, UUID station, UUID operator, boolean canCollectAcceptance, int dimension, int x, int y, int z) {
         if (!canLaunch(starId, operator)) return Result.NO_PERMISSION;
         Project project = projects.get(starId);
         if (project == null) return Result.INVALID;
         if (project.flights.handoffs.containsKey(station)) return Result.BUSY;
-        DysonFlights.Handoff batch = project.flights.output(station, operator, research, dimension, x, y, z);
-        if (batch == null && DysonResearch.structureAccess(research, starId)) {
+        DysonFlights.Handoff batch = project.flights.output(station, operator, dimension, x, y, z);
+        if (batch == null && canCollectAcceptance) {
             for (DysonConstruction.Node node : project.construction.nodes.values()) {
                 long id = -2L - node.index;
-                if (!node.accepted || node.receipt != null || !research.equals(node.research)
+                if (!node.accepted || node.receipt != null
                         || project.flights.handoffs.values().stream().anyMatch(other -> other.flightId == id)) continue;
-                batch = new DysonFlights.Handoff(UUID.randomUUID(), station, operator, research, id, DysonFlights.ACCEPTANCE,
+                batch = new DysonFlights.Handoff(UUID.randomUUID(), station, operator, node.research, id, DysonFlights.ACCEPTANCE,
                         1, 0, node.index, dimension, x, y, z, 0);
                 break;
             }
@@ -275,14 +264,14 @@ public final class DysonProjects extends WorldSavedData {
         return flight != null && flight.state() == DysonFlights.State.DELIVERED ? flight : null;
     }
 
-    public void recordSurvey(int starId, UUID research, double light, long receivedEu) {
+    public void recordSurvey(int starId, double light, long receivedEu) {
         Project project = projects.get(starId);
-        if (project != null && project.flights.recordSurvey(research, clock, light, receivedEu)) changed(project);
+        if (project != null && project.owner != null && project.flights.recordSurvey(project.owner, clock, light, receivedEu)) changed(project);
     }
 
-    public boolean hasSurvey(int starId, UUID research, UUID batch) {
+    public boolean hasSurvey(int starId, UUID batch) {
         DysonFlights flights = flights(starId);
-        return flights != null && flights.hasSurvey(research, batch);
+        return flights != null && flights.hasSurvey(batch);
     }
 
     public double takeLight(int starId, int distance, double receivedCapacity) {
@@ -464,14 +453,12 @@ public final class DysonProjects extends WorldSavedData {
         if (format != FORMAT) throw new IllegalArgumentException("Unsupported Dyson project format " + format);
         projects.clear();
         docking.load(tag);
-        certifiedResearch.clear();
         telemetryTargets.clear();
         NBTTagList research = tag.getTagList("research", NBT.TAG_COMPOUND);
         for (int i = 0; i < research.tagCount(); i++) {
             NBTTagCompound entry = research.getCompoundTagAt(i);
             UUID tree = readUuid(entry, "tree");
             if (tree == null) continue;
-            if (entry.hasKey("level")) certifiedResearch.put(tree, entry.getInteger("level"));
             if (entry.hasKey("telemetryStar")) telemetryTargets.put(tree, entry.getInteger("telemetryStar"));
         }
         clock = Math.max(0, tag.getLong("clock"));
@@ -537,15 +524,12 @@ public final class DysonProjects extends WorldSavedData {
         }
         tag.setTag("projects", list);
         NBTTagList research = new NBTTagList();
-        Set<UUID> trees = new HashSet<>(certifiedResearch.keySet());
-        trees.addAll(telemetryTargets.keySet());
-        for (UUID tree : trees) {
+        telemetryTargets.forEach((tree, star) -> {
             NBTTagCompound entry = new NBTTagCompound();
             writeUuid(entry, "tree", tree);
-            if (certifiedResearch.containsKey(tree)) entry.setInteger("level", certifiedResearch.get(tree));
-            if (telemetryTargets.containsKey(tree)) entry.setInteger("telemetryStar", telemetryTargets.get(tree));
+            entry.setInteger("telemetryStar", star);
             research.appendTag(entry);
-        }
+        });
         tag.setTag("research", research);
     }
 
@@ -608,10 +592,9 @@ public final class DysonProjects extends WorldSavedData {
         tag.setTag("nodes", list);
     }
 
-    public Result build(int star, int x, int y, UUID player, UUID station, UUID research, int rotation) {
+    public Result build(int star, int x, int y, UUID player, UUID station, int rotation) {
         Project project = projects.get(star);
         if (project == null || !canPlan(star, player)) return Result.NO_PERMISSION;
-        if (!DysonResearch.structureAccess(research, star)) return Result.NO_RESEARCH;
         if (!hasBlueprint(project, x, y)) return Result.INVALID;
         DysonConstruction construction = project.construction;
         int index = y * nodeWidth() + x;
@@ -637,7 +620,7 @@ public final class DysonProjects extends WorldSavedData {
         DysonLayout previous = construction.layout;
         if (previous != null && world.provider.dimensionId != previous.dimension) return Result.NO_STAR;
         if (previous == null) construction.layout = DysonLayout.atSpawn(world, rotation);
-        DysonConstruction.Node node = new DysonConstruction.Node(index, level, station, research, UUID.randomUUID());
+        DysonConstruction.Node node = new DysonConstruction.Node(index, level, station, project.owner, UUID.randomUUID());
         construction.building = node;
         construction.nodes.put(index, node);
         project.flights.structureParts -= cost;
@@ -732,12 +715,11 @@ public final class DysonProjects extends WorldSavedData {
         changed(project);
     }
 
-    public Result depart(int star, int x, int y, EntityPlayerMP player, UUID research, DysonDockingStation station) {
-        if (!DysonResearch.structureAccess(research, star)) return Result.NO_RESEARCH;
+    public Result depart(int star, int x, int y, EntityPlayerMP player, DysonDockingStation station) {
         Project project = projects.get(star);
         if (!canLaunch(star, player.getUniqueID())) return Result.NO_PERMISSION;
         if (project == null || !hasBlueprint(project, x, y)) return Result.INVALID;
-        return docking.depart(this, player, star, y * nodeWidth() + x, research, station);
+        return docking.depart(this, player, star, y * nodeWidth() + x, station);
     }
 
     public boolean matchesAcceptance(int star, UUID research, int index, UUID receipt) {

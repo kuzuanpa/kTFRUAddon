@@ -1,5 +1,6 @@
 package cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere;
 
+import cn.kuzuanpa.ktfruaddon.api.tile.IResearchDatabase;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
 import gregapi.old.Textures;
 import gregapi.render.IIconContainer;
@@ -16,6 +17,6 @@ public final class DysonDockingStation extends DysonNodeStation {
 
     public boolean matchesDock(UUID id, int target) {
         return id != null && id.equals(station) && star == target && target == localStar() && getStateOnOff()
-                && DysonResearch.structureAccess(research, target);
+                && IResearchDatabase.isResearchUnlockedAdjacent(this, DysonResearch.STRUCTURE);
     }
 }

@@ -27,7 +27,7 @@ public final class DysonDocking {
     private static final DamageSource STELLAR_HEAT = new DamageSource("ktfruStellarHeat").setFireDamage().setDamageBypassesArmor();
     private final Map<UUID, Passage> passages = new HashMap<>();
 
-    DysonProjects.Result depart(DysonProjects projects, EntityPlayerMP player, int star, int index, UUID research,
+    DysonProjects.Result depart(DysonProjects projects, EntityPlayerMP player, int star, int index,
                                 DysonDockingStation station) {
         UUID id = player.getUniqueID();
         if (passages.containsKey(id)) return BUSY;
@@ -37,7 +37,7 @@ public final class DysonDocking {
                 MathHelper.floor_double(player.posZ));
         if (!safe(player.worldObj, base.x, base.y, base.z) || !station.matchesDock(station.stationId(), star)) return INVALID;
         if (destination(projects, star, index, true) == null) return NO_LANDING;
-        passages.put(id, new Passage(star, index, research, station.stationId(),
+        passages.put(id, new Passage(star, index, station.stationId(),
                 new Anchor(player.dimension, station.xCoord, station.yCoord, station.zCoord), base, projects.clock() + TRAVEL_TICKS));
         if (!projects.confirmHandoffSave()) {
             passages.remove(id);
@@ -77,7 +77,6 @@ public final class DysonDocking {
                 projects.markDirty();
             }
             boolean valid = admitted && passage.state != State.OUTBOUND && projects.canLaunch(star, id)
-                    && DysonResearch.authorized(passage.research, DysonResearch.STRUCTURE)
                     && destination(projects, star, passage.index, false) != null
                     && construction.walkable(MathHelper.floor_double(player.posX), MathHelper.floor_double(player.posY),
                     MathHelper.floor_double(player.posZ));
@@ -98,7 +97,7 @@ public final class DysonDocking {
         }
         if (projects.clock() < passage.due) return;
         Anchor destination = destination(projects, passage.star, passage.index, true);
-        if (!projects.canLaunch(passage.star, id) || !DysonResearch.authorized(passage.research, DysonResearch.STRUCTURE)
+        if (!projects.canLaunch(passage.star, id)
                 || !atDeparture(player, passage) || destination == null) {
             passages.remove(id);
             projects.markDirty();
@@ -202,7 +201,6 @@ public final class DysonDocking {
             NBTTagCompound entry = new NBTTagCompound();
             writeUuid(entry, "player", id);
             writeUuid(entry, "station", passage.station);
-            writeUuid(entry, "research", passage.research);
             entry.setInteger("star", passage.star);
             entry.setInteger("node", passage.index);
             entry.setInteger("state", passage.state.ordinal());
@@ -219,7 +217,7 @@ public final class DysonDocking {
         NBTTagList list = tag.getTagList("passages", NBT.TAG_COMPOUND);
         for (int i = 0; i < list.tagCount(); i++) {
             NBTTagCompound entry = list.getCompoundTagAt(i);
-            Passage passage = new Passage(entry.getInteger("star"), entry.getInteger("node"), readUuid(entry, "research"),
+            Passage passage = new Passage(entry.getInteger("star"), entry.getInteger("node"),
                     readUuid(entry, "station"), new Anchor(entry.getCompoundTag("dock")),
                     new Anchor(entry.getCompoundTag("base")), entry.getLong("due"));
             passage.state = State.values()[entry.getInteger("state")];
@@ -231,15 +229,14 @@ public final class DysonDocking {
 
     private static final class Passage {
         final int star, index;
-        final UUID research, station;
+        final UUID station;
         final Anchor dock, base;
         long due;
         State state = State.OUTBOUND;
 
-        Passage(int star, int index, UUID research, UUID station, Anchor dock, Anchor base, long due) {
+        Passage(int star, int index, UUID station, Anchor dock, Anchor base, long due) {
             this.star = star;
             this.index = index;
-            this.research = research;
             this.station = station;
             this.dock = dock;
             this.base = base;

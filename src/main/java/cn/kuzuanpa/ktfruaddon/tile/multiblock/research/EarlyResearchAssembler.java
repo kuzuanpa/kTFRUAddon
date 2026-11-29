@@ -1,6 +1,5 @@
 package cn.kuzuanpa.ktfruaddon.tile.multiblock.research;
 
-import cn.kuzuanpa.ktfruaddon.api.code.ItemType;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
@@ -35,28 +34,8 @@ public class EarlyResearchAssembler extends ResearchAssembler implements IMachin
             .where('W', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18010, MultiTileEntityMultiBlockPart.EVERYTHING)))
             .setOffset(0, 0, 0);
 
-    private boolean researchBlocked;
-
     @Override protected IStringBaseStructure getStructure() {return EARLY_STRUCTURE;}
     @Override public String getTileEntityName() {return "ktfru.multitileentity.multiblock.research.assembler.early";}
-
-    @Override
-    public int checkRecipe(boolean aApplyRecipe, boolean aUseAutoIO) {
-        // Recheck the database for every batch, including when previewing a recipe.
-        lastItemStack = null;
-        researchBlocked = false;
-        int tResult = super.checkRecipe(false, aUseAutoIO);
-        if (tResult != FOUND_AND_COULD_HAVE_USED_RECIPE || mLastRecipe == null) return tResult;
-
-        ItemType tOutput = new ItemType(mLastRecipe.getOutput(0));
-        if (getDatabases().stream().noneMatch(database -> database.isItemUnlocked(tOutput))) {
-            researchBlocked = true;
-            mCouldUseRecipe = false;
-            return DID_NOT_FIND_RECIPE;
-        }
-        lastItemStack = tOutput;
-        return aApplyRecipe ? super.checkRecipe(true, false) : tResult;
-    }
 
     @Override
     public MachineStatus getStatusOverride() {

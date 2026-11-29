@@ -551,7 +551,7 @@ public class ResearchTrees {
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.LAUNCHER)))
                             .addUnlockItem(new ItemType(ItemList.DysonProbe.get(1)))
                             .addUnlockItem(new ItemType(ItemList.DysonPropellant.get(1)));
-                    ResearchProject dysonTelemetry = new ResearchProject(tree, DysonResearch.TELEMETRY_NAME, "模拟近恒星航线，耐热试验后提交同一研究网络的首个目标恒星探针遥测。", Items.paper, 0, DysonResearch.TELEMETRY)
+                    ResearchProject dysonTelemetry = new ResearchProject(tree, DysonResearch.TELEMETRY_NAME, "模拟近恒星航线，耐热试验后提交探针遥测，确定后续集光研究的目标恒星。", Items.paper, 0, DysonResearch.TELEMETRY)
                             .setPos(2380, 230)
                             .addPrerequisite(dysonProbe)
                             .addTask(new ComputeTask(ComputePower.Normal, 262144))

@@ -1,5 +1,6 @@
 package cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere;
 
+import cn.kuzuanpa.ktfruaddon.api.tile.IResearchDatabase;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.client.gui.ContainerClientDysonLaunch;
@@ -155,8 +156,7 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
             else if (flights.hasTransit(station)) status = MachineStatus.STANDBY;
             return;
         }
-        if (!authorized(projects, requirement(flight.cargo)) || !projects.canLaunch(star, flight.operator)
-                || !DysonResearch.authorized(flight.research, requirement(flight.cargo))) {
+        if (!authorized(projects, requirement(flight.cargo)) || !projects.canLaunch(star, flight.operator)) {
             status = MachineStatus.CUSTOM;
             return;
         }
@@ -196,7 +196,7 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
         DysonFlights flights = projects.flights(star);
         if (flights == null || flights.preparing(station) != null) return BUSY;
         int count = Math.min(Math.min(kind == PROBE ? 1 : CRATES, payload.stackSize), fuel.stackSize);
-        DysonProjects.Result result = projects.reserve(star, station, operator, research, kind, count, count, column, row,
+        DysonProjects.Result result = projects.reserve(star, station, operator, kind, count, count, column, row,
                 worldObj.provider.dimensionId, xCoord, yCoord, zCoord, travelTicks());
         return finishTransfer(projects, result);
     }
@@ -275,7 +275,8 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
             case COLLECT:
                 if (slotHas(OUTPUT)) return BUSY;
                 if (!authorized(projects, DysonResearch.PROBE)) return NO_RESEARCH;
-                return finishTransfer(projects, projects.collect(star, station, player.getUniqueID(), research,
+                boolean canCollectAcceptance = IResearchDatabase.isResearchUnlockedAdjacent(this, DysonResearch.STRUCTURE);
+                return finishTransfer(projects, projects.collect(star, station, player.getUniqueID(), canCollectAcceptance,
                         worldObj.provider.dimensionId, xCoord, yCoord, zCoord));
             default:
                 return INVALID;

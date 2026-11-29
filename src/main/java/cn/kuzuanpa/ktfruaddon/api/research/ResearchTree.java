@@ -30,7 +30,6 @@ package cn.kuzuanpa.ktfruaddon.api.research;
 
 import cn.kuzuanpa.ktfruaddon.api.network.PacketUUIDAssignedData;
 import cn.kuzuanpa.ktfruaddon.api.research.task.IResearchTask;
-import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.FMLLog;
 import gregapi.util.UT;
@@ -56,7 +55,7 @@ public class ResearchTree{
 
     public void setCurrentProject(ResearchProject project) {
         if (project == null || currentProject == project || !project.isUnlocked
-                || project.isCompleted && (id != 0 || !DysonResearch.isDysonPrint(project.printItemMeta))) return;
+                || project.isCompleted && project.printItemMeta <= 0) return;
         needUpdate = true;
         this.currentProject = project;
     }

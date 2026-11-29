@@ -1,5 +1,6 @@
 package cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere;
 
+import cn.kuzuanpa.ktfruaddon.api.tile.IResearchDatabase;
 import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
@@ -8,7 +9,6 @@ import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonMonitorNetwork;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects;
-import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
 import gregapi.code.TagData;
 import gregapi.data.TD;
 import gregapi.old.Textures;
@@ -48,7 +48,7 @@ abstract class DysonMachine extends TileEntityBase09FacingSingle implements IMac
     protected final MachineMeterComponent meter = new MachineMeterComponent(this);
     protected volatile long energy;
     protected int star = -1;
-    protected UUID operator, research;
+    protected UUID operator;
     protected boolean running, ready;
 
     protected DysonProjects projects() {return DysonMonitorNetwork.isAvailable() ? DysonProjects.get() : null;}
@@ -70,26 +70,19 @@ abstract class DysonMachine extends TileEntityBase09FacingSingle implements IMac
 
     public int star() {return star;}
 
-    protected UUID access(EntityPlayer player, int requirement) {
-        UUID tree = DysonResearch.playerAccess(player, requirement);
-        return tree != null ? tree : DysonResearch.nearbyAccess(this, requirement);
-    }
-
     protected boolean authorized(DysonProjects projects, int requirement) {
         return projects != null && star >= 0 && star == localStar() && projects.canLaunch(star, operator)
-                && DysonResearch.authorized(research, requirement);
+                && IResearchDatabase.isResearchUnlockedAdjacent(this, requirement);
     }
 
     protected DysonProjects.Result bind(EntityPlayer player, DysonProjects projects, int target, long revision, int requirement) {
         if (target < 0 || target != localStar()) return DysonProjects.Result.NO_STAR;
         if (operator != null && !projects.canLaunch(star, player.getUniqueID())) return DysonProjects.Result.NO_PERMISSION;
-        UUID tree = access(player, requirement);
-        if (tree == null) return DysonProjects.Result.NO_RESEARCH;
+        if (!IResearchDatabase.isResearchUnlockedAdjacent(this, requirement)) return DysonProjects.Result.NO_RESEARCH;
         DysonProjects.Result result = projects.bind(target, player.getUniqueID(), revision);
         if (result == DysonProjects.Result.OK) {
             star = target;
             operator = player.getUniqueID();
-            research = tree;
             markDirty();
         }
         return result;
@@ -100,7 +93,6 @@ abstract class DysonMachine extends TileEntityBase09FacingSingle implements IMac
         control.readFromNBT(tag);
         star = tag.hasKey("dysonStar") ? tag.getInteger("dysonStar") : -1;
         operator = readUuid(tag, "dysonOperator");
-        research = readUuid(tag, "dysonResearch");
         energy = Math.max(0, Math.min(capacity(), tag.getLong("dysonEnergy")));
     }
 
@@ -110,7 +102,6 @@ abstract class DysonMachine extends TileEntityBase09FacingSingle implements IMac
         tag.setLong("dysonEnergy", energy);
         if (star >= 0) tag.setInteger("dysonStar", star);
         if (operator != null) writeUuid(tag, "dysonOperator", operator);
-        if (research != null) writeUuid(tag, "dysonResearch", research);
     }
 
     @Override public void markDirty() {
