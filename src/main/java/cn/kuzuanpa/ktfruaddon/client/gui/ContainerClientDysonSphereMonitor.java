@@ -19,6 +19,9 @@ import cn.kuzuanpa.ktfruaddon.client.gui.button.DysonSphere.DysonNodeButton;
 import cn.kuzuanpa.ktfruaddon.client.gui.button.DysonSphere.DysonNodeButtonDummy;
 import cn.kuzuanpa.ktfruaddon.client.gui.button.DysonSphere.StarButton;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonMonitorNetwork;
+import cn.kuzuanpa.ktfruaddon.space.dyson.DysonFlights;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects;
 import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.dysonSphereMonitor;
 import cpw.mods.fml.relauncher.Side;
@@ -56,6 +59,7 @@ public class ContainerClientDysonSphereMonitor extends ContainerClientbase imple
 
     private final List<Integer> starIds = new ArrayList<>();
     private DysonSphere sphere;
+    private NBTTagCompound summary = new NBTTagCompound();
     private DysonCloud cloud;
     private int starId = -1;
     private long session, revision, confirmation;
@@ -107,6 +111,7 @@ public class ContainerClientDysonSphereMonitor extends ContainerClientbase imple
     public void receive(DysonMonitorNetwork.Snapshot message) {
         if (inventorySlots.windowId != message.window || (session != 0 && message.session != session)) return;
         boolean changedStar = starId != message.starId;
+        boolean changedAccess = canPlan != message.canPlan || canRetire != message.canRetire;
         boolean changedProject = changedStar || revision != message.revision || session == 0;
         session = message.session;
         starId = message.starId;
@@ -120,17 +125,20 @@ public class ContainerClientDysonSphereMonitor extends ContainerClientbase imple
             pendingTicks = 0;
         }
         if (changedProject) {
-            DysonSkyRenderer.releasePreview(cloud);
             sphere = message.project.hasKey("sphere") ? new DysonSphere().readFromNBT(message.project.getCompoundTag("sphere")) : null;
-            cloud = message.project.hasKey("cloud") ? new DysonCloud().readFromNBT(message.project.getCompoundTag("cloud")) : null;
         }
+        NBTTagCompound cloudTag = message.project.getCompoundTag("cloud");
+        if (changedStar || !cloudTag.equals(summary.getCompoundTag("cloud"))) {
+            DysonSkyRenderer.releasePreview(cloud);
+            cloud = message.project.hasKey("cloud") ? new DysonCloud().readFromNBT(cloudTag) : null;
+        }
+        summary = message.project;
         if (changedStar || sphere == null) {
             panX = panY = 0;
             clearSelection();
         }
         if (message.reply || changedProject || !canPlan) plannedLevel = 0;
-        refreshStars();
-        rebuildButtons();
+        if (refreshStars() || changedProject || changedAccess || message.reply) rebuildButtons();
     }
 
     @Override public void onGuiClosed() {
@@ -148,8 +156,9 @@ public class ContainerClientDysonSphereMonitor extends ContainerClientbase imple
             drawCenteredString(fontRendererObj, label(session == 0 ? "syncing" : "no_star"), panelCenter(), 10, 0xFFFFFF);
             return;
         }
-        drawCenteredString(fontRendererObj, label("sails", cloud == null ? 0L : cloud.count), panelCenter(), 6, 0xF3D7A9);
+        drawCenteredString(fontRendererObj, label("sails", Math.round(summary.getDouble("active"))), panelCenter(), 6, 0xF3D7A9);
         drawCenteredString(fontRendererObj, label("star_id", starId), width / 3, 6, 0xCED8E4);
+        drawCloudSummary();
         if (sphere == null) drawCenteredString(fontRendererObj, label("empty"), panelCenter(), height / 3, 0xD0D9E4);
         String status = pendingTicks > 0 ? label("syncing") : result != DysonProjects.Result.OK
                 ? label("result." + result.name().toLowerCase(Locale.ROOT)) : !canPlan ? label("read_only") : "";
@@ -161,6 +170,31 @@ public class ContainerClientDysonSphereMonitor extends ContainerClientbase imple
                 drawCenteredString(fontRendererObj, line, panelX() / 2, lineY, 0xFFFFFF);
                 lineY += fontRendererObj.FONT_HEIGHT;
             }
+        }
+    }
+
+    private void drawCloudSummary() {
+        if (!summary.hasKey("active")) return;
+        int x = Math.min(panelX() - 8, 68), y = height * 2 / 3 + 2;
+        String[] lines = {
+                label("cloud.loss", summary.getDouble("lost")),
+                label("cloud.rate", summary.getDouble("rate"), summary.getDouble("success") * 100),
+                label("cloud.required", summary.getDouble("required")),
+                label("cloud.orders", summary.getInteger("pending"), summary.getInteger("transit"), summary.getInteger("returns"))
+        };
+        for (String line : lines) {
+            fontRendererObj.drawStringWithShadow(fontRendererObj.trimStringToWidth(line, panelX() - x - 6), x, y, 0xE5EAF2);
+            y += 10;
+        }
+        NBTTagList orders = summary.getTagList("orders", 10);
+        for (int i = 0; i < orders.tagCount() && y < height - 28; i++) {
+            NBTTagCompound order = orders.getCompoundTagAt(i);
+            DysonFlights.State state = DysonFlights.State.values()[order.getByte("state")];
+            String line = label("cloud.order", order.getLong("id"), order.getInteger("count"),
+                    label(order.getInteger("cargo") == DysonFlights.PROBE ? "launch.probe" : "launch.sail"),
+                    label("flight." + state.name().toLowerCase(Locale.ROOT)));
+            fontRendererObj.drawStringWithShadow(fontRendererObj.trimStringToWidth(line, panelX() - x - 6), x, y, 0xCED8E4);
+            y += 10;
         }
     }
 

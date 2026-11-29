@@ -26,6 +26,7 @@ import cn.kuzuanpa.ktfruaddon.api.research.task.minigame.MiniGameFillTask;
 import cn.kuzuanpa.ktfruaddon.api.research.task.minigame.MiniGameIdentifyTask;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputePower;
+import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
 import gregapi.data.*;
 import gregapi.util.ST;
 import net.minecraft.init.Blocks;
@@ -541,6 +542,30 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskSimple(ItemList.CosmicRadiationBackgroundData.get(1), 32))
                             .addTask(new ItemConsumeTaskSimple(ItemList.CosmicRadiationSpectrumData.get(1), 32))
                             .addTask(new ItemConsumeTaskSimple(ItemList.HighEnergyCosmicParticleData.get(1), 16));
+
+                    ResearchProject dysonProbe = new DysonResearch.ProbeEquipment(tree)
+                            .setPos(2180, 230)
+                            .addPrerequisite(rocketBasics, universeRadio)
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.MONITOR)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.PACKAGER)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.LAUNCHER)))
+                            .addUnlockItem(new ItemType(ItemList.DysonProbe.get(1)))
+                            .addUnlockItem(new ItemType(ItemList.DysonPropellant.get(1)));
+                    ResearchProject dysonTelemetry = new ResearchProject(tree, DysonResearch.TELEMETRY_NAME, "模拟近恒星航线，耐热试验后提交同一研究网络的首个目标恒星探针遥测。", Items.paper, 0, DysonResearch.TELEMETRY)
+                            .setPos(2380, 230)
+                            .addPrerequisite(dysonProbe)
+                            .addTask(new ComputeTask(ComputePower.Normal, 262144))
+                            .addTask(new ItemConsumeTaskSimple(OP.foil.mat(MT.TungstenSteel, 16)))
+                            .addTask(new DysonResearch.TelemetryTask(tree))
+                            .addUnlockItem(new ItemType(ItemList.DysonGuidance.get(1)));
+                    new ResearchProject(tree, DysonResearch.CLOUD_NAME, "通过薄膜、姿控和辐射样品研究独立太阳帆及地面光能接收。", Items.paper, 0, DysonResearch.CLOUD)
+                            .setPos(2580, 230)
+                            .addPrerequisite(dysonTelemetry)
+                            .addTask(new ItemConsumeTaskSimple(OP.foil.mat(MT.Al, 32)))
+                            .addTask(new ItemConsumeTaskSimple(ItemList.DysonGuidance.get(4)))
+                            .addTask(new ItemConsumeTaskSimple(ItemList.CosmicRadiationSpectrumData.get(16)))
+                            .addUnlockItem(new ItemType(ItemList.DysonSails.get(1)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.RECEIVER)));
 
                     //CurrentControl+Fill+Identify:微重力芯片工艺; Si+Au+PTFE
                     ResearchProject computerT6 = new ResearchProject(tree, "计算机T6", "轨道上没有重力导致的熔体对流，也没有沉降，晶圆能长得更完美，解锁36v3系列计算机", Items.paper, 0, 40)

@@ -15,6 +15,12 @@
 package cn.kuzuanpa.ktfruaddon.item.items.research;
 
 import cn.kuzuanpa.ktfruaddon.api.item.ItemList;
+import gregapi.data.LH;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+
+import java.util.List;
 import gregapi.item.CreativeTab;
 
 import static cn.kuzuanpa.ktfruaddon.ktfruaddon.MOD_ID;
@@ -102,6 +108,12 @@ public class ItemResearchTech extends ItemResearchBase {
         ItemList.TechResearchData72.set(addItem(72, "研究数据-量子计算T2",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
         ItemList.TechResearchData73.set(addItem(73, "研究数据-亚原子观测",  "spduvypsdpf9ibund9figspduvypsdpf9ibund9figspduvypsdpf9ibund9fig."));
 
+        ItemList.TechResearchData74.set(addItem(74, "Research Print: Probe Equipment", ""));
+        ItemList.TechResearchData75.set(addItem(75, "Research Print: Near-Star Navigation and Telemetry", ""));
+        ItemList.TechResearchData76.set(addItem(76, "Research Print: Dyson Cloud Collection", ""));
+        ItemList.DysonTelemetry.set(addItem(1023, "Near-Star Probe Telemetry", ""));
+        ItemList.DysonCloudSurvey.set(addItem(1024, "Dyson Cloud Field Measurements", ""));
+
         ItemList.CosmicRadiationBackgroundData .set(addItem(1000, "宇宙辐射本底数据", "记录宇宙辐射本底的普通研究样本。"));
         ItemList.CosmicRadiationSpectrumData   .set(addItem(1001, "宇宙辐射能谱数据", "记录宇宙辐射能谱分布的普通研究样本。"));
         ItemList.HighEnergyCosmicParticleData  .set(addItem(1002, "高能宇宙粒子数据", "记录高能宇宙粒子事件的普通研究样本。"));
@@ -136,5 +148,18 @@ public class ItemResearchTech extends ItemResearchBase {
     @Override
     public byte getTreeId() {
         return 0;
+    }
+    @Override public void addAdditionalToolTips(List<String> lines, EntityPlayer player, ItemStack stack, boolean debug) {
+        super.addAdditionalToolTips(lines, player, stack, debug);
+        NBTTagCompound tag = stack.getTagCompound();
+        if (tag == null || !tag.hasKey("dysonStar", 3)) return;
+        lines.add(String.format(LH.get("ktfru.dyson.star_id"), tag.getInteger("dysonStar")));
+        if (stack.getItemDamage() == 1023) {
+            lines.add(String.format(LH.get("ktfru.dyson.telemetry.tooltip"), tag.getLong("dysonFlight")));
+        } else if (stack.getItemDamage() == 1024 && tag.hasKey("dysonSurvey", 10)) {
+            NBTTagCompound survey = tag.getCompoundTag("dysonSurvey");
+            lines.add(String.format(LH.get("ktfru.dyson.survey.power"), survey.getDouble("light"), survey.getLong("eu")));
+            lines.add(String.format(LH.get("ktfru.dyson.survey.sails"), survey.getDouble("active"), survey.getDouble("lost")));
+        }
     }
 }

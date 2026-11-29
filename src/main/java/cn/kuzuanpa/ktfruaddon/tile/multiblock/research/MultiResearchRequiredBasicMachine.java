@@ -5,6 +5,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.IResearchDatabase;
 import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
+import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
 import gregapi.tileentity.multiblocks.TileEntityBase10MultiBlockMachine;
 import net.minecraft.entity.player.EntityPlayer;
 
@@ -21,7 +22,7 @@ public abstract class MultiResearchRequiredBasicMachine extends TileEntityBase10
         if (!aApplyRecipe)return result;
 
         ItemType singleTargetItem = new ItemType(mLastRecipe.getOutput(0));
-        if (Objects.equals(lastItemStack, singleTargetItem))return super.checkRecipe(true, aUseAutoIO);
+        if (DysonResearch.requirement(singleTargetItem) == 0 && Objects.equals(lastItemStack, singleTargetItem))return super.checkRecipe(true, aUseAutoIO);
 
         if (getDatabases().stream().anyMatch(database -> database.isItemUnlocked(singleTargetItem))){
             lastItemStack = singleTargetItem;

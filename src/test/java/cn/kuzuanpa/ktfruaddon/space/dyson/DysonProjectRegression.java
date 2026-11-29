@@ -21,6 +21,9 @@ public final class DysonProjectRegression {
         checkMigration();
         checkStellarSnapshot();
         checkProjectEdits();
+        checkFlightRecovery();
+        checkIndependentCloud();
+        checkFlightPermissionsAndSurvey();
         System.out.println("Dyson project regressions passed");
     }
 
@@ -150,6 +153,120 @@ public final class DysonProjectRegression {
         }
         reloaded.readFromNBT(serialize(saved));
         check(reloaded.edit(4, owner, true, 5, CLEAR_NODE, 8, 3, 0, 0, false) == HAS_CONSTRUCTION, "Construction was overwritten");
+    }
+
+    private static void checkFlightRecovery() throws IOException {
+        UUID station = UUID.randomUUID(), operator = UUID.randomUUID(), research = UUID.randomUUID();
+        DysonFlights ledger = new DysonFlights();
+        DysonFlights.Handoff batch = new DysonFlights.Handoff(UUID.randomUUID(), station, operator, research, 0,
+                DysonFlights.SAIL, 4, 4, 64, 0, 5, 80, 5, 220);
+        ledger.startHandoff(batch);
+        ledger = reloadFlights(ledger);
+        check(ledger.handoffs.get(station).id.equals(batch.id), "The unfinished inventory transfer was dropped");
+        ledger.clearHandoff(ledger.handoffs.get(station));
+        DysonFlights.Flight flight = ledger.reserve(batch, 0);
+        ledger = reloadFlights(ledger);
+        flight = ledger.get(flight.id);
+        check(ledger.preparing(station) == flight && ledger.cancel(flight, 20), "Pending cancellation failed after restart");
+        DysonFlights.Handoff payload = ledger.output(station, operator, research, 0, 5, 80, 5);
+        check(payload.cargo == DysonFlights.SAIL && payload.count == 4, "Pending cancellation lost its cargo");
+        ledger.startHandoff(payload);
+        ledger = reloadFlights(ledger);
+        check(ledger.output(station, operator, research, 0, 5, 80, 5) == null, "An unresolved output custody transfer was offered twice");
+        payload = ledger.handoffs.get(station);
+        ledger.collect(payload);
+        ledger.clearHandoff(payload);
+        DysonFlights.Handoff propellant = ledger.output(station, operator, research, 0, 5, 80, 5);
+        check(propellant.cargo == DysonFlights.FUEL && propellant.count == 4, "Pending cancellation spent propellant");
+        ledger.collect(propellant);
+
+        long id = ledger.reserve(batch, 0).id;
+        check(ledger.launch(station, id, 200) && !ledger.launch(station, id, 200), "Launch retry was not idempotent");
+        ledger = reloadFlights(ledger);
+        check(ledger.settle(id, 419, true).state() == DysonFlights.State.IN_FLIGHT, "Delivery beat scheduled arrival");
+        check(ledger.settle(id, 420, true).state() == DysonFlights.State.DELIVERED, "Restart lost a flight");
+        check(ledger.settle(id, 420, true) == ledger.get(id) && ledger.orbit.active(420) == 128, "Duplicate receipt deployed cargo twice");
+
+        long returning = ledger.reserve(batch, 0).id;
+        check(ledger.launch(station, returning, 450) && ledger.cancel(ledger.get(returning), 480), "In-flight return request failed");
+        ledger = reloadFlights(ledger);
+        check(ledger.settle(returning, 510, true).state() == DysonFlights.State.RETURNED, "Return did not finish after restart");
+        DysonFlights.Handoff refund = ledger.output(station, operator, research, 0, 5, 80, 5);
+        check(refund.cargo == DysonFlights.SAIL && refund.count == 4, "Return lost cargo");
+        ledger.collect(refund);
+        check(ledger.output(station, operator, research, 0, 5, 80, 5) == null, "In-flight return refunded spent propellant");
+    }
+
+    private static DysonFlights reloadFlights(DysonFlights original) throws IOException {
+        DysonFlights restored = new DysonFlights();
+        restored.load(serialize(original.save()));
+        return restored;
+    }
+
+    private static void checkIndependentCloud() throws IOException {
+        int sector = DysonOrbit.index(7, DysonOrbit.DEFAULT_ROW);
+        DysonOrbit coast = new DysonOrbit();
+        coast.launch(sector, 1000, 400);
+        coast.resolve(sector, 1000, 1000, 600, 740);
+        check(Math.abs(coast.active(2200) - 1000 / Math.E) < 1e-8, "Delayed settlement changed the batch's age");
+        double first = coast.takeDirectLight(740, 6000);
+        double second = coast.takeDirectLight(740, 6000);
+        check(first == 6000 && first + second == DysonOrbit.DIRECT_CAPACITY, "Receivers spent the same light budget twice");
+        check(coast.takeDirectLight(740, 1) == 0 && coast.takeDirectLight(741, 1) == 1, "Beam budget did not reset by tick");
+
+        DysonOrbit steady = new DysonOrbit();
+        double total = 0;
+        int arrivals = 8000;
+        for (int tick = 200; tick <= 16000; tick++) {
+            if (tick % 200 == 0) {
+                steady.launch(sector, 128, tick);
+                steady.resolve(sector, 128, 128, tick, tick);
+            }
+            if (tick > arrivals) total += steady.active(tick);
+        }
+        double expected = 128.0 / 200 * DysonOrbit.LIFETIME;
+        check(Math.abs(total / 8000 - expected) < expected * 0.02, "Sustained replenishment disagrees with F × lifetime");
+        DysonOrbit restored = new DysonOrbit();
+        restored.load(serialize(steady.save()));
+        check(restored.active(16000) == steady.active(16000), "Reload changed fractional sail inventory");
+        NBTTagCompound summary = new NBTTagCompound();
+        restored.summarize(summary, 16200);
+        check(summary.getDouble("rate") < 12.8 && summary.getDouble("success") == 1.0, "Statistics ignored stopped time");
+    }
+
+    private static void checkFlightPermissionsAndSurvey() throws IOException {
+        UUID owner = UUID.randomUUID(), launcher = UUID.randomUUID(), observer = UUID.randomUUID();
+        DysonProjects projects = new DysonProjects("test");
+        check(projects.bind(1, owner, 0) == OK && !projects.canLaunch(1, observer), "A read-only player could launch");
+        check(projects.grantLaunch(1, owner, launcher, true) && projects.canLaunch(1, launcher) && !projects.canPlan(1, launcher),
+                "Flight and blueprint permissions were not independent");
+        NBTTagCompound disk = new NBTTagCompound();
+        projects.writeToNBT(disk);
+        DysonProjects restored = new DysonProjects("test");
+        restored.readFromNBT(serialize(disk));
+        check(restored.canLaunch(1, launcher) && restored.grantLaunch(1, owner, launcher, false) && !restored.canLaunch(1, launcher),
+                "Launch permission did not persist or could not be revoked");
+
+        DysonFlights ledger = restored.flights(1);
+        UUID research = UUID.randomUUID(), station = UUID.randomUUID();
+        int sector = DysonOrbit.index(1, 2);
+        ledger.orbit.launch(sector, 128, 200);
+        ledger.orbit.resolve(sector, 128, 128, 300, 300);
+        check(!ledger.recordSurvey(research, 301, 100, 0), "A receiver with no usable output recorded field measurements");
+        check(ledger.recordSurvey(research, 301, 100, 80), "Field measurements were not registered");
+        DysonFlights.Handoff sample = ledger.output(station, owner, research, 0, 1, 64, 1);
+        check(sample != null && sample.cargo == DysonFlights.SURVEY && ledger.output(station, owner, observer, 0, 1, 64, 1) == null,
+                "A research network could collect another network's measurements");
+        ledger.startHandoff(sample);
+        ledger = reloadFlights(ledger);
+        check(ledger.output(station, owner, research, 0, 1, 64, 1) == null, "Measurements in handoff were offered twice");
+        sample = ledger.handoffs.get(station);
+        ledger.collect(sample);
+        ledger.clearHandoff(sample);
+        check(ledger.hasSurvey(research, sample.id) && !ledger.hasSurvey(observer, sample.id),
+                "The issued report lost its research network or batch ID");
+        check(!ledger.recordSurvey(research, 302, 100, 80) && ledger.recordSurvey(research, 1600, 100, 80)
+                && ledger.hasSurvey(research, sample.id), "A subsequent observation invalidated an existing report");
     }
 
     private static NBTTagCompound serialize(NBTTagCompound tag) throws IOException {

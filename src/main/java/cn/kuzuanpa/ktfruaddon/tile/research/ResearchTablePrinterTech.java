@@ -17,6 +17,7 @@ package cn.kuzuanpa.ktfruaddon.tile.research;
 import cn.kuzuanpa.ktfruaddon.api.item.ItemList;
 import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.kTileNBT;
+import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
 import gregapi.block.multitileentity.IMultiTileEntity;
 import gregapi.gui.ContainerClientDefault;
 import gregapi.gui.ContainerCommonDefault;
@@ -88,7 +89,9 @@ public class ResearchTablePrinterTech extends ResearchTableBase implements IMult
         if(aIsServerSide && !slotHas(0) && getCurrentProject()!= null && getCurrentProject().isCompleted) {
             progress ++;
             if(progress < interval)return;
-            setInventorySlotContents(0,  new ItemStack(ItemList.TechResearchData.getItem(), 1, getCurrentProject().printItemMeta));
+            ItemStack print = new ItemStack(ItemList.TechResearchData.getItem(), 1, getCurrentProject().printItemMeta);
+            if (DysonResearch.isDysonPrint(print.getItemDamage())) DysonResearch.stampPrint(print, getCurrentProject().tree);
+            setInventorySlotContents(0, print);
             progress = 0;
             return;
         }
@@ -111,14 +114,14 @@ public class ResearchTablePrinterTech extends ResearchTableBase implements IMult
 
     @Override
     public NBTTagCompound getWailaNBT(TileEntity te, NBTTagCompound aNBT) {
-        IWailaTile.super.getWailaNBT(te, aNBT);
+        super.getWailaNBT(te, aNBT);
         UT.NBT.setNumber(aNBT, "progress", progress);
         return aNBT;
     }
 
     @Override
     public List<String> getWailaBody(List<String> currentTip, IWailaDataAccessor accessor, IWailaConfigHandler config) {
-        IWailaTile.super.getWailaBody(currentTip, accessor, config);
+        super.getWailaBody(currentTip, accessor, config);
         currentTip.add("Progress: " + accessor.getNBTData().getLong("progress")*100F/interval + "%");
         return currentTip;
     }

@@ -30,6 +30,7 @@ package cn.kuzuanpa.ktfruaddon.api.research;
 
 import cn.kuzuanpa.ktfruaddon.api.network.PacketUUIDAssignedData;
 import cn.kuzuanpa.ktfruaddon.api.research.task.IResearchTask;
+import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.FMLLog;
 import gregapi.util.UT;
@@ -54,7 +55,8 @@ public class ResearchTree{
     }
 
     public void setCurrentProject(ResearchProject project) {
-        if(this.currentProject == project || !project.isUnlocked || project.isCompleted)return;
+        if (project == null || currentProject == project || !project.isUnlocked
+                || project.isCompleted && (id != 0 || !DysonResearch.isDysonPrint(project.printItemMeta))) return;
         needUpdate = true;
         this.currentProject = project;
     }
@@ -152,7 +154,6 @@ public class ResearchTree{
         id = tag.getByte("tempID");
         applyTemplate(id);
         uuid = new UUID(tag.getLong("UUIDup"), tag.getLong("UUIDdown"));
-        if(tag.hasKey("currentProjectID")) setCurrentProject(allResearch.get(tag.getString("currentProjectID")));
         init();
         allResearch.forEach(((name, item) -> {
             if(tag.hasKey(name+".c")) item.onCompleted();
@@ -161,6 +162,7 @@ public class ResearchTree{
                 item.tasks.forEach(task-> task.setProgress(list.getLong(task.getIdentifier())));
             }
         }));
+        if (tag.hasKey("currentProjectID")) setCurrentProject(allResearch.get(tag.getString("currentProjectID")));
     }
     public byte[] saveToArray() {
         try (ByteArrayOutputStream bos = new ByteArrayOutputStream();
@@ -213,7 +215,7 @@ public class ResearchTree{
             ResearchTree.allTreeUUIDsClient.put(uuid, this);
         }
 
-        if(dis.readBoolean()) setCurrentProject(allResearch.get(dis.readUTF()));
+        String selected = dis.readBoolean() ? dis.readUTF() : null;
         while (dis.available() > 0) {
             String name = dis.readUTF();
             ResearchProject item = allResearch.get(name);
@@ -236,6 +238,7 @@ public class ResearchTree{
                 }
             }
         }
+        if (selected != null) setCurrentProject(allResearch.get(selected));
     }catch (IOException e){
         e.printStackTrace();
     }

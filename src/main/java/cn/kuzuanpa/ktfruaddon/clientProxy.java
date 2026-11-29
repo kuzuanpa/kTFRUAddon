@@ -18,6 +18,7 @@ package cn.kuzuanpa.ktfruaddon;
 import cn.kuzuanpa.ktfruaddon.api.client.fx.FxRenderBlockOutline;
 import cn.kuzuanpa.ktfruaddon.client.gui.ContainerClientDysonSphereMonitor;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonMonitorNetwork;
+import cn.kuzuanpa.ktfruaddon.client.gui.ContainerClientDysonLaunch;
 import net.minecraft.client.resources.IReloadableResourceManager;
 import cn.kuzuanpa.ktfruaddon.api.nei.NeiHiddener;
 import cn.kuzuanpa.ktfruaddon.api.network.PacketUUIDAssignedData;
@@ -87,6 +88,8 @@ public class clientProxy extends commonProxy {
         mc.func_152344_a(() -> {
             if (mc.currentScreen instanceof ContainerClientDysonSphereMonitor) {
                 ((ContainerClientDysonSphereMonitor) mc.currentScreen).receive(snapshot);
+            } else if (mc.currentScreen instanceof ContainerClientDysonLaunch) {
+                ((ContainerClientDysonLaunch) mc.currentScreen).receive(snapshot);
             }
         });
     }

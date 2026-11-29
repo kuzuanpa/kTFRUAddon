@@ -128,5 +128,9 @@ public class itemCompact extends MultiItemRandom {
         ItemList.UltrasonicGenerator    .set(addItem(2501, "Ultrasonic Generator"       , ""));
         ItemList.PiezoelectricCeramicPlate    .set(addItem(2502, "Piezoelectric Ceramic Plate"       , ""));
 
+        ItemList.DysonProbe.set(addItem(2510, "Near-Star Probe Crate", ""));
+        ItemList.DysonSails.set(addItem(2511, "Solar Sail Crate (32 sails)", ""));
+        ItemList.DysonPropellant.set(addItem(2512, "Dyson Launch Propellant Charge", ""));
+        ItemList.DysonGuidance.set(addItem(2513, "Near-Star Guidance Module", ""));
     }
 }

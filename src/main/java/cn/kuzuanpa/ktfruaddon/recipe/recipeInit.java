@@ -38,6 +38,7 @@ public class recipeInit {
         OilProcessing.init();
         Plastic.init();
         CatalyticChemistry.init();
+        DysonRecipes.init();
         ResearchUnlock.init();
         CompactItem.init();
         RocketBuilding.init();

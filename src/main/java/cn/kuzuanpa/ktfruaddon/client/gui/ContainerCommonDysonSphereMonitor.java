@@ -42,6 +42,7 @@ public class ContainerCommonDysonSphereMonitor extends ContainerCommon {
     private int sentStar = -2;
     private long sentRevision = -1;
     private boolean sentPlan, sentRetire;
+    private NBTTagCompound lastSnapshot;
     private long confirmation, confirmationRevision, confirmationExpiry;
 
     public ContainerCommonDysonSphereMonitor(InventoryPlayer inventory, dysonSphereMonitor monitor, int guiId) {
@@ -101,6 +102,10 @@ public class ContainerCommonDysonSphereMonitor extends ContainerCommon {
             return;
         }
 
+        if (request.operation.ordinal() >= BIND.ordinal()) {
+            send(candidate, projects, INVALID, true);
+            return;
+        }
         boolean confirmed = request.operation == RETIRE && confirmation != 0
                 && confirmation == request.confirmation && confirmationRevision == request.revision
                 && projects.clock() <= confirmationExpiry;
@@ -123,14 +128,16 @@ public class ContainerCommonDysonSphereMonitor extends ContainerCommon {
         boolean canRetire = researched && projects.canRetire(selectedStar, id);
         boolean expired = confirmation != 0 && (confirmationRevision != revision || projects.clock() > confirmationExpiry || !canRetire);
         if (expired) confirmation = 0;
-        if (!reply && !expired && sentStar == selectedStar && sentRevision == revision && sentPlan == canPlan && sentRetire == canRetire) return;
+        NBTTagCompound snapshot = selectedStar == -1 ? new NBTTagCompound() : projects.snapshot(selectedStar);
+        if (!reply && !expired && sentStar == selectedStar && sentRevision == revision && sentPlan == canPlan
+                && sentRetire == canRetire && snapshot.equals(lastSnapshot)) return;
+        lastSnapshot = snapshot;
 
         sentStar = selectedStar;
         sentRevision = revision;
         sentPlan = canPlan;
         sentRetire = canRetire;
         DysonMonitorNetwork.snapshot(candidate, new DysonMonitorNetwork.Snapshot(windowId, session, selectedStar, revision,
-                canPlan, canRetire, result, confirmation, reply,
-                selectedStar == -1 ? new NBTTagCompound() : projects.snapshot(selectedStar)));
+                canPlan, canRetire, result, confirmation, reply, snapshot));
     }
 }

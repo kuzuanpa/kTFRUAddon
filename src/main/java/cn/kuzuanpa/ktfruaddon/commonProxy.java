@@ -60,6 +60,11 @@ public class commonProxy extends Abstract_Proxy {
         FMLCommonHandler.instance().registerCrashCallable(new EnvironmentHelper.TFRUValidator.TFRUValidatorCallable());
         EnvironmentHelper.update(aEvent);
         if (Loader.isModLoaded("advancedRocketry") && EnvironmentHelper.isModTFRU("advancedRocketry")) {
+            net.minecraftforge.common.config.Configuration config =
+                    new net.minecraftforge.common.config.Configuration(aEvent.getSuggestedConfigurationFile());
+            config.load();
+            DysonProjects.configure(config);
+            if (config.hasChanged()) config.save();
             DysonMonitorNetwork.init(this::receiveDysonSnapshot);
         }
         kNetworkHandler = new NetworkHandler(MOD_ID, "kAdd", new PacketFxBlockOutline(), new PacketContainerButtonPressed(), new PacketUUIDAssignedData()
