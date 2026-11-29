@@ -191,7 +191,7 @@ public class ContainerClientDysonSphereMonitor extends ContainerClientbase imple
             NBTTagCompound order = orders.getCompoundTagAt(i);
             DysonFlights.State state = DysonFlights.State.values()[order.getByte("state")];
             String line = label("cloud.order", order.getLong("id"), order.getInteger("count"),
-                    label(order.getInteger("cargo") == DysonFlights.PROBE ? "launch.probe" : "launch.sail"),
+                    label(DysonFlights.cargoLabel(order.getInteger("cargo"))),
                     label("flight." + state.name().toLowerCase(Locale.ROOT)));
             fontRendererObj.drawStringWithShadow(fontRendererObj.trimStringToWidth(line, panelX() - x - 6), x, y, 0xCED8E4);
             y += 10;

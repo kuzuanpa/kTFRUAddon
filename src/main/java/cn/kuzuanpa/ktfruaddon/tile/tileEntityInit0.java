@@ -65,6 +65,8 @@ import cn.kuzuanpa.ktfruaddon.tile.random.rustBronzeCasing;
 import cn.kuzuanpa.ktfruaddon.tile.research.*;
 import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.dysonSphereMonitor;
 import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonLaunchStation;
+import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonAssemblyStation;
+import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonDockingStation;
 import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonLightReceiver;
 import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonPayloadPackager;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
@@ -776,6 +778,10 @@ public class tileEntityInit0 {
                 UT.NBT.make(NBT_MATERIAL, MT.Titanium, NBT_HARDNESS, 8.0F, NBT_RESISTANCE, 10.0F));
         kRegistry0.add("Directional Light Receiver", "kTFRUAddon: Machines", DysonResearch.RECEIVER, 17200, DysonLightReceiver.class, MT.Titanium.mToolQuality, 16, aMachine,
                 UT.NBT.make(NBT_MATERIAL, MT.Titanium, NBT_HARDNESS, 8.0F, NBT_RESISTANCE, 10.0F));
+        kRegistry0.add("Orbital Assembly Station", "kTFRUAddon: Machines", DysonResearch.ASSEMBLER, 17200, DysonAssemblyStation.class,
+                MT.Titanium.mToolQuality, 16, aMachine, UT.NBT.make(NBT_MATERIAL, MT.Titanium, NBT_HARDNESS, 6.0F, NBT_RESISTANCE, 6.0F));
+        kRegistry0.add("Dyson Docking Station", "kTFRUAddon: Machines", DysonResearch.DOCK, 17200, DysonDockingStation.class,
+                MT.Titanium.mToolQuality, 16, aMachine, UT.NBT.make(NBT_MATERIAL, MT.Titanium, NBT_HARDNESS, 6.0F, NBT_RESISTANCE, 6.0F));
 
         aMat = MT.StainlessSteel;              kRegistry0.add("Code Util Machine"     , "kTFRUAddon: Multiblock", 32760, 17200, MachineCodeUtil.class , aMat.mToolQuality, 16, aMachine   , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,   6.0F, NBT_RESISTANCE,   6.0F, NBT_TEXTURE, "computercluster", NBT_INPUT, 3072, NBT_INPUT_MIN,    2048, NBT_INPUT_MAX,   4096  ,NBT_RECIPEMAP, recipeMaps.Code, NBT_OVERCLOCKING_LOSS, 6 , NBT_ENERGY_ACCEPTED, TD.Energy.EU, "ktfru.circuits", ICircuitChangeableTileEntity.addCircuit(2,2,3,3,4,1), kTileNBT.COMPUTE_POWER_REQUIRED, ICircuitChangeableTileEntity.addRequiredCompute(ComputePower.Normal, 4000L), kTileNBT.COMPUTE_POWER_ACTIVE, T));
         aMat = MT.Bronze;                      kRegistry0.add("Rust Bronze Machine Casing"     , "kTFRUAddon: Casing", 32761, 1230, rustBronzeCasing.class , aMat.mToolQuality, 16, aMachine   , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,   6.0F, NBT_RESISTANCE,   6.0F));

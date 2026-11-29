@@ -113,6 +113,9 @@ public final class ContainerClientDysonLaunch extends ContainerClient {
         if (flight.hasKey("id")) {
             DysonFlights.State state = DysonFlights.State.values()[flight.getByte("state")];
             status = label("launch.flight", flight.getLong("id"), label("flight." + state.name().toLowerCase(Locale.ROOT)));
+            if (DysonFlights.constructionCargo(flight.getInteger("cargo"))) {
+                status += " · " + label(DysonFlights.cargoLabel(flight.getInteger("cargo")));
+            }
             if (state == DysonFlights.State.IN_FLIGHT || state == DysonFlights.State.RETURNING) {
                 long seconds = Math.max(0, flight.getLong("due") - tag.getLong("clock") + 19) / 20;
                 status += " · " + label("launch.eta", seconds);

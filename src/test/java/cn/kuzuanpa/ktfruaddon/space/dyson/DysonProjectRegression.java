@@ -24,6 +24,8 @@ public final class DysonProjectRegression {
         checkFlightRecovery();
         checkIndependentCloud();
         checkFlightPermissionsAndSurvey();
+        checkOrbitalConstructionCargo();
+        checkStellarLayoutAndCoverage();
         System.out.println("Dyson project regressions passed");
     }
 
@@ -267,6 +269,87 @@ public final class DysonProjectRegression {
                 "The issued report lost its research network or batch ID");
         check(!ledger.recordSurvey(research, 302, 100, 80) && ledger.recordSurvey(research, 1600, 100, 80)
                 && ledger.hasSurvey(research, sample.id), "A subsequent observation invalidated an existing report");
+    }
+
+    private static void checkOrbitalConstructionCargo() throws IOException {
+        UUID station = UUID.randomUUID(), operator = UUID.randomUUID(), research = UUID.randomUUID();
+        DysonFlights ledger = new DysonFlights();
+        DysonFlights.Handoff structure = new DysonFlights.Handoff(UUID.randomUUID(), station, operator, research, 0,
+                DysonFlights.STRUCTURE, 4, 4, 72, 0, 5, 80, 5, 200);
+        long id = ledger.reserve(structure, 0).id;
+        check(ledger.launch(station, id, 200), "Structural cargo could not depart");
+        ledger = reloadFlights(ledger);
+        check(ledger.settle(id, 399, true).state() == DysonFlights.State.IN_FLIGHT && ledger.structureParts == 0,
+                "Structural parts credited before arrival");
+        ledger.settle(id, 400, true);
+        ledger = reloadFlights(ledger);
+        ledger.settle(id, 401, true);
+        check(ledger.structureParts == 128 && ledger.orbit.active(401) == 0, "Structural crates converted or credited twice");
+
+        DysonFlights.Handoff kit = new DysonFlights.Handoff(UUID.randomUUID(), station, operator, research, 0,
+                DysonFlights.PREFAB, 1, 1, 72, 0, 5, 80, 5, 200);
+        id = ledger.reserve(kit, 401).id;
+        check(ledger.launch(station, id, 601), "Prefab could not depart");
+        ledger.settle(id, 801, false);
+        DysonFlights.Handoff refund = ledger.output(station, operator, research, 0, 5, 80, 5);
+        check(ledger.prefabs == 0 && refund != null && refund.cargo == DysonFlights.PREFAB && refund.count == 1,
+                "Lost target did not return the prefab");
+    }
+
+    private static void checkStellarLayoutAndCoverage() throws IOException {
+        int width = DysonConstruction.width();
+        DysonLayout layout = new DysonLayout(7, -128, 128, 64, 1);
+        for (int nodeZ = 3; nodeZ <= 4; nodeZ++) {
+            for (int nodeX = 7; nodeX <= 8; nodeX++) {
+                for (DysonLayout.Part part : DysonLayout.PARTS) {
+                    net.minecraft.util.ChunkCoordinates pos = layout.at(nodeX, nodeZ, part.x, part.y, part.z);
+                    DysonLayout.Cell back = layout.cell(pos.posX, pos.posZ);
+                    check(back.column == nodeX && back.row == nodeZ && back.x == part.x && back.z == part.z,
+                            "Rotated grid lost a blueprint block at a chunk or node edge");
+                }
+            }
+        }
+        check(DysonLayout.part(31, 0, 0).kind == DysonLayout.BEAM
+                && DysonLayout.part(-32, 0, 0).kind == DysonLayout.BEAM
+                && DysonLayout.part(0, 0, 31).kind == DysonLayout.BEAM
+                && DysonLayout.part(0, 0, -32).kind == DysonLayout.BEAM
+                && DysonLayout.part(31, 0, 31) == null, "Four beams did not meet along an empty square");
+
+        int index = 4 * width + 8;
+        UUID station = UUID.randomUUID(), research = UUID.randomUUID();
+        DysonConstruction construction = new DysonConstruction();
+        construction.layout = layout;
+        DysonConstruction.Node node = new DysonConstruction.Node(index, 2, station, research, UUID.randomUUID());
+        node.paid = 12;
+        node.cursor = 192;
+        construction.nodes.put(index, node);
+        construction.building = node;
+        DysonConstruction loaded = new DysonConstruction();
+        loaded.load(serialize(construction.save()));
+        node = loaded.building;
+        check(node != null && node.paid == 12 && node.cursor == 0 && node.station.equals(station) && !node.open(),
+                "Interrupted work lost its reserved batches or reopened before validation");
+
+        DysonSphere sphere = new DysonSphere((byte) 0);
+        int sector = DysonOrbit.index(7, 4); // The centre just west of the node on the half-turn.
+        check(DysonLayout.sectorOwner(sphere, sector) == index
+                && DysonLayout.sectorOwner(sphere, DysonOrbit.index(15, 4)) == 4 * width,
+                "Sector centres did not use the compact index or longitude seam");
+        loaded.updateCoverage(sphere);
+        check(loaded.coverage[sector] == -1, "Unaccepted work collected sails");
+        DysonOrbit orbit = new DysonOrbit();
+        orbit.resolve(sector, 100, 100, 10, 10);
+        check(orbit.takeDirectLight(10, 500, loaded) == 500, "Independent sector could not send before acceptance");
+        node.accepted = node.healthy = node.running = true;
+        loaded.updateCoverage(sphere);
+        check(loaded.coverage[sector] == index && orbit.collected(10, loaded.coverage, index) == 100
+                && orbit.takeDirectLight(10, 10000, loaded) == 1100, "Mid-tick topology change duplicated light");
+        check(orbit.takeDirectLight(11, 10000, loaded) == DysonOrbit.DIRECT_CAPACITY, "Node did not own its capped combined budget");
+        node.running = false;
+        loaded.updateCoverage(sphere);
+        check(orbit.takeDirectLight(11, 10000, loaded) == 0, "Stopped node handed out a second budget in one tick");
+        check(Math.abs(orbit.takeDirectLight(12, 10000, loaded) - orbit.active(12) * DysonOrbit.LIGHT_PER_SAIL) < 1e-8
+                && loaded.coverage[sector] == -1, "Stopping the node lost its independent cloud supply");
     }
 
     private static NBTTagCompound serialize(NBTTagCompound tag) throws IOException {

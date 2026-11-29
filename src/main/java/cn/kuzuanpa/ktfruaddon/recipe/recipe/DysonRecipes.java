@@ -25,6 +25,11 @@ public final class DysonRecipes {
         machine(DysonResearch.RECEIVER, MT.Titanium, 1200, IL.Sensor_EV.get(4), IL.Emitter_EV.get(4),
                 ItemList.DysonGuidance.get(2), OP.lens.mat(MT.Glass, 4), IL.Circuit_Elite.get(4));
 
+        machine(DysonResearch.ASSEMBLER, MT.Titanium, 1400, IL.Robot_Arm_EV.get(4), IL.Sensor_EV.get(2),
+                IL.Electric_Piston_EV.get(2), IL.Circuit_Elite.get(4));
+        machine(DysonResearch.DOCK, MT.Titanium, 1000, IL.Emitter_EV.get(2), ItemList.DysonGuidance.get(4),
+                IL.Circuit_Elite.get(2), OP.plate.mat(MT.TungstenSteel, 8));
+
         recipeMaps.DysonPackaging.addRecipeX(F, 512, 200,
                 ST.array(OP.plate.mat(MT.Titanium, 4), OP.foil.mat(MT.TungstenSteel, 4), IL.Sensor_EV.get(1), IL.Emitter_EV.get(1)),
                 ZL_FS, ZL_FS, ItemList.DysonProbe.get(1));
@@ -36,6 +41,12 @@ public final class DysonRecipes {
         recipeMaps.DysonPackaging.addRecipeX(F, 512, 200,
                 ST.array(OP.foil.mat(MT.Al, 32), OP.foil.mat(MT.TungstenSteel, 8), ItemList.DysonGuidance.get(1)),
                 ZL_FS, ZL_FS, ItemList.DysonSails.get(1));
+        recipeMaps.DysonPackaging.addRecipeX(F, 512, 240,
+                ST.array(OP.plate.mat(MT.Titanium, 16), OP.stickLong.mat(MT.Titanium, 16), IL.Electric_Piston_EV.get(1)),
+                ZL_FS, ZL_FS, ItemList.DysonStructureCrate.get(1));
+        recipeMaps.DysonPackaging.addRecipeX(F, 512, 400,
+                ST.array(IL.Robot_Arm_EV.get(2), IL.Circuit_Elite.get(2), OP.lens.mat(MT.Glass, 8), OP.plate.mat(MT.TungstenSteel, 16)),
+                ZL_FS, ZL_FS, ItemList.DysonConstructionKit.get(1));
     }
 
     private static void machine(int id, OreDictMaterial material, int ticks, ItemStack... parts) {

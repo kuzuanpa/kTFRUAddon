@@ -111,8 +111,11 @@ public class ItemResearchTech extends ItemResearchBase {
         ItemList.TechResearchData74.set(addItem(74, "Research Print: Probe Equipment", ""));
         ItemList.TechResearchData75.set(addItem(75, "Research Print: Near-Star Navigation and Telemetry", ""));
         ItemList.TechResearchData76.set(addItem(76, "Research Print: Dyson Cloud Collection", ""));
-        ItemList.DysonTelemetry.set(addItem(1023, "Near-Star Probe Telemetry", ""));
-        ItemList.DysonCloudSurvey.set(addItem(1024, "Dyson Cloud Field Measurements", ""));
+        ItemList.TechResearchData77.set(addItem(77, "Research Print: Dyson Sphere Structural Engineering", ""));
+        ItemList.DysonTelemetry.set(addItem(1025, "Near-Star Probe Telemetry", ""));
+        ItemList.DysonCloudSurvey.set(addItem(1026, "Dyson Cloud Field Measurements", ""));
+
+        ItemList.DysonNodeAcceptance.set(addItem(1027, "Dyson Node Acceptance Record", ""));
 
         ItemList.CosmicRadiationBackgroundData .set(addItem(1000, "宇宙辐射本底数据", "记录宇宙辐射本底的普通研究样本。"));
         ItemList.CosmicRadiationSpectrumData   .set(addItem(1001, "宇宙辐射能谱数据", "记录宇宙辐射能谱分布的普通研究样本。"));
@@ -154,9 +157,12 @@ public class ItemResearchTech extends ItemResearchBase {
         NBTTagCompound tag = stack.getTagCompound();
         if (tag == null || !tag.hasKey("dysonStar", 3)) return;
         lines.add(String.format(LH.get("ktfru.dyson.star_id"), tag.getInteger("dysonStar")));
-        if (stack.getItemDamage() == 1023) {
+        if ((stack.getItemDamage() == 1023 || stack.getItemDamage() == 1025)) {
             lines.add(String.format(LH.get("ktfru.dyson.telemetry.tooltip"), tag.getLong("dysonFlight")));
-        } else if (stack.getItemDamage() == 1024 && tag.hasKey("dysonSurvey", 10)) {
+        } else if (tag.hasKey("dysonNode", 3)) {
+            int node = tag.getInteger("dysonNode");
+            lines.add(String.format(LH.get("ktfru.dyson.acceptance.tooltip"), node % 16, node / 16));
+        } else if ((stack.getItemDamage() == 1024 || stack.getItemDamage() == 1026) && tag.hasKey("dysonSurvey", 10)) {
             NBTTagCompound survey = tag.getCompoundTag("dysonSurvey");
             lines.add(String.format(LH.get("ktfru.dyson.survey.power"), survey.getDouble("light"), survey.getLong("eu")));
             lines.add(String.format(LH.get("ktfru.dyson.survey.sails"), survey.getDouble("active"), survey.getDouble("lost")));

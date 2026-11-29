@@ -34,6 +34,7 @@ final class DysonOrbit {
     private final Map<Integer, Sector> sectors = new HashMap<>();
     private long campaignStart = -1, launched, resolved, deployed, lightTick = -1;
     private int publishedCount;
+    private double[] nodeLight = new double[0];
 
     static boolean valid(int x, int y) {return x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT;}
     static int index(int x, int y) {return y * WIDTH + x;}
@@ -70,22 +71,50 @@ final class DysonOrbit {
         return total;
     }
 
-    /** One beam budget per source per server tick, shared by every receiver. */
-    double takeDirectLight(long now, double receiverCapacity) {
+    /** Freeze source ownership for the current tick so topology changes cannot create a second budget. */
+    double takeDirectLight(long now, double receiverCapacity) {return takeDirectLight(now, receiverCapacity, null);}
+
+    double takeDirectLight(long now, double receiverCapacity, DysonConstruction construction) {
         if (lightTick != now) {
             lightTick = now;
-            for (Sector sector : sectors.values()) {
-                sector.light = Math.min(directCapacity, sector.activeAt(now) * lightPerSail);
+            int[] owners = construction == null ? null : construction.coverage;
+            if (owners != null && nodeLight.length == 0) nodeLight = new double[DysonConstruction.width() * DysonConstruction.height()];
+            java.util.Arrays.fill(nodeLight, 0);
+            if (owners != null) {
+                for (DysonConstruction.Node node : construction.nodes.values()) {
+                    if (node.collecting()) nodeLight[node.index] = DysonConstruction.CORE_LIGHT * node.level / 2.0;
+                }
             }
+            sectors.forEach((index, sector) -> {
+                double output = sector.activeAt(now) * lightPerSail;
+                int owner = owners == null ? -1 : owners[index];
+                sector.light = owner < 0 ? Math.min(directCapacity, output) : 0;
+                if (owner >= 0) nodeLight[owner] += output;
+            });
+            for (int i = 0; i < nodeLight.length; i++) nodeLight[i] = Math.min(directCapacity, nodeLight[i]);
         }
         double left = receiverCapacity;
         for (Sector sector : sectors.values()) {
             double taken = Math.min(left, sector.light);
             sector.light -= taken;
             left -= taken;
-            if (left <= 0) break;
+            if (left <= 0) return receiverCapacity;
+        }
+        for (int i = 0; i < nodeLight.length && left > 0; i++) {
+            double taken = Math.min(left, nodeLight[i]);
+            nodeLight[i] -= taken;
+            left -= taken;
         }
         return receiverCapacity - left;
+    }
+
+    double collected(long now, int[] owners, int node) {
+        double active = 0;
+        if (owners == null) return active;
+        for (Map.Entry<Integer, Sector> sector : sectors.entrySet()) {
+            if (owners[sector.getKey()] == node) active += sector.getValue().activeAt(now);
+        }
+        return active;
     }
 
     void summarize(NBTTagCompound tag, long now) {

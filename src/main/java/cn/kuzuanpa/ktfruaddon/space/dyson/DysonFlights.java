@@ -16,8 +16,22 @@ public final class DysonFlights {
     public static final int PREPARATION = 200, CRATES = 4, SAILS_PER_CRATE = 32;
     public static final int MAX_ORDERS = 64, EU_PER_TICK = 512;
     private static final int SURVEY_INTERVAL = 1200;
-    public static final int PROBE = 0, SAIL = 1, FUEL = 2, TELEMETRY = 3, SURVEY = 4;
+    public static final int PROBE = 0, SAIL = 1, FUEL = 2, TELEMETRY = 3, SURVEY = 4, STRUCTURE = 5, PREFAB = 6, ACCEPTANCE = 7;
     public enum State {PREPARING, IN_FLIGHT, RETURNING, DELIVERED, CANCELLED, RETURNED}
+
+    static final int PARTS_PER_CRATE = 32;
+    long structureParts, prefabs;
+
+    public static String cargoLabel(int cargo) {
+        switch (cargo) {
+            case PROBE: return "launch.probe";
+            case STRUCTURE: return "launch.structure";
+            case PREFAB: return "launch.prefab";
+            default: return "launch.sail";
+        }
+    }
+
+    public static boolean constructionCargo(int cargo) {return cargo == STRUCTURE || cargo == PREFAB;}
 
     final DysonOrbit orbit = new DysonOrbit();
     final Map<UUID, Handoff> handoffs = new HashMap<>();
@@ -135,6 +149,8 @@ public final class DysonFlights {
             flight.returnCargo = flight.count;
         } else {
             flight.state = State.DELIVERED;
+            if (flight.cargo == STRUCTURE) structureParts += flight.count * PARTS_PER_CRATE;
+            if (flight.cargo == PREFAB) prefabs += flight.count;
             if (flight.cargo == SAIL) {
                 int sails = flight.count * SAILS_PER_CRATE;
                 orbit.resolve(flight.sector, sails, sails, flight.due, now);
@@ -144,9 +160,10 @@ public final class DysonFlights {
         return flight;
     }
 
-    int tick(long now, boolean targetValid, int budget) {
+    int tick(long now, java.util.function.Predicate<Flight> targetValid, int budget) {
         while (budget > 0 && !arrivals.isEmpty() && arrivals.peek().due <= now) {
-            settle(arrivals.peek().id, now, targetValid);
+            Flight flight = arrivals.peek();
+            settle(flight.id, now, targetValid.test(flight));
             --budget;
         }
         return budget;
@@ -246,6 +263,8 @@ public final class DysonFlights {
     NBTTagCompound save() {
         NBTTagCompound tag = new NBTTagCompound();
         tag.setLong("next", nextId);
+        tag.setLong("structureParts", structureParts);
+        tag.setLong("prefabs", prefabs);
         tag.setTag("orbit", orbit.save());
         NBTTagList orders = new NBTTagList(), transfers = new NBTTagList(), samples = new NBTTagList();
         for (Flight flight : history.values()) orders.appendTag(flight.save());
@@ -263,6 +282,8 @@ public final class DysonFlights {
 
     void load(NBTTagCompound tag) {
         orbit.load(tag.getCompoundTag("orbit"));
+        structureParts = Math.max(0, tag.getLong("structureParts"));
+        prefabs = Math.max(0, tag.getLong("prefabs"));
         nextId = Math.max(1, tag.getLong("next"));
         NBTTagList orders = tag.getTagList("orders", NBT.TAG_COMPOUND);
         for (int i = 0; i < orders.tagCount(); i++) add(new Flight(orders.getCompoundTagAt(i)));

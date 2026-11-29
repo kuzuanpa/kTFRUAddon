@@ -8,7 +8,6 @@ import cn.kuzuanpa.ktfruaddon.space.dyson.DysonFlights;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonMonitorNetwork;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
-import cpw.mods.fml.common.FMLLog;
 import gregapi.code.TagData;
 import gregapi.data.LH;
 import gregapi.data.TD;
@@ -18,18 +17,9 @@ import gregapi.tileentity.data.ITileEntityProgress;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.world.WorldServer;
 import net.minecraft.util.ChatComponentTranslation;
-import net.minecraft.world.chunk.storage.AnvilChunkLoader;
-import net.minecraft.world.chunk.storage.IChunkLoader;
-import net.minecraft.world.chunk.storage.RegionFileCache;
-import net.minecraft.world.storage.ThreadedFileIOBase;
-import net.minecraftforge.common.util.Constants.NBT;
 
-import java.io.DataInputStream;
 import java.util.List;
 import java.util.UUID;
 
@@ -41,6 +31,7 @@ import static gregapi.data.CS.SIDE_ANY;
 
 public final class DysonLaunchStation extends DysonMachine implements ITileEntityProgress {
     public static final int PAYLOAD = 0, PROPELLANT = 1, OUTPUT = 2;
+    private static final int[] PAYLOAD_KINDS = {PROBE, SAIL, STRUCTURE, PREFAB};
     private static final int[] SLOTS = {PAYLOAD, PROPELLANT, OUTPUT}, NO_SLOTS = {};
     private UUID station, lastBatch;
     private long chargeFlight, retryAt;
@@ -59,10 +50,15 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
     @Override public boolean canExtractItem2(int slot, ItemStack stack, byte side) {return !locked() && slot == OUTPUT;}
 
     @Override public boolean isItemValidForSlot(int slot, ItemStack stack) {
-        return !locked() && (slot == PAYLOAD ? type(stack, PROBE) || type(stack, SAIL) : slot == PROPELLANT && type(stack, FUEL));
+        return !locked() && (slot == PAYLOAD ? payloadKind(stack) >= 0 : slot == PROPELLANT && type(stack, FUEL));
     }
 
     private static boolean type(ItemStack stack, int kind) {return stack != null && stack.isItemEqual(DysonResearch.cargo(kind, 1));}
+    private static int payloadKind(ItemStack stack) {
+        for (int kind : PAYLOAD_KINDS) if (type(stack, kind)) return kind;
+        return -1;
+    }
+
     public boolean matchesStation(UUID id) {return id.equals(station);}
     public boolean locked() {
         if (locked) return true;
@@ -187,14 +183,14 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
         return true;
     }
 
-    private static int requirement(int cargo) {return cargo == PROBE ? DysonResearch.PROBE : DysonResearch.CLOUD;}
+    private static int requirement(int cargo) {return cargo == PROBE ? DysonResearch.PROBE : constructionCargo(cargo) ? DysonResearch.STRUCTURE : DysonResearch.CLOUD;}
 
     private DysonProjects.Result queue(DysonProjects projects) {
         if (locked()) return HANDOFF;
         ItemStack payload = slot(PAYLOAD), fuel = slot(PROPELLANT);
         if (payload == null || payload.stackSize < 1) return NO_CARGO;
-        int kind = type(payload, PROBE) ? PROBE : SAIL;
-        if (!type(payload, kind)) return NO_CARGO;
+        int kind = payloadKind(payload);
+        if (kind < 0) return NO_CARGO;
         if (!authorized(projects, requirement(kind))) return NO_RESEARCH;
         if (!type(fuel, FUEL) || fuel.stackSize < 1) return NO_FUEL;
         DysonFlights flights = projects.flights(star);
@@ -236,35 +232,9 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
             lastBatch = batch.id;
             markDirty();
         }
-        if (!persistBatch(batch.id)) return;
+        if (!DysonChunkSave.verify(this, tag -> station.equals(readUuid(tag, "dysonStation"))
+                && batch.id.equals(readUuid(tag, "dysonBatch")))) return;
         locked = !projects.finishHandoff(star, batch);
-    }
-
-    private boolean persistBatch(UUID id) {
-        if (!(worldObj instanceof WorldServer)) return false;
-        IChunkLoader loader = ((WorldServer) worldObj).theChunkProviderServer.currentChunkLoader;
-        if (!(loader instanceof AnvilChunkLoader)) return false;
-        int cx = xCoord >> 4, cz = zCoord >> 4;
-        try {
-            loader.saveChunk(worldObj, worldObj.getChunkFromChunkCoords(cx, cz));
-            ThreadedFileIOBase.threadedIOInstance.waitForFinish();
-            // Anvil can log an I/O error without propagating it. Verify the saved marker before handing over custody.
-            try (DataInputStream in = RegionFileCache.getChunkInputStream(((AnvilChunkLoader) loader).chunkSaveLocation, cx, cz)) {
-                if (in == null) return false;
-                NBTTagList tiles = CompressedStreamTools.read(in).getCompoundTag("Level").getTagList("TileEntities", NBT.TAG_COMPOUND);
-                for (int i = 0; i < tiles.tagCount(); i++) {
-                    NBTTagCompound tile = tiles.getCompoundTagAt(i);
-                    if (tile.getInteger("x") == xCoord && tile.getInteger("y") == yCoord && tile.getInteger("z") == zCoord) {
-                        return station.equals(readUuid(tile, "dysonStation")) && id.equals(readUuid(tile, "dysonBatch"));
-                    }
-                }
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        } catch (Exception e) {
-            FMLLog.warning("Cannot save Dyson station batch %s: %s", id, e.toString());
-        }
-        return false;
     }
 
     public DysonProjects.Result handle(EntityPlayer player, DysonProjects projects, DysonMonitorNetwork.Request request) {
@@ -375,5 +345,6 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
     @Override public void addToolTips(List<String> lines, ItemStack stack, boolean debug) {
         super.addToolTips(lines, stack, debug);
         lines.add(String.format(LH.get("ktfru.dyson.launch.tooltip"), EU_PER_TICK, PREPARATION / 20, CRATES));
+        lines.add(LH.get("ktfru.dyson.launch.blueprint_target"));
     }
 }

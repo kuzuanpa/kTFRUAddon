@@ -110,7 +110,7 @@ public class ContainerCommonDysonSphereMonitor extends ContainerCommon {
                 && confirmation == request.confirmation && confirmationRevision == request.revision
                 && projects.clock() <= confirmationExpiry;
         confirmation = 0;
-        DysonProjects.Result result = projects.edit(selectedStar, candidate.getUniqueID(), DysonResearch.canPlan(candidate),
+        DysonProjects.Result result = projects.edit(selectedStar, candidate.getUniqueID(), DysonResearch.canPlanStructure(candidate, selectedStar),
                 request.revision, request.operation, request.x, request.y, request.level, request.type, confirmed);
         if (request.operation == ARM_RETIRE && result == CONFIRM) {
             confirmation = tokens.incrementAndGet();
@@ -123,7 +123,7 @@ public class ContainerCommonDysonSphereMonitor extends ContainerCommon {
     private void send(EntityPlayerMP candidate, DysonProjects projects, DysonProjects.Result result, boolean reply) {
         long revision = projects.revision(selectedStar);
         UUID id = candidate.getUniqueID();
-        boolean researched = selectedStar != -1 && DysonResearch.canPlan(candidate);
+        boolean researched = selectedStar != -1 && DysonResearch.canPlanStructure(candidate, selectedStar);
         boolean canPlan = researched && projects.canPlan(selectedStar, id);
         boolean canRetire = researched && projects.canRetire(selectedStar, id);
         boolean expired = confirmation != 0 && (confirmationRevision != revision || projects.clock() > confirmationExpiry || !canRetire);

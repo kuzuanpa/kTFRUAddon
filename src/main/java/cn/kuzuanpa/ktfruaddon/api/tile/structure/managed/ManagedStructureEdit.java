@@ -97,7 +97,8 @@ final class ManagedStructureEdit {
     }
 
     static boolean canEdit(World world, EntityPlayer player, ChunkCoordinates pos, ItemStack item) {
-        return world.canMineBlock(player, pos.posX, pos.posY, pos.posZ)
+        return cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects.permitsStellarEdit(world, pos.posX, pos.posY, pos.posZ)
+                && world.canMineBlock(player, pos.posX, pos.posY, pos.posZ)
                 && player.canPlayerEdit(pos.posX, pos.posY, pos.posZ, 1, item);
     }
 

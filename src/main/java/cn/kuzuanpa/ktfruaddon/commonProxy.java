@@ -16,6 +16,7 @@
 package cn.kuzuanpa.ktfruaddon;
 
 import cn.kuzuanpa.ktfruaddon.api.fluid.fluidPreInit;
+import cn.kuzuanpa.ktfruaddon.api.tile.structure.snapshot.StructureScheduler;
 import cn.kuzuanpa.ktfruaddon.command.CommandDysonAccess;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonMonitorNetwork;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects;
@@ -43,6 +44,7 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 import gregapi.api.Abstract_Proxy;
 import gregapi.network.NetworkHandler;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.config.Configuration;
 
 import static cn.kuzuanpa.ktfruaddon.ktfruaddon.*;
 
@@ -53,20 +55,10 @@ public class commonProxy extends Abstract_Proxy {
     }
     public void preInit(FMLPreInitializationEvent aEvent) {
         MinecraftForge.EVENT_BUS.register(this);
-        cn.kuzuanpa.ktfruaddon.api.tile.structure.snapshot.StructureScheduler.init();
         FMLCommonHandler.instance().bus().register(this);
-        ItemTickRegistry.init();
-        PacketManagedStructureReplace.init();
         FMLCommonHandler.instance().registerCrashCallable(new EnvironmentHelper.TFRUValidator.TFRUValidatorCallable());
         EnvironmentHelper.update(aEvent);
-        if (Loader.isModLoaded("advancedRocketry") && EnvironmentHelper.isModTFRU("advancedRocketry")) {
-            net.minecraftforge.common.config.Configuration config =
-                    new net.minecraftforge.common.config.Configuration(aEvent.getSuggestedConfigurationFile());
-            config.load();
-            DysonProjects.configure(config);
-            if (config.hasChanged()) config.save();
-            DysonMonitorNetwork.init(this::receiveDysonSnapshot);
-        }
+
         kNetworkHandler = new NetworkHandler(MOD_ID, "kAdd", new PacketFxBlockOutline(), new PacketContainerButtonPressed(), new PacketUUIDAssignedData()
                 , new PacketSyncDataByteArrayLong( 0), new PacketSyncDataByteArrayLong( 1), new PacketSyncDataByteArrayLong( 2), new PacketSyncDataByteArrayLong( 3), new PacketSyncDataByteArrayLong( 4), new PacketSyncDataByteArrayLong( 5), new PacketSyncDataByteArrayLong( 6), new PacketSyncDataByteArrayLong( 7)
                 , new PacketSyncDataByteArrayLongAndIDs( 0), new PacketSyncDataByteArrayLongAndIDs( 1), new PacketSyncDataByteArrayLongAndIDs( 2), new PacketSyncDataByteArrayLongAndIDs( 3), new PacketSyncDataByteArrayLongAndIDs( 4), new PacketSyncDataByteArrayLongAndIDs( 5), new PacketSyncDataByteArrayLongAndIDs( 6), new PacketSyncDataByteArrayLongAndIDs( 7)
@@ -75,6 +67,19 @@ public class commonProxy extends Abstract_Proxy {
                 , new PacketSyncDataByteArrayLong( 0), new PacketSyncDataByteArrayLong( 1), new PacketSyncDataByteArrayLong( 2), new PacketSyncDataByteArrayLong( 3), new PacketSyncDataByteArrayLong( 4), new PacketSyncDataByteArrayLong( 5), new PacketSyncDataByteArrayLong( 6), new PacketSyncDataByteArrayLong( 7)
                 , new PacketSyncDataByteArrayLongAndIDs( 0), new PacketSyncDataByteArrayLongAndIDs( 1), new PacketSyncDataByteArrayLongAndIDs( 2), new PacketSyncDataByteArrayLongAndIDs( 3), new PacketSyncDataByteArrayLongAndIDs( 4), new PacketSyncDataByteArrayLongAndIDs( 5), new PacketSyncDataByteArrayLongAndIDs( 6), new PacketSyncDataByteArrayLongAndIDs( 7)
         );
+
+        StructureScheduler.init();
+        ItemTickRegistry.init();
+        PacketManagedStructureReplace.init();
+        if (Loader.isModLoaded("advancedRocketry") && EnvironmentHelper.isModTFRU("advancedRocketry")) {
+            Configuration config = new Configuration(aEvent.getSuggestedConfigurationFile());
+            config.load();
+            DysonProjects.configure(config);
+            DysonProjects.registerConstruction();
+            if (config.hasChanged()) config.save();
+            DysonMonitorNetwork.init(this::receiveDysonSnapshot);
+        }
+
       //  new prefixPreInit(aEvent);
         materialPreInit.init(aEvent);
         tileEntityPreInit.init(aEvent);
@@ -108,6 +113,10 @@ public class commonProxy extends Abstract_Proxy {
     }
 
     public void serverStarted(FMLServerStartedEvent aEvent) {
+        if (DysonMonitorNetwork.isAvailable()) {
+            DysonProjects projects = DysonProjects.get();
+            if (projects != null) projects.restoreStellarDimensions();
+        }
     }
 
     public void serverStopping(FMLServerStoppingEvent aEvent) {
@@ -117,6 +126,7 @@ public class commonProxy extends Abstract_Proxy {
         //Cluster state is static, without this a second world in the same session would see stale clusters.
         ComputerCluster.clearServerData();
         PacketManagedStructureReplace.clearPendingRequests();
+        if (DysonMonitorNetwork.isAvailable()) DysonProjects.unregisterStellarDimensions();
         DysonMonitorNetwork.clear();
         ResearchTree.allTreeUUIDsServer.clear();
     }

@@ -558,7 +558,7 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskSimple(OP.foil.mat(MT.TungstenSteel, 16)))
                             .addTask(new DysonResearch.TelemetryTask(tree))
                             .addUnlockItem(new ItemType(ItemList.DysonGuidance.get(1)));
-                    new ResearchProject(tree, DysonResearch.CLOUD_NAME, "通过薄膜、姿控和辐射样品研究独立太阳帆及地面光能接收。", Items.paper, 0, DysonResearch.CLOUD)
+                    ResearchProject dysonCloud = new ResearchProject(tree, DysonResearch.CLOUD_NAME, "通过薄膜、姿控和辐射样品研究独立太阳帆及地面光能接收。", Items.paper, 0, DysonResearch.CLOUD)
                             .setPos(2580, 230)
                             .addPrerequisite(dysonTelemetry)
                             .addTask(new ItemConsumeTaskSimple(OP.foil.mat(MT.Al, 32)))
@@ -566,6 +566,18 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskSimple(ItemList.CosmicRadiationSpectrumData.get(16)))
                             .addUnlockItem(new ItemType(ItemList.DysonSails.get(1)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.RECEIVER)));
+
+                    new ResearchProject(tree, DysonResearch.STRUCTURE_NAME, "提交目标恒星的集光实测数据、展开接头和耐热承载试样，解锁规格 0 的集光节点施工和登陆。", Items.paper, 0, DysonResearch.STRUCTURE)
+                            .setPos(2780, 230)
+                            .addPrerequisite(dysonCloud)
+                            .addTask(new ComputeTask(ComputePower.Normal, 1048576))
+                            .addTask(new ItemConsumeTaskSimple(IL.Electric_Piston_EV.get(4)))
+                            .addTask(new ItemConsumeTaskSimple(OP.plateDouble.mat(MT.TungstenSteel, 8)))
+                            .addTask(new DysonResearch.SurveyTask(tree))
+                            .addUnlockItem(new ItemType(ItemList.DysonStructureCrate.get(1)))
+                            .addUnlockItem(new ItemType(ItemList.DysonConstructionKit.get(1)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.ASSEMBLER)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.DOCK)));
 
                     //CurrentControl+Fill+Identify:微重力芯片工艺; Si+Au+PTFE
                     ResearchProject computerT6 = new ResearchProject(tree, "计算机T6", "轨道上没有重力导致的熔体对流，也没有沉降，晶圆能长得更完美，解锁36v3系列计算机", Items.paper, 0, 40)

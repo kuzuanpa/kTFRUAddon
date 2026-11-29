@@ -132,5 +132,7 @@ public class itemCompact extends MultiItemRandom {
         ItemList.DysonSails.set(addItem(2511, "Solar Sail Crate (32 sails)", ""));
         ItemList.DysonPropellant.set(addItem(2512, "Dyson Launch Propellant Charge", ""));
         ItemList.DysonGuidance.set(addItem(2513, "Near-Star Guidance Module", ""));
+        ItemList.DysonStructureCrate.set(addItem(2514, "Dyson Structural Crate (32 parts)", ""));
+        ItemList.DysonConstructionKit.set(addItem(2515, "Prefabricated Dyson Construction Kit", ""));
     }
 }
