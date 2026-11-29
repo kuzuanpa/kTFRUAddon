@@ -14,389 +14,364 @@
  */
 package cn.kuzuanpa.ktfruaddon.client.gui;
 
-import cn.kuzuanpa.ktfruaddon.client.gui.button.CommonGuiButton;
+import cn.kuzuanpa.ktfruaddon.api.nei.IHiddenNei;
 import cn.kuzuanpa.ktfruaddon.client.gui.button.DysonSphere.DysonNodeButton;
 import cn.kuzuanpa.ktfruaddon.client.gui.button.DysonSphere.DysonNodeButtonDummy;
 import cn.kuzuanpa.ktfruaddon.client.gui.button.DysonSphere.StarButton;
-import cn.kuzuanpa.ktfruaddon.client.gui.button.customText;
-import cn.kuzuanpa.ktfruaddon.api.nei.IHiddenNei;
-import cpw.mods.fml.common.FMLLog;
+import cn.kuzuanpa.ktfruaddon.space.dyson.DysonMonitorNetwork;
+import cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects;
+import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.dysonSphereMonitor;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import gregapi.data.LH;
-import gregapi.recipes.Recipe.RecipeMap;
-import gregapi.tileentity.ITileEntityInventoryGUI;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.texture.TextureUtil;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.model.AdvancedModelLoader;
 import net.minecraftforge.client.model.IModelCustom;
-import org.apache.logging.log4j.Level;
-import org.jetbrains.annotations.NotNull;
 import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.GL11;
 import zmaster587.advancedRocketry.api.dimension.solar.StellarBody;
+import zmaster587.advancedRocketry.api.stations.DysonCloud;
 import zmaster587.advancedRocketry.api.stations.DysonSphere;
+import zmaster587.advancedRocketry.client.render.planet.DysonSkyRenderer;
 import zmaster587.advancedRocketry.dimension.DimensionManager;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
 
-import static cn.kuzuanpa.ktfruaddon.ktfruaddon.MOD_ID;
+import static cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects.Operation.*;
+import static org.lwjgl.opengl.GL11.*;
 
 @SideOnly(Side.CLIENT)
 public class ContainerClientDysonSphereMonitor extends ContainerClientbase implements IHiddenNei {
-	private int starButtonsEnd=0,starButtonWheelOffset=0,starButtonWheelOffsetOld=0,nodeButtonOffsetX=0,nodeButtonOffsetY=0,nodeButtonOffsetXOld=0,nodeButtonOffsetYOld=0;
-	public byte copiedNodeLevel=0,copiedNodeType=0;
-	public int DESTROY_BUTTON_REPEAT_COUNT=10;
-	IModelCustom model = AdvancedModelLoader.loadModel(new ResourceLocation("ktfruaddon:models/DysonSphere/star.obj"));
-	ResourceLocation texture = new ResourceLocation("ktfruaddon:textures/specialRend/DysonSphere/star.png");
-	private final int bodyList;
-    private int glTextureId=-1;
-	public float rotateAngle=-1;
-	protected float rotateAngleReal=0;
+    private static final ResourceLocation STAR_MODEL = texture("models/DysonSphere/star.obj");
+    private static final ResourceLocation STAR_TEXTURE = texture("textures/specialRend/DysonSphere/star.png");
+    private static final ResourceLocation STAR_LIGHT = texture("textures/gui/DysonSphere/starLight.png");
+    private static final int CREATE_BUTTON = -1, RETIRE_BUTTON = -2, COPY_BUTTON = -3, CLEAR_BUTTON = -4;
+    private static final int LEVEL_BUTTON = -10, TYPE_BUTTON = -20;
+    private static final float PREVIEW_RADIUS = 50f, PREVIEW_SPACING = 0.4f;
+    private static IModelCustom starModel;
 
-	/**Those values is used for the pointer to nodes**/
-	protected int nodePointerClock=-1,selectedNodeY=-1,selectedNodeYPre=-1;
+    private final List<Integer> starIds = new ArrayList<>();
+    private DysonSphere sphere;
+    private DysonCloud cloud;
+    private int starId = -1;
+    private long session, revision, confirmation;
+    private boolean canPlan, canRetire, copyMode;
+    private int pendingTicks;
+    private DysonProjects.Result result = DysonProjects.Result.OK;
 
-	public int selectedStarID =-1;
-	public boolean enableCopyPasteMode=false,drawNodesCoord=false;
-	public byte currentState = 0;
-	public ContainerClientDysonSphereMonitor(InventoryPlayer aInventoryPlayer, ITileEntityInventoryGUI aTileEntity, RecipeMap aRecipes, int aGUIID, String aGUITexture) {
-		super(new ContainerCommonDysonSphereMonitor(aInventoryPlayer, aTileEntity, aGUIID), aGUITexture);
-		GL11.glNewList(bodyList = GL11.glGenLists(1), GL11.GL_COMPILE);
-		model.renderPart("Cube");
-		GL11.glEndList();
-		loadTexture();
-	}
-	@Override
-	public void initGui() {
-		super.initGui();
-		mBackground = new ResourceLocation(MOD_ID,"textures/gui/DysonSphere/space.png");
-		AtomicInteger atomIndex= new AtomicInteger();
-		DimensionManager.getInstance().getStars().forEach(star -> buttonList.add(new StarButton(atomIndex.get(), -4,atomIndex.getAndIncrement()*64,star.getName(),star.getColor(),star.getId())));
-		starButtonsEnd=atomIndex.get();
-		if(selectedStarID!=-1)onStarChanged(false);
-	}
+    private int selectedX = -1, selectedY = -1, plannedLevel;
+    private int copiedLevel, copiedType;
+    private int panX, panY, starScroll;
+    private float rotation;
 
-	public void loadTexture(){
-		try (InputStream inputstream = Minecraft.getMinecraft().getResourceManager().getResource(texture).getInputStream())
-		{
-			if (this.glTextureId != -1) {
-				TextureUtil.deleteTexture(this.glTextureId);
-				this.glTextureId = -1;
-			}
-			BufferedImage bufferedimage = ImageIO.read(inputstream);
-			glTextureId=TextureUtil.uploadTextureImage(glTextureId, bufferedimage);
-		}catch (IOException ioexception)
-		{
-			FMLLog.log(Level.WARN,"Failed to load texture: " + texture.toString());
-			ioexception.printStackTrace();
-		}
-	}
-	protected void drawGuiContainerForegroundLayer2(int par1, int par2) {
-		tickMouseOffset();
-		tickRotate();
-	}
-	protected void tickRotate(){
-		if(rotateAngle<0){
-			rotateAngleReal=(System.currentTimeMillis()%36000)/100F;
-		}
-		else {
-			if (Math.abs(rotateAngleReal-rotateAngle)<0.5F){
-				selectedNodeY=selectedNodeYPre;
-				return;
-			}
-			if (rotateAngleReal<rotateAngle)rotateAngleReal+=(rotateAngle-rotateAngleReal)/36F;
-			if (rotateAngleReal>rotateAngle)rotateAngleReal-=(rotateAngleReal-rotateAngle)/36F;
-		}
-	}
-	@Override
-	protected void drawGuiContainerBackgroundLayer2(float par1, int par2, int par3) {
-		GL11.glPushMatrix();
+    public ContainerClientDysonSphereMonitor(InventoryPlayer inventory, dysonSphereMonitor monitor, int guiId) {
+        super(new ContainerCommonDysonSphereMonitor(inventory, monitor, guiId), monitor.mGUITexture);
+    }
 
-		if(DimensionManager.getInstance().getStar(selectedStarID)!=null)drawStar(width/3, height/3);
+    public static void invalidateStarModel() {starModel = null;}
 
-		drawRect((int) (width*0.6), 0, width, height, 0xbb383838);
-		GL11.glPopMatrix();
-	}
-	public void drawStar(int x ,int y){
-		StellarBody star = DimensionManager.getInstance().getStar(selectedStarID);
-		if(star == null)return;
-		DysonSphere theDysonSphere = star.dysonSphere;
+    private static ResourceLocation texture(String path) {return new ResourceLocation("ktfruaddon", path);}
+    private static String label(String key, Object... args) {return I18n.format("ktfru.dyson." + key, args);}
+    private int panelX() {return width * 3 / 5;}
+    private int panelCenter() {return (panelX() + width) / 2;}
 
-		GL11.glDisable(GL11.GL_ALPHA_TEST);
-		if(theDysonSphere!=null)theDysonSphere.draw(x,y+1,50,300,0,0.12F,0.4F,rotateAngleReal);
+    @Override public void initGui() {
+        super.initGui();
+        mBackground = texture("textures/gui/DysonSphere/space.png");
+        refreshStars();
+        rebuildButtons();
+    }
 
-		GL11.glPushMatrix();
-		GL11.glBindTexture(GL11.GL_TEXTURE_2D, glTextureId);
-		GL11.glTranslatef(x,y,300);
-		float[] color = star.getColor();
-		GL11.glColor4f(color[0],color[1], color[2], 1.0F);
-		GL11.glScalef(40,40,1);
-		GL11.glRotatef(rotateAngleReal, 0, 1, 0);
-		GL11.glCallList(bodyList);
-		GL11.glPopMatrix();
+    @Override public void updateScreen() {
+        super.updateScreen();
+        if (pendingTicks > 0 && --pendingTicks == 0) {
+            result = DysonProjects.Result.STALE;
+            rebuildButtons();
+        }
+        if (mc.thePlayer != null && mc.thePlayer.ticksExisted % 20 == 0 && refreshStars()) rebuildButtons();
+    }
 
-		GL11.glPushMatrix();
-		GL11.glEnable(GL11.GL_BLEND);
-		mc.getTextureManager().bindTexture(new ResourceLocation(MOD_ID,"textures/gui/DysonSphere/starLight.png"));
-		GL11.glColor4f(color[0],color[1], color[2], 0.8F);
-		GL11.glTranslatef(x,y,0);
-		GL11.glScalef(0.5F,0.5F,1);
-		GL11.glTranslatef(-128,-128,300);
-		drawTexturedModalRect(0,0, 0, 0, 0, 256, 256);
+    private boolean refreshStars() {
+        List<Integer> current = new ArrayList<>(DimensionManager.getInstance().getStarIds());
+        current.sort(Comparator.naturalOrder());
+        if (starIds.equals(current)) return false;
+        starIds.clear();
+        starIds.addAll(current);
+        return true;
+    }
 
-		GL11.glPopMatrix();
+    public void receive(DysonMonitorNetwork.Snapshot message) {
+        if (inventorySlots.windowId != message.window || (session != 0 && message.session != session)) return;
+        boolean changedStar = starId != message.starId;
+        boolean changedProject = changedStar || revision != message.revision || session == 0;
+        session = message.session;
+        starId = message.starId;
+        revision = message.revision;
+        canPlan = message.canPlan;
+        canRetire = message.canRetire;
+        if (!canPlan) copyMode = false;
+        confirmation = message.confirmation;
+        if (message.reply) {
+            result = message.result;
+            pendingTicks = 0;
+        }
+        if (changedProject) {
+            DysonSkyRenderer.releasePreview(cloud);
+            sphere = message.project.hasKey("sphere") ? new DysonSphere().readFromNBT(message.project.getCompoundTag("sphere")) : null;
+            cloud = message.project.hasKey("cloud") ? new DysonCloud().readFromNBT(message.project.getCompoundTag("cloud")) : null;
+        }
+        if (changedStar || sphere == null) {
+            panX = panY = 0;
+            clearSelection();
+        }
+        if (message.reply || changedProject || !canPlan) plannedLevel = 0;
+        refreshStars();
+        rebuildButtons();
+    }
 
-		if(theDysonSphere!=null)drawDysonSphereNodePointer(x,y,theDysonSphere);
-	}
+    @Override public void onGuiClosed() {
+        DysonSkyRenderer.releasePreview(cloud);
+        super.onGuiClosed();
+    }
 
-	public void drawDysonSphereNodePointer(int x,int y,@NotNull DysonSphere theDysonSphere){
-		if(selectedNodeY>=0) {
-			if(nodePointerClock<height)nodePointerClock+=2;
+    @Override protected void drawGuiContainerForegroundLayer2(int x, int y) {}
 
-			float f2 = y - (1.5F * (70 + (theDysonSphere.size * 0.6F)) * (float) Math.cos(3.14 * (selectedNodeY + 11F) / (21 + DysonSphere.lengthYFromSize[theDysonSphere.size])));
+    @Override protected void drawGuiContainerBackgroundLayer2(float partial, int mouseX, int mouseY) {
+        drawRect(panelX(), 0, width, height, 0xbb242b36);
+        StellarBody star = DimensionManager.getInstance().getStar(starId);
+        if (star != null) drawStar(star, width / 3, height / 3);
+        if (session == 0 || star == null) {
+            drawCenteredString(fontRendererObj, label(session == 0 ? "syncing" : "no_star"), panelCenter(), 10, 0xFFFFFF);
+            return;
+        }
+        drawCenteredString(fontRendererObj, label("sails", cloud == null ? 0L : cloud.count), panelCenter(), 6, 0xF3D7A9);
+        drawCenteredString(fontRendererObj, label("star_id", starId), width / 3, 6, 0xCED8E4);
+        if (sphere == null) drawCenteredString(fontRendererObj, label("empty"), panelCenter(), height / 3, 0xD0D9E4);
+        String status = pendingTicks > 0 ? label("syncing") : result != DysonProjects.Result.OK
+                ? label("result." + result.name().toLowerCase(Locale.ROOT)) : !canPlan ? label("read_only") : "";
+        if (!status.isEmpty()) {
+            int lineY = height - 16;
+            List<String> lines = fontRendererObj.listFormattedStringToWidth(status, panelX() - 18);
+            lineY -= (lines.size() - 1) * fontRendererObj.FONT_HEIGHT;
+            for (String line : lines) {
+                drawCenteredString(fontRendererObj, line, panelX() / 2, lineY, 0xFFFFFF);
+                lineY += fontRendererObj.FONT_HEIGHT;
+            }
+        }
+    }
 
-			GL11.glPushMatrix();
-			GL11.glColor4f(1,1,1,1);
-			GL11.glDisable(GL11.GL_TEXTURE_2D);
-			Tessellator tessellator = Tessellator.instance;
-			GL11.glLineWidth(1.3F);
-			tessellator.startDrawing(1);
-			tessellator.addVertex(x-Math.min(nodePointerClock,50), f2+Math.min(nodePointerClock,50), 420);
-			tessellator.addVertex(x, f2, 420);
-			if(nodePointerClock>50){
-				tessellator.addVertex(x-50, f2+50, 420);
-				tessellator.addVertex(x-50, f2+nodePointerClock, 420);
-			}
-			tessellator.draw();
-			GL11.glEnable(GL11.GL_TEXTURE_2D);
-			GL11.glPopMatrix();
+    private void drawStar(StellarBody star, int x, int y) {
+        boolean selected = sphere != null && selectedY >= 0;
+        if (selected) {
+            float target = DysonSphere.getNodeLongitude(sphere.size, selectedX, selectedY);
+            float delta = ((target - rotation + 540f) % 360f) - 180f;
+            rotation = (rotation + delta * 0.2f + 360f) % 360f;
+        } else {
+            rotation = (System.currentTimeMillis() % 36000) / 100f;
+        }
 
-		}
+        glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glDisable(GL_ALPHA_TEST);
+        glEnable(GL_DEPTH_TEST);
+        if (starModel == null) starModel = AdvancedModelLoader.loadModel(STAR_MODEL);
+        float[] color = star.getColor();
+        glPushMatrix();
+        mc.getTextureManager().bindTexture(STAR_TEXTURE);
+        glTranslatef(x, y, 300);
+        glColor4f(color[0], color[1], color[2], 1f);
+        glScalef(40, 40, 32);
+        glRotatef(rotation, 0, 1, 0);
+        starModel.renderPart("Cube");
+        glPopMatrix();
 
-	}
+        if (cloud != null) DysonSkyRenderer.drawCloud(cloud, x, y, 300, PREVIEW_RADIUS, 0, PREVIEW_SPACING, rotation, true);
+        if (sphere != null) DysonSkyRenderer.drawSphere(sphere, x, y, 300, PREVIEW_RADIUS, 0, 0.18f, PREVIEW_SPACING, rotation, true);
 
-	public void handleMouseInput(){
-		super.handleMouseInput();
-		int i = Mouse.getEventX() * this.width / this.mc.displayWidth;
-		int j = this.height - Mouse.getEventY() * this.height / this.mc.displayHeight - 1;
-		mouseMove(i,j);
-		starButtonWheelOffset+=Mouse.getEventDWheel()/6;
-		if(Mouse.isButtonDown(1)){
-			float dX=Mouse.getDX();
-			float dY=Mouse.getDY();
-			if(Math.abs(nodeButtonOffsetX+dX)<300) nodeButtonOffsetX+=dX;
-			if(Math.abs(nodeButtonOffsetY-dY)<300)nodeButtonOffsetY-=dY;
-		}
-	}
+        glPushMatrix();
+        glDisable(GL_DEPTH_TEST);
+        mc.getTextureManager().bindTexture(STAR_LIGHT);
+        glColor4f(color[0], color[1], color[2], 0.4f);
+        glTranslatef(x - 64, y - 64, 330);
+        glScalef(0.5f, 0.5f, 1);
+        drawTexturedModalRect(0, 0, 0, 0, 256, 256);
+        glPopMatrix();
 
-	public void tickMouseOffset(){
-		int deltaX= (int) ((nodeButtonOffsetX-nodeButtonOffsetXOld)/6);
-		int deltaY= (int) ((nodeButtonOffsetY-nodeButtonOffsetYOld)/6);
-		int deltaWheelY=(int) ((starButtonWheelOffset-starButtonWheelOffsetOld)/10);
+        if (selected) drawPointer(x, y);
+        glPopAttrib();
+    }
 
-		if(((StarButton) buttonList.get(0)).yPosition+deltaWheelY<5)for(int k=0;k<starButtonsEnd;k++)((StarButton) buttonList.get(k)).yPosition+= deltaWheelY;
+    private void drawPointer(int x, int y) {
+        float markerX = x + DysonSkyRenderer.nodeScreenX(sphere, PREVIEW_RADIUS, PREVIEW_SPACING, selectedX, selectedY, rotation);
+        float markerY = y + DysonSkyRenderer.nodeScreenY(sphere, PREVIEW_RADIUS, PREVIEW_SPACING, selectedY);
+        glDisable(GL_TEXTURE_2D);
+        glColor4f(1f, 1f, 1f, 0.9f);
+        glBegin(GL_LINES);
+        glVertex3f(markerX - 4, markerY, 420);
+        glVertex3f(markerX + 4, markerY, 420);
+        glVertex3f(markerX, markerY - 4, 420);
+        glVertex3f(markerX, markerY + 4, 420);
+        glEnd();
+        glEnable(GL_TEXTURE_2D);
+        int progress = sphere.getNodeBuildingProgress(selectedX, selectedY);
+        drawCenteredString(fontRendererObj, label("node", selectedX, selectedY), x, height * 2 / 3, 0xFFFFFF);
+        if (progress > 0) {
+            drawCenteredString(fontRendererObj, label("progress", progress), x, height * 2 / 3 + 11, 0xF3D7A9);
+        }
+    }
 
-		buttonList.forEach(nodeButton->{if(nodeButton instanceof DysonNodeButton) {
-			((DysonNodeButton) nodeButton).xPosition+=deltaX;
-			((DysonNodeButton) nodeButton).yPosition+=deltaY;
-			if(((DysonNodeButton) nodeButton).yPosition+8>height*0.76||((DysonNodeButton) nodeButton).xPosition+8<width*0.6)((DysonNodeButton) nodeButton).enabled=false;
-			else ((DysonNodeButton) nodeButton).enabled=true;
-		}});
-		nodeButtonOffsetXOld+=deltaX;
-		nodeButtonOffsetYOld+=deltaY;
-		starButtonWheelOffsetOld+=deltaWheelY;
-	}
-	public void mouseMove(int x, int y){
-		buttonList.forEach(button-> {
-			if (button instanceof CommonGuiButton)((CommonGuiButton) button).isMouseHover= ((CommonGuiButton) button).isMouseOverButton(x, y);
+    private void rebuildButtons() {
+        buttonList.clear();
+        int maxScroll = Math.max(0, starIds.size() * 64 - height);
+        starScroll = Math.max(0, Math.min(maxScroll, starScroll));
+        for (int i = 0; i < starIds.size(); i++) {
+            StellarBody star = DimensionManager.getInstance().getStar(starIds.get(i));
+            int y = i * 64 - starScroll;
+            if (star == null || y <= -64 || y >= height) continue;
+            StarButton button = new StarButton(i, -4, y, star.getName(), star.getColor(), star.getId());
+            button.enabled = session != 0 && pendingTicks == 0 && star.getId() != starId;
+            buttonList.add(button);
+        }
+        if (session == 0 || starId == -1) return;
+        int left = panelX() + 4;
+        int right = width - 4;
+        if (sphere == null) {
+            if (canPlan) addButton(CREATE_BUTTON, left, height / 2, right - left, "create");
+            return;
+        }
 
-		});
-	}
-	public boolean onButtonPressed(GuiButton button) {
-		if(button instanceof StarButton&& selectedStarID !=((StarButton)button).starID){
-			selectedStarID =((StarButton)button).starID;
-			onStarChanged(false);
-		}
-		if(button instanceof DysonNodeButton){
-			buttonList.removeAll(nodeLevelChoosingButtons);
-			starButtons.removeAll(nodeLevelChoosingButtons);
-			nodePointerClock=selectedNodeYPre=selectedNodeY=-1;
+        int columns = DysonSphere.lengthXFromSize[sphere.size];
+        int rows = DysonSphere.lengthYFromSize[sphere.size];
+        int gap = Math.max(8, Math.min(14, (right - left - 8) / columns));
+        int baseX = panelCenter() - (columns - 1) * gap / 2 + panX - 4;
+        int baseY = height * 3 / 8 - (rows - 1) * gap / 2 + panY - 4;
+        for (int y = 0; y < rows; y++) for (int x = 0; x < columns; x++) {
+            int buttonX = baseX + x * gap;
+            int buttonY = baseY + y * gap;
+            if (DysonSphere.getMinimumDysonSphereNodeLevel(sphere.size, x, y) < 1 || buttonX < left
+                    || buttonX + 8 > right || buttonY < 21 || buttonY + 8 > Math.min(height * 0.74f, height - 67)) continue;
+            buttonList.add(new DysonNodeButton(4096 + DysonSphere.gridIndex(sphere.size, x, y), buttonX, buttonY, x, y,
+                    sphere.getNodeLevel(x, y), sphere.getNodeType(x, y), sphere.getNodeBuildingProgress(x, y), width, height));
+        }
 
-			nodeLevelChoosingButtons.clear();
-			rotateAngle=(360.0F / DysonSphere.getValidNodesInARow(DimensionManager.getInstance().getStar(selectedStarID).dysonSphere.size, ((DysonNodeButton) button).nodeY)) * ((DysonNodeButton) button).nodeX;
-			selectedNodeYPre=((DysonNodeButton) button).nodeY;
-			if(enableCopyPasteMode){
+        if (canPlan) {
+            int mid = left + (right - left) / 2;
+            addButton(COPY_BUTTON, left, height - 23, mid - left - 2, copyMode ? copiedLevel > 0 ? "paste" : "copy_on" : "copy");
+            if (canRetire) addButton(RETIRE_BUTTON, mid, height - 23, right - mid, confirmation == 0 ? "retire" : "confirm");
+            if (selectedY >= 0 && !copyMode && sphere.getNodeBuildingProgress(selectedX, selectedY) == 0) {
+                addChoices(left, right);
+            }
+        }
+    }
 
-				if(copiedNodeLevel==0){
-					copiedNodeLevel= DimensionManager.getInstance().getStar(selectedStarID).dysonSphere.getNodeLevel(((DysonNodeButton)button).nodeX,((DysonNodeButton)button).nodeY);
-					copiedNodeType= DimensionManager.getInstance().getStar(selectedStarID).dysonSphere.getNodeType(((DysonNodeButton)button).nodeX,((DysonNodeButton)button).nodeY);
-				}
-				else if(DysonSphere.getMinimumDysonSphereNodeLevel(DimensionManager.getInstance().getStar(selectedStarID).dysonSphere.size,((DysonNodeButton)button).nodeX,((DysonNodeButton)button).nodeY)<=copiedNodeLevel){
-					updateNode(((DysonNodeButton)button).nodeX,((DysonNodeButton)button).nodeY,copiedNodeLevel,copiedNodeType);
-				}else {
+    private void addButton(int id, int x, int y, int w, String key) {
+        GuiButton button = new GuiButton(id, x, y, w, 20, label(key));
+        button.enabled = pendingTicks == 0;
+        buttonList.add(button);
+    }
 
-				}
-			} else drawNodeCreatingButtons(DimensionManager.getInstance().getStar(selectedStarID).dysonSphere,((DysonNodeButton)button).nodeX,((DysonNodeButton)button).nodeY);
-		}
-		if(button instanceof DysonNodeButtonDummy&&((DysonNodeButtonDummy) button).isAvailable){
-			if(button.id<=-30&&button.id>-40){
-				buttonList.removeAll(nodeLevelChoosingButtons);
-				starButtons.removeAll(nodeLevelChoosingButtons);
-				nodeLevelChoosingButtons.clear();
+    private void addChoices(int left, int right) {
+        int min = DysonSphere.getMinimumDysonSphereNodeLevel(sphere.size, selectedX, selectedY);
+        int gap = (right - left) / 6;
+        if (plannedLevel == 0) {
+            for (int level = 1; level <= 6; level++) {
+                addNodeChoice(LEVEL_BUTTON - level, left + (level - 1) * gap, height - 46, level, 0, level >= min);
+            }
+            if (sphere.getNodeLevel(selectedX, selectedY) > 0) addButton(CLEAR_BUTTON, left, height - 66, right - left, "clear");
+        } else {
+            for (int type = 0; type < DysonSphere.NODE_TYPE_COUNT; type++) {
+                addNodeChoice(TYPE_BUTTON - type, left + type * gap, height - 46, plannedLevel, type, true);
+            }
+        }
+    }
 
-				DysonNodeButtonDummy theButton = (DysonNodeButtonDummy)button;
+    private void addNodeChoice(int id, int x, int y, int level, int type, boolean allowed) {
+        DysonNodeButtonDummy button = new DysonNodeButtonDummy(id, x, y, level, type, allowed,
+                selectedX, selectedY, width, height);
+        button.enabled = pendingTicks == 0 && allowed;
+        buttonList.add(button);
+    }
 
-				updateNode(theButton.nodeX,theButton.nodeY, (byte) theButton.nodeLevel, (byte) theButton.nodeType);
-			}
-			if(button.id<=-20&&button.id>-30){
-				nodeLevelChoosingButtons.forEach(nodeLevelButton->{
-					if(nodeLevelButton instanceof DysonNodeButtonDummy)((DysonNodeButtonDummy) nodeLevelButton).isAvailable=false;
-				});
+    @Override public void handleMouseInput() {
+        super.handleMouseInput();
+        int mouseX = Mouse.getEventX() * width / mc.displayWidth;
+        int wheel = Mouse.getEventDWheel();
+        if (mouseX < 64 && wheel != 0) {
+            starScroll -= wheel / 3;
+            rebuildButtons();
+        }
+        if (mouseX >= panelX() && Mouse.isButtonDown(1) && sphere != null) {
+            int dx = Mouse.getEventDX() * width / mc.displayWidth;
+            int dy = Mouse.getEventDY() * height / mc.displayHeight;
+            if (dx == 0 && dy == 0) return;
+            panX = Math.max(-400, Math.min(400, panX + dx));
+            panY = Math.max(-230, Math.min(230, panY - dy));
+            rebuildButtons();
+        }
+    }
 
-				DysonNodeButtonDummy theButton = (DysonNodeButtonDummy)button;
-				int nodeX=theButton.nodeX;
-				int nodeY=theButton.nodeY;
-				drawNodeTypeChoosingButtons(theButton.nodeLevel,nodeX,nodeY);
-			}
-		}
-		if(button.id==-1)drawCreateNewDysonSphereButtons();
-		if(button.id==-2){
-			button.displayString=LH.Chat.RED+"Click "+(DESTROY_BUTTON_REPEAT_COUNT-destroyCount)+" times more to confirm";
-			destroyCount++;
-			if(destroyCount>0) {
-				DimensionManager.getInstance().getStar(selectedStarID).dysonSphere=null;
-				onStarChanged(false);
-			}
-		}
-		if(button.id==-4){
-			enableCopyPasteMode=!enableCopyPasteMode;
-			copiedNodeType=0;
-			copiedNodeLevel=0;
-		}
-		if(button.id<=-10&&button.id>-20){
-			DimensionManager.getInstance().getStar(selectedStarID).dysonSphere=new DysonSphere((byte) (Math.abs(button.id)-10));
-			onStarChanged(false);
-		}
-		return true;
-	}
+    @Override protected void actionPerformed(GuiButton button) {
+        // ContainerClientbase dispatches the click after the vanilla callback.
+    }
 
-	@Override
-	public boolean onNoButtonPressed() {
-		rotateAngle=selectedNodeYPre=selectedNodeY=nodePointerClock=-1;
-		buttonList.removeAll(nodeLevelChoosingButtons);
-		starButtons.removeAll(nodeLevelChoosingButtons);
-		nodeLevelChoosingButtons.clear();
-		return true;
-	}
+    @Override public boolean onButtonPressed(GuiButton button) {
+        if (!button.enabled || pendingTicks != 0) return true;
+        if (button instanceof StarButton) {
+            send(SELECT, ((StarButton) button).starID, -1, -1, 0, 0);
+        } else if (button instanceof DysonNodeButton) {
+            DysonNodeButton node = (DysonNodeButton) button;
+            selectedX = node.nodeX;
+            selectedY = node.nodeY;
+            plannedLevel = 0;
+            if (copyMode && copiedLevel == 0 && node.nodeLevel > 0) {
+                copiedLevel = node.nodeLevel;
+                copiedType = node.nodeType;
+            } else if (copyMode && copiedLevel > 0) {
+                send(SET_NODE, starId, selectedX, selectedY, copiedLevel, copiedType);
+            }
+            rebuildButtons();
+        } else if (button instanceof DysonNodeButtonDummy) {
+            DysonNodeButtonDummy choice = (DysonNodeButtonDummy) button;
+            if (button.id > TYPE_BUTTON) {
+                plannedLevel = choice.nodeLevel;
+                rebuildButtons();
+            } else {
+                send(SET_NODE, starId, choice.nodeX, choice.nodeY, choice.nodeLevel, choice.nodeType);
+            }
+        } else if (button.id == CREATE_BUTTON) {
+            send(CREATE, starId, -1, -1, DysonProjects.FIRST_SIZE, 0);
+        } else if (button.id == RETIRE_BUTTON) {
+            send(confirmation == 0 ? ARM_RETIRE : RETIRE, starId, -1, -1, 0, 0);
+        } else if (button.id == COPY_BUTTON) {
+            copyMode = !copyMode;
+            copiedLevel = copiedType = plannedLevel = 0;
+            rebuildButtons();
+        } else if (button.id == CLEAR_BUTTON) {
+            send(CLEAR_NODE, starId, selectedX, selectedY, 0, 0);
+        }
+        return true;
+    }
 
-	public void updateNode(int nodeX,int nodeY,byte nodeLevel,byte nodeType) {
-		DimensionManager.getInstance().getStar(selectedStarID).dysonSphere.nodesLevel[nodeY][nodeX]= nodeLevel;
-		DimensionManager.getInstance().getStar(selectedStarID).dysonSphere.nodesType[nodeY][nodeX]= nodeType;
-		onStarChanged(true);
-	}
+    @Override public boolean onNoButtonPressed() {
+        clearSelection();
+        rebuildButtons();
+        return true;
+    }
 
-	int destroyCount=0;
-	public void onStarChanged(boolean resumeMouseOffset){
-		DysonSphere theDysonSphere= DimensionManager.getInstance().getStar(selectedStarID).dysonSphere;
-		destroyCount=0;
-		buttonList.removeAll(starButtons);
-		starButtons.clear();
-		if(theDysonSphere==null) {
-			ArrayList<CommonGuiButton> tmpButtons=new ArrayList<CommonGuiButton>();
-			tmpButtons.add(new CommonGuiButton(-1, (int) (this.width*0.65), this.height / 2 - 50, (int) (this.width*0.3), 20, "Create new Dyson Sphere"));
+    private void clearSelection() {
+        selectedX = selectedY = -1;
+        plannedLevel = 0;
+    }
 
-			buttonList.addAll(tmpButtons);
-			starButtons.addAll(tmpButtons);
-		}else {
-			drawDysonNodeButtons(theDysonSphere);
-		}
-			if(resumeMouseOffset)buttonList.forEach(nodeButton->{if(nodeButton instanceof DysonNodeButton) {
-				((DysonNodeButton) nodeButton).xPosition+= nodeButtonOffsetX;
-				((DysonNodeButton) nodeButton).yPosition+= nodeButtonOffsetY;
-				if(((DysonNodeButton) nodeButton).yPosition+8>height*0.76)((DysonNodeButton) nodeButton).enabled=false;
-				else ((DysonNodeButton) nodeButton).enabled=true;
-			}});
-			else {nodeButtonOffsetX=0;nodeButtonOffsetY=0;nodeButtonOffsetYOld=0;nodeButtonOffsetXOld=0;rotateAngle=selectedNodeYPre=selectedNodeY=nodePointerClock=-1;}
-	}
-
-	/**Buttons in this list will be removed when selected Star changed**/
-	public ArrayList<CommonGuiButton> starButtons =new ArrayList<CommonGuiButton>();
-	public void drawCreateNewDysonSphereButtons() {
-		ArrayList<CommonGuiButton> dysonSphereSizes=new ArrayList<CommonGuiButton>();
-		dysonSphereSizes.add(new CommonGuiButton(-10, (int) (this.width*0.64), this.height / 2, (int) (this.width*0.05), 20, "0"));
-		dysonSphereSizes.add(new CommonGuiButton(-11, (int) (this.width*0.71), this.height / 2, (int) (this.width*0.05), 20, "1"));
-		dysonSphereSizes.add(new CommonGuiButton(-12, (int) (this.width*0.78), this.height / 2, (int) (this.width*0.05), 20, "2"));
-		dysonSphereSizes.add(new CommonGuiButton(-13, (int) (this.width*0.85), this.height / 2, (int) (this.width*0.05), 20, "3"));
-		dysonSphereSizes.add(new CommonGuiButton(-14, (int) (this.width*0.92), this.height / 2, (int) (this.width*0.05), 20, "4"));
-		buttonList.addAll(dysonSphereSizes);
-		starButtons.addAll(dysonSphereSizes);
-	}
-
-	public void drawDysonNodeButtons(DysonSphere theDysonSphere){
-		if(theDysonSphere!=null){
-			ArrayList<CommonGuiButton> tmpButtons=new ArrayList<>();
-			boolean isDysonSphereBuilded=false;
-			for(int y=0;y<DysonSphere.lengthYFromSize[theDysonSphere.size];y++)for(int x=0;x<DysonSphere.lengthXFromSize[theDysonSphere.size];x++){
-				if(DysonSphere.getMinimumDysonSphereNodeLevel(theDysonSphere.size,x,y)>=0){
-					int gap=16-theDysonSphere.size;
-					DysonNodeButton nodeButton= new DysonNodeButton(starButtonsEnd+x+y*DysonSphere.lengthYFromSize[theDysonSphere.size]+1, (int) ((width*0.8)+(x-(DysonSphere.lengthXFromSize[theDysonSphere.size]/2))*gap), (int) ((height*0.3)+(y-(DysonSphere.lengthYFromSize[theDysonSphere.size]/2))*gap),x,y,theDysonSphere.nodesLevel[y][x],theDysonSphere.nodesType[y][x],theDysonSphere.nodesBuildingProgress[y][x],width,height);
-					if(!isDysonSphereBuilded&&theDysonSphere.nodesBuildingProgress[y][x]>0)isDysonSphereBuilded=true;
-					tmpButtons.add(nodeButton);
-				}
-			}
-			int buttonWidth= this.width>800?240: (int) (this.width * 0.3);
-			tmpButtons.add(new CommonGuiButton(-2, (int) ((this.width*0.78)-(buttonWidth*0.5)), this.height -20, buttonWidth, 20, isDysonSphereBuilded?LH.Chat.RED:LH.Chat.ORANGE+"Destroy this Dyson Sphere"));
-			tmpButtons.add(new CommonGuiButton(-4, this.width-20,this.height-20,20, 20, ""));
-			buttonList.addAll(tmpButtons);
-			starButtons.addAll(tmpButtons);
-		}
-	}
-
-	ArrayList<CommonGuiButton> nodeLevelChoosingButtons =new ArrayList<CommonGuiButton>();
-	public void drawNodeCreatingButtons(DysonSphere theDysonSphere,int nodeX,int nodeY){
-		nodeLevelChoosingButtons.add(new DysonNodeButtonDummy(-20, (int) (this.width*0.65)-8, (int) (this.height -62), 1,0,DysonSphere.getMinimumDysonSphereNodeLevel(theDysonSphere.size,nodeX,nodeY)<=1, nodeX, nodeY,width,height));
-		nodeLevelChoosingButtons.add(new DysonNodeButtonDummy(-21, (int) (this.width*0.71)-8, (int) (this.height -62), 2,0,DysonSphere.getMinimumDysonSphereNodeLevel(theDysonSphere.size,nodeX,nodeY)<=2, nodeX, nodeY,width,height));
-		nodeLevelChoosingButtons.add(new DysonNodeButtonDummy(-22, (int) (this.width*0.77)-8, (int) (this.height -62), 3,0,DysonSphere.getMinimumDysonSphereNodeLevel(theDysonSphere.size,nodeX,nodeY)<=3, nodeX, nodeY,width,height));
-		nodeLevelChoosingButtons.add(new DysonNodeButtonDummy(-23, (int) (this.width*0.83)-8, (int) (this.height -62), 4,0,DysonSphere.getMinimumDysonSphereNodeLevel(theDysonSphere.size,nodeX,nodeY)<=4, nodeX, nodeY,width,height));
-		nodeLevelChoosingButtons.add(new DysonNodeButtonDummy(-24, (int) (this.width*0.89)-8, (int) (this.height -62), 5,0,DysonSphere.getMinimumDysonSphereNodeLevel(theDysonSphere.size,nodeX,nodeY)<=5, nodeX, nodeY,width,height));
-		nodeLevelChoosingButtons.add(new DysonNodeButtonDummy(-25, (int) (this.width*0.95)-8, (int) (this.height -62), 6,0,DysonSphere.getMinimumDysonSphereNodeLevel(theDysonSphere.size,nodeX,nodeY)<=6, nodeX, nodeY,width,height));
-		nodeLevelChoosingButtons.add(new customText(-3,"Select Level of Node ("+nodeY+","+DysonSphere.getDisplayNodeX(theDysonSphere.size,nodeX,nodeY)+")",(int) (this.width*0.8), (int) (this.height )-74,true));
-		buttonList.addAll(nodeLevelChoosingButtons);
-		starButtons.addAll(nodeLevelChoosingButtons);
-	}
-
-
-	ArrayList<CommonGuiButton> nodeTypeChoosingButtons =new ArrayList<CommonGuiButton>();
-	public void drawNodeTypeChoosingButtons(int nodeLevel,int nodeX,int nodeY){
-		nodeLevelChoosingButtons.add(new DysonNodeButtonDummy(-30, (int) (this.width*0.65)-8, (int) (this.height -40), nodeLevel,0,true, nodeX, nodeY,width,height));
-		nodeLevelChoosingButtons.add(new DysonNodeButtonDummy(-31, (int) (this.width*0.71)-8, (int) (this.height -40), nodeLevel,1,true, nodeX, nodeY,width,height));
-		nodeLevelChoosingButtons.add(new DysonNodeButtonDummy(-32, (int) (this.width*0.77)-8, (int) (this.height -40), nodeLevel,2,true, nodeX, nodeY,width,height));
-		nodeLevelChoosingButtons.add(new DysonNodeButtonDummy(-33, (int) (this.width*0.83)-8, (int) (this.height -40), nodeLevel,3,true, nodeX, nodeY,width,height));
-		nodeLevelChoosingButtons.add(new DysonNodeButtonDummy(-34, (int) (this.width*0.89)-8, (int) (this.height -40), nodeLevel,4,true, nodeX, nodeY,width,height));
-		nodeLevelChoosingButtons.add(new DysonNodeButtonDummy(-35, (int) (this.width*0.95)-8, (int) (this.height -40), nodeLevel,5,true, nodeX, nodeY,width,height));
-		buttonList.addAll(nodeLevelChoosingButtons);
-		starButtons.addAll(nodeLevelChoosingButtons);
-	}
-	public void drawTexturedModalRect(int x, int y, int z, int u, int v, int w, int h)
-	{
-		float f = 0.00390625F;
-		float f1 = 0.00390625F;
-		Tessellator tessellator = Tessellator.instance;
-		tessellator.startDrawingQuads();
-		tessellator.addVertexWithUV((x + 0), (y + h), z, ((float)(u + 0) * f), ((float)(v + h) * f1));
-		tessellator.addVertexWithUV((x + w), (y + h), z, ((float)(u + w) * f), ((float)(v + h) * f1));
-		tessellator.addVertexWithUV((x + w), (y + 0), z, ((float)(u + w) * f), ((float)(v + 0) * f1));
-		tessellator.addVertexWithUV((x + 0), (y + 0), z, ((float)(u + 0) * f), ((float)(v + 0) * f1));
-		tessellator.draw();
-	}
+    private void send(DysonProjects.Operation operation, int target, int x, int y, int level, int type) {
+        pendingTicks = 100;
+        DysonMonitorNetwork.request(new DysonMonitorNetwork.Request(inventorySlots.windowId, session, target, revision,
+                operation, x, y, level, type, confirmation));
+        rebuildButtons();
+    }
 }

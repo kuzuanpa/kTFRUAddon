@@ -16,6 +16,9 @@
 package cn.kuzuanpa.ktfruaddon;
 
 import cn.kuzuanpa.ktfruaddon.api.client.fx.FxRenderBlockOutline;
+import cn.kuzuanpa.ktfruaddon.client.gui.ContainerClientDysonSphereMonitor;
+import cn.kuzuanpa.ktfruaddon.space.dyson.DysonMonitorNetwork;
+import net.minecraft.client.resources.IReloadableResourceManager;
 import cn.kuzuanpa.ktfruaddon.api.nei.NeiHiddener;
 import cn.kuzuanpa.ktfruaddon.api.network.PacketUUIDAssignedData;
 import cn.kuzuanpa.ktfruaddon.api.research.ResearchTree;
@@ -57,6 +60,10 @@ public class clientProxy extends commonProxy {
     ResearchTree researchTree = null;
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
+        if (DysonMonitorNetwork.isAvailable()) {
+            ((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager())
+                    .registerReloadListener(manager -> ContainerClientDysonSphereMonitor.invalidateStarModel());
+        }
         PacketUUIDAssignedData.typeMap.put((byte) 2, clientProxy::openResearchTreeGUI);
     }
 
@@ -72,6 +79,16 @@ public class clientProxy extends commonProxy {
         }
         ResearchTree.sendGetTreeDataPacket(Minecraft.getMinecraft().thePlayer.getCommandSenderName(), treeUUID, (byte) 3);
         FMLCommonHandler.instance().showGuiScreen(new ContainerClientResearchTreeMonitor(tree));
+    }
+
+    @Override
+    protected void receiveDysonSnapshot(DysonMonitorNetwork.Snapshot snapshot) {
+        Minecraft mc = Minecraft.getMinecraft();
+        mc.func_152344_a(() -> {
+            if (mc.currentScreen instanceof ContainerClientDysonSphereMonitor) {
+                ((ContainerClientDysonSphereMonitor) mc.currentScreen).receive(snapshot);
+            }
+        });
     }
 
     public void init(FMLInitializationEvent event) {

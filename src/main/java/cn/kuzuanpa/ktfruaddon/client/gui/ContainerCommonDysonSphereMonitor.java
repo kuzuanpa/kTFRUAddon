@@ -16,63 +16,121 @@
 
 package cn.kuzuanpa.ktfruaddon.client.gui;
 
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
+import cn.kuzuanpa.ktfruaddon.space.dyson.DysonMonitorNetwork;
+import cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects;
+import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
+import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.dysonSphereMonitor;
 import gregapi.gui.ContainerCommon;
-import gregapi.tileentity.ITileEntityInventoryGUI;
-import gregapi.tileentity.machines.MultiTileEntityBasicMachine;
-import gregapi.util.UT;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.player.InventoryPlayer;
-import net.minecraft.inventory.ICrafting;
+import net.minecraft.nbt.NBTTagCompound;
+import zmaster587.advancedRocketry.dimension.DimensionManager;
 
-import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 
-import static gregapi.data.CS.T;
+import static cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects.Operation.*;
+import static cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects.Result.*;
 
 public class ContainerCommonDysonSphereMonitor extends ContainerCommon {
+    private static final AtomicLong tokens = new AtomicLong();
+    private final long session = tokens.incrementAndGet();
+    private final EntityPlayer player;
+    private final dysonSphereMonitor monitor;
+    private int selectedStar = -1;
+    private int sentStar = -2;
+    private long sentRevision = -1;
+    private boolean sentPlan, sentRetire;
+    private long confirmation, confirmationRevision, confirmationExpiry;
 
-	public ContainerCommonDysonSphereMonitor(InventoryPlayer aInventoryPlayer, ITileEntityInventoryGUI aTileEntity, int aGUIID) {
-		super(aInventoryPlayer, aTileEntity, aGUIID);
-	}
-	
-	@Override
-	public int addSlots(InventoryPlayer aPlayerInventory) {
-		int tIndex = 0;
+    public ContainerCommonDysonSphereMonitor(InventoryPlayer inventory, dysonSphereMonitor monitor, int guiId) {
+        super(inventory, monitor, guiId, 0, 0);
+        this.monitor = monitor;
+        player = inventory.player;
+    }
 
-		//addSlotToContainer(new Slot_Normal(mTileEntity, 0, 49, 26));
-		//addSlotToContainer(new Slot_Normal(mTileEntity, 1, 148, 5));
-		return super.addSlots(aPlayerInventory);
-	}
-	public boolean doesBindPlayerInventory() {return false;}
+    @Override public boolean doesBindPlayerInventory() {return false;}
+    @Override public int getStartIndex() {return 0;}
+    @Override public int getSlotCount() {return 0;}
+    @Override public int getShiftClickStartIndex() {return 0;}
+    @Override public int getShiftClickSlotCount() {return 0;}
 
-	public short mProgressBar = 0;
-	
-	@Override
-	@SuppressWarnings("unchecked")
-	public void detectAndSendChanges() {
-		super.detectAndSendChanges();
-		for (ICrafting tUpdate : (List<ICrafting>)crafters) {
-			if (((MultiTileEntityBasicMachine)mTileEntity).mSuccessful) {
-				tUpdate.sendProgressBarUpdate(this, 0, Short.MAX_VALUE);
-			} else if (((MultiTileEntityBasicMachine)mTileEntity).mMaxProgress > 0) {
-				tUpdate.sendProgressBarUpdate(this, 0, (short)UT.Code.units(Math.min(((MultiTileEntityBasicMachine)mTileEntity).mMaxProgress, ((MultiTileEntityBasicMachine)mTileEntity).mProgress), ((MultiTileEntityBasicMachine)mTileEntity).mMaxProgress, Short.MAX_VALUE, T));
-			} else {
-				tUpdate.sendProgressBarUpdate(this, 0, -1);
-			}
-		}
-	}
+    @Override public boolean canInteractWith(EntityPlayer candidate) {
+        return candidate == player && monitor.getWorldObj() != null && candidate.worldObj == monitor.getWorldObj()
+                && super.canInteractWith(candidate)
+                && monitor.getWorldObj().blockExists(monitor.xCoord, monitor.yCoord, monitor.zCoord)
+                && monitor.getWorldObj().getTileEntity(monitor.xCoord, monitor.yCoord, monitor.zCoord) == monitor;
+    }
 
-	@Override
-	@SideOnly(Side.CLIENT)
-	public void updateProgressBar(int aIndex, int aValue) {
-		super.updateProgressBar(aIndex, aValue);
-		switch (aIndex) {
-		case 0: mProgressBar = (short)aValue; break;
-		}
-	}
+    private boolean live(EntityPlayerMP candidate) {
+        return candidate.openContainer == this && canInteractWith(candidate);
+    }
 
-	@Override public int getStartIndex() {return 0;}
-	@Override public int getSlotCount() {return 0;}
-	@Override public int getShiftClickStartIndex() {return 0;}
-	@Override public int getShiftClickSlotCount() {return 0;}
+    @Override public void detectAndSendChanges() {
+        super.detectAndSendChanges();
+        if (!(player instanceof EntityPlayerMP) || !live((EntityPlayerMP) player)) return;
+        DysonProjects projects = DysonProjects.get();
+        if (projects == null || !projects.isReady()) return;
+        DimensionManager dimensions = DimensionManager.getInstance();
+        if (dimensions.getStar(selectedStar) == null) {
+            int available = dimensions.getStarIds().stream().min(Integer::compare).orElse(-1);
+            if (available != selectedStar) confirmation = 0;
+            selectedStar = available;
+        }
+        if (sentStar == selectedStar && sentRevision == projects.revision(selectedStar) && projects.clock() % 10 != 0) return;
+        send((EntityPlayerMP) player, projects, OK, false);
+    }
+
+    public void handle(EntityPlayerMP candidate, DysonMonitorNetwork.Request request) {
+        if (request.session != session || request.operation == null || !live(candidate)) return;
+        DysonProjects projects = DysonProjects.get();
+        if (projects == null || !projects.isReady()) return;
+        if (DimensionManager.getInstance().getStar(request.starId) == null) {
+            send(candidate, projects, NO_STAR, true);
+            return;
+        }
+        if (request.operation == SELECT) {
+            selectedStar = request.starId;
+            confirmation = 0;
+            send(candidate, projects, OK, true);
+            return;
+        }
+        if (request.starId != selectedStar) {
+            send(candidate, projects, STALE, true);
+            return;
+        }
+
+        boolean confirmed = request.operation == RETIRE && confirmation != 0
+                && confirmation == request.confirmation && confirmationRevision == request.revision
+                && projects.clock() <= confirmationExpiry;
+        confirmation = 0;
+        DysonProjects.Result result = projects.edit(selectedStar, candidate.getUniqueID(), DysonResearch.canPlan(candidate),
+                request.revision, request.operation, request.x, request.y, request.level, request.type, confirmed);
+        if (request.operation == ARM_RETIRE && result == CONFIRM) {
+            confirmation = tokens.incrementAndGet();
+            confirmationRevision = request.revision;
+            confirmationExpiry = projects.clock() + 200;
+        }
+        send(candidate, projects, result, true);
+    }
+
+    private void send(EntityPlayerMP candidate, DysonProjects projects, DysonProjects.Result result, boolean reply) {
+        long revision = projects.revision(selectedStar);
+        UUID id = candidate.getUniqueID();
+        boolean researched = selectedStar != -1 && DysonResearch.canPlan(candidate);
+        boolean canPlan = researched && projects.canPlan(selectedStar, id);
+        boolean canRetire = researched && projects.canRetire(selectedStar, id);
+        boolean expired = confirmation != 0 && (confirmationRevision != revision || projects.clock() > confirmationExpiry || !canRetire);
+        if (expired) confirmation = 0;
+        if (!reply && !expired && sentStar == selectedStar && sentRevision == revision && sentPlan == canPlan && sentRetire == canRetire) return;
+
+        sentStar = selectedStar;
+        sentRevision = revision;
+        sentPlan = canPlan;
+        sentRetire = canRetire;
+        DysonMonitorNetwork.snapshot(candidate, new DysonMonitorNetwork.Snapshot(windowId, session, selectedStar, revision,
+                canPlan, canRetire, result, confirmation, reply,
+                selectedStar == -1 ? new NBTTagCompound() : projects.snapshot(selectedStar)));
+    }
 }

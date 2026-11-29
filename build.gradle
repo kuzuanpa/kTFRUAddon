@@ -97,8 +97,8 @@ dependencies {
     implementation "eu.usrv:YAMCore:1.7.10-0.5.80:deobf"
 
     implementation "cn.kuzuanpa:gregtech6-TFRU:6.17.06.11:dev"
-    implementation "cn.kuzuanpa:LibVulpes-TFRU:0.2.10:universal"
-    implementation "cn.kuzuanpa:AdvancedRocketry-TFRU:1.4.1:dev"
+    implementation "cn.kuzuanpa:LibVulpes-TFRU:0.2.12:deobf"
+    implementation "cn.kuzuanpa:AdvancedRocketry-TFRU:1.4.4:dev"
     implementation "cn.kuzuanpa:kguilib:1.3.1:dev"
     implementation "cn.kuzuanpa:Botania-TFRU:1.3.2:dev"
     implementation "cn.kuzuanpa:Draconic-Evolution-TFRU:1.0.3:dev"
@@ -131,8 +131,13 @@ def stringLayoutProcessorRegression = tasks.register('stringLayoutProcessorRegre
     mainClass = 'cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StringLayoutProcessorRegression'
     args sourceSets.stringLayoutProcessor.output.asPath
 }
+def dysonProjectRegression = tasks.register('dysonProjectRegression', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjectRegression'
+}
 tasks.named('check') {
-    dependsOn stringLayoutProcessorRegression
+    dependsOn stringLayoutProcessorRegression, dysonProjectRegression
 }
 
 // This task creates a .jar file containing the source code of this mod.
