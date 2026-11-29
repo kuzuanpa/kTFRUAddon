@@ -132,14 +132,14 @@ public class ResearchTableItem extends ResearchTableBase implements IMultiTileEn
 
     @Override
     public NBTTagCompound getWailaNBT(TileEntity te, NBTTagCompound aNBT) {
-        IWailaTile.super.getWailaNBT(te, aNBT);
+        super.getWailaNBT(te, aNBT);
         UT.NBT.setNumber(aNBT, "progress", progress);
         return aNBT;
     }
 
     @Override
     public List<String> getWailaBody(List<String> currentTip, IWailaDataAccessor accessor, IWailaConfigHandler config) {
-        IWailaTile.super.getWailaBody(currentTip, accessor, config);
+        super.getWailaBody(currentTip, accessor, config);
         currentTip.add("Progress: " + accessor.getNBTData().getInteger("progress")*100F/interval + "%");
         return currentTip;
     }

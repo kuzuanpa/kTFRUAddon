@@ -317,7 +317,7 @@ public abstract class WirelessBatteryBase extends MultiBatteryBase implements IW
 
     @Override
     public NBTTagCompound getWailaNBT(TileEntity te, NBTTagCompound aNBT) {
-        IWailaTile.super.getWailaNBT(te, aNBT);
+        super.getWailaNBT(te, aNBT);
         aNBT.setLong("capa", mCapacity / 1000);
         aNBT.setLong("stored", mEnergyStored / 1000);
         aNBT.setInteger("links", partLinks.size());
@@ -327,7 +327,7 @@ public abstract class WirelessBatteryBase extends MultiBatteryBase implements IW
 
     @Override
     public List<String> getWailaBody(List<String> currentTip, IWailaDataAccessor accessor, IWailaConfigHandler config) {
-        IWailaTile.super.getWailaBody(currentTip, accessor, config);
+        super.getWailaBody(currentTip, accessor, config);
         NBTTagCompound data = accessor.getNBTData();
         currentTip.add(LH.get(I18nHandler.STORED_ENERGY) + LH.Chat.WHITE + ": " + data.getLong("stored") + "k / " + data.getLong("capa") + "k " + getStoredEnergyName());
         currentTip.add(LH.Chat.CYAN + LH.get("ktfru.wireless.tooltip.links") + ": " + data.getInteger("links") + "/" + getMaxLinks());
