@@ -36,7 +36,7 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
     private static final int[] SLOTS = {PAYLOAD, PROPELLANT, OUTPUT}, NO_SLOTS = {};
     private UUID station, lastBatch;
     private long chargeFlight, retryAt;
-    private int progress, column, row = DysonProjects.defaultOrbitRow();
+    private int progress;
     private boolean automatic, locked, success;
     private MachineStatus status;
     private DysonProjects.Result automaticResult;
@@ -94,10 +94,6 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
         lastBatch = readUuid(tag, "dysonBatch");
         chargeFlight = tag.getLong("dysonCharging");
         progress = tag.getInteger("dysonProgress");
-        if (tag.hasKey("dysonRow") && DysonProjects.validSector(tag.getInteger("dysonColumn"), tag.getInteger("dysonRow"))) {
-            column = tag.getInteger("dysonColumn");
-            row = tag.getInteger("dysonRow");
-        }
         automatic = tag.getBoolean("dysonAutomatic");
     }
 
@@ -107,8 +103,6 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
         if (lastBatch != null) writeUuid(tag, "dysonBatch", lastBatch);
         tag.setLong("dysonCharging", chargeFlight);
         tag.setInteger("dysonProgress", progress);
-        tag.setInteger("dysonColumn", column);
-        tag.setInteger("dysonRow", row);
         tag.setBoolean("dysonAutomatic", automatic);
     }
 
@@ -196,7 +190,7 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
         DysonFlights flights = projects.flights(star);
         if (flights == null || flights.preparing(station) != null) return BUSY;
         int count = Math.min(Math.min(kind == PROBE ? 1 : CRATES, payload.stackSize), fuel.stackSize);
-        DysonProjects.Result result = projects.reserve(star, station, operator, kind, count, count, column, row,
+        DysonProjects.Result result = projects.reserve(star, station, operator, kind, count, count,
                 worldObj.provider.dimensionId, xCoord, yCoord, zCoord, travelTicks());
         return finishTransfer(projects, result);
     }
@@ -256,9 +250,6 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
 
         switch (request.operation) {
             case CONFIGURE:
-                if (!DysonProjects.validSector(request.x, request.y)) return INVALID;
-                column = request.x;
-                row = request.y;
                 automatic = request.level == 1;
                 projects.updateStationSettings(star);
                 markDirty();
@@ -288,8 +279,6 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
         tag.setBoolean("bound", station != null);
         tag.setBoolean("locked", locked());
         tag.setBoolean("auto", automatic);
-        tag.setInteger("column", column);
-        tag.setInteger("row", row);
         tag.setInteger("progress", progress);
         tag.setLong("energy", energy);
         tag.setLong("clock", projects.clock());
@@ -301,6 +290,8 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
             tag.setTag("activeFlights", flights.activeForStation(station));
             tag.setInteger("pending", flights.pending());
             tag.setInteger("transit", flights.inTransit());
+            tag.setLong("activeSails", flights.activeSails(projects.clock()));
+            tag.setLong("deployedSails", flights.deployedSails());
         }
         return tag;
     }

@@ -31,20 +31,41 @@ final class DysonConstruction {
     final Map<Integer, Node> nodes = new TreeMap<>();
     DysonLayout layout;
     Node building;
-    int[] coverage;
+    private final int[] coverage = new int[width() * height()];
+    private int covered;
     private int lastAudit;
 
     static int cost(int level) {return DysonSphere.eachNodeRequiredPart[DysonProjects.FIRST_SIZE] * (level - 1);}
 
     void updateCoverage(DysonSphere sphere) {
-        coverage = new int[DysonOrbit.WIDTH * DysonOrbit.HEIGHT];
-        Arrays.fill(coverage, -1);
+        Arrays.fill(coverage, 0);
+        covered = 0;
         if (sphere == null || sphere.size != DysonProjects.FIRST_SIZE) return;
-        for (int sector = 0; sector < coverage.length; sector++) {
-            int index = sectorOwner(sphere, sector);
+        for (int sample = 0; sample < coverage.length; sample++) {
+            int index = coverageOwner(sphere, sample);
             Node node = nodes.get(index);
-            if (node != null && node.collecting()) coverage[sector] = index;
+            if (node != null && node.collecting()) {
+                ++coverage[index];
+                ++covered;
+            }
         }
+    }
+
+    double share(int node) {return coverage[node] / (double) coverage.length;}
+    double uncoveredShare() {return (coverage.length - covered) / (double) coverage.length;}
+
+    static boolean hasBlueprint(DysonSphere sphere, int x, int y) {
+        return sphere != null && sphere.size == DysonProjects.FIRST_SIZE
+                && DysonSphere.getMinimumDysonSphereNodeLevel(sphere.size, x, y) > 0
+                && sphere.getNodeType(x, y) == 0
+                && DysonSphere.isValidBlueprint(sphere.size, x, y, sphere.getNodeLevel(x, y), 0);
+    }
+
+    int nextNode(DysonSphere sphere) {
+        for (int index = 0; index < coverage.length; index++) {
+            if (!nodes.containsKey(index) && hasBlueprint(sphere, index % width(), index / width())) return index;
+        }
+        return -1;
     }
 
     Node nodeAt(int x, int z) {

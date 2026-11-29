@@ -24,7 +24,7 @@ import static gregapi.data.CS.SIDE_ANY;
 
 public final class DysonAssemblyStation extends DysonNodeStation implements ITileEntityProgress {
     private static final IIconContainer FRONT = new Textures.BlockIcons.CustomIcon("machines/dyson/launch");
-    private int progress, chargedBatch;
+    private int progress = -1, chargedBatch;
     private UUID chargedBuild;
     private boolean pendingSave;
     private boolean success;
@@ -41,26 +41,25 @@ public final class DysonAssemblyStation extends DysonNodeStation implements ITil
         DysonProjects projects = projects();
         ready = running = success = false;
         if (projects == null || station == null || !getStateOnOff() || !projects.isReady() || localStar() != star) {
+            progress = -1;
             state = null;
             return;
         }
-        progress = projects.assemblyProgress(star, station);
-        if (progress < 0) {
-            state = null;
-            return;
-        }
-        if (!projects.canPlan(star, operator) || !IResearchDatabase.isResearchUnlockedAdjacent(this, DysonResearch.STRUCTURE)) {
-            state = DysonProjects.AssemblyState.UNAUTHORIZED;
-            return;
-        }
-        ready = true;
         if (timer % 10 != 0) {
+            ready = progress >= 0;
             running = state == DysonProjects.AssemblyState.WORKING;
             return;
         }
-        state = projects.work(star, station, this::pay);
+        if (!projects.canPlan(star, operator) || !IResearchDatabase.isResearchUnlockedAdjacent(this, DysonResearch.STRUCTURE)) {
+            progress = -1;
+            state = DysonProjects.AssemblyState.UNAUTHORIZED;
+            return;
+        }
+        state = projects.work(star, station, rotation(), this::pay);
+        progress = projects.assemblyProgress(star, station);
         running = state == DysonProjects.AssemblyState.WORKING || state == DysonProjects.AssemblyState.COMPLETE;
         success = state == DysonProjects.AssemblyState.COMPLETE;
+        ready = progress >= 0 || success;
     }
 
     private DysonProjects.AssemblyState pay(UUID build, int batch) {
@@ -99,6 +98,7 @@ public final class DysonAssemblyStation extends DysonNodeStation implements ITil
     @Override public MachineStatus getStatusOverride() {
         if (!getStateOnOff() || state == null) return null;
         switch (state) {
+            case NO_CARGO: return MachineStatus.ITEM_SHORTAGE;
             case NO_ENERGY: return MachineStatus.ENERGY_SHORTAGE;
             case BLOCKED:
             case NO_WORLD:

@@ -22,9 +22,11 @@ public final class DysonProjectRegression {
         checkStellarSnapshot();
         checkProjectEdits();
         checkFlightRecovery();
+        checkParallelSailArrivals();
         checkIndependentCloud();
         checkFlightPermissionsAndSurvey();
         checkOrbitalConstructionCargo();
+        checkAssemblyOrder();
         checkStellarLayoutAndCoverage();
         System.out.println("Dyson project regressions passed");
     }
@@ -161,7 +163,7 @@ public final class DysonProjectRegression {
         UUID station = UUID.randomUUID(), operator = UUID.randomUUID(), research = UUID.randomUUID();
         DysonFlights ledger = new DysonFlights();
         DysonFlights.Handoff batch = new DysonFlights.Handoff(UUID.randomUUID(), station, operator, research, 0,
-                DysonFlights.SAIL, 4, 4, 64, 0, 5, 80, 5, 220);
+                DysonFlights.SAIL, 4, 4, 0, 5, 80, 5, 220);
         ledger.startHandoff(batch);
         ledger = reloadFlights(ledger);
         check(ledger.handoffs.get(station).id.equals(batch.id), "The unfinished inventory transfer was dropped");
@@ -199,7 +201,7 @@ public final class DysonProjectRegression {
         check(ledger.output(station, operator, 0, 5, 80, 5) == null, "In-flight return refunded spent propellant");
 
         DysonFlights.Handoff probe = new DysonFlights.Handoff(UUID.randomUUID(), station, operator, research, 0,
-                DysonFlights.PROBE, 1, 1, 64, 0, 5, 80, 5, 220);
+                DysonFlights.PROBE, 1, 1, 0, 5, 80, 5, 220);
         long probeId = ledger.reserve(probe, 510).id;
         check(ledger.launch(station, probeId, 510), "Probe launch failed");
         ledger.settle(probeId, 730, true);
@@ -217,11 +219,45 @@ public final class DysonProjectRegression {
         return restored;
     }
 
+    private static void checkParallelSailArrivals() throws IOException {
+        DysonProjects projects = new DysonProjects("test");
+        UUID owner = UUID.randomUUID(), station = UUID.randomUUID();
+        int star = 4;
+        check(projects.bind(star, owner, 0) == OK && projects.bind(9, owner, 0) == OK, "Stars could not be bound");
+        DysonFlights flights = projects.flights(star);
+        DysonFlights.Handoff batch = new DysonFlights.Handoff(UUID.randomUUID(), station, owner, owner, 0,
+                DysonFlights.SAIL, 4, 4, 0, 5, 80, 5, 1000);
+        long[] ids = new long[4];
+        for (int i = 0; i < ids.length; i++) {
+            ids[i] = flights.reserve(batch, 0).id;
+            check(flights.launch(station, ids[i], 20 + i * 200), "A flight was blocked by an earlier departure");
+        }
+        NBTTagCompound saved = new NBTTagCompound();
+        projects.writeToNBT(saved);
+        NBTTagList entries = saved.getTagList("projects", 10);
+        for (int i = 0; i < entries.tagCount(); i++) {
+            NBTTagCompound entry = entries.getCompoundTagAt(i);
+            if (entry.getInteger("star") != star) continue;
+            NBTTagList orders = entry.getCompoundTag("flights").getTagList("orders", 10);
+            orders.getCompoundTagAt(0).setInteger("sector", -1);
+            orders.getCompoundTagAt(1).setInteger("sector", 64);
+        }
+        saved.setLong("clock", 1020);
+        projects.readFromNBT(serialize(saved));
+        flights = projects.flights(star);
+        check(flights.inTransit() == 4 && flights.activeSails(1019) == 0, "Solar sails appeared before their flight arrived");
+        check(flights.tick(1020, true, 64) == 63 && flights.orbit.publish(1020), "Arrival did not refresh the stellar cloud");
+        DysonCloud cloud = new DysonCloud().readFromNBT(projects.snapshot(star).getCompoundTag("cloud"));
+        check(cloud.count == 128 && !projects.snapshot(9).hasKey("cloud"), "The first batch did not appear around its own star");
+        check(flights.tick(1620, true, 64) == 61 && flights.tick(1620, true, 64) == 64, "Remaining arrivals were lost or repeated");
+        check(flights.inTransit() == 0 && flights.deployedSails() == 512, "Parallel flights did not settle exactly once");
+        for (long id : ids) check(projects.receipt(star, id) != null, "A solar sail flight did not deliver");
+    }
+
     private static void checkIndependentCloud() throws IOException {
-        int sector = DysonOrbit.index(7, DysonOrbit.DEFAULT_ROW);
         DysonOrbit coast = new DysonOrbit();
-        coast.launch(sector, 1000, 400);
-        coast.resolve(sector, 1000, 1000, 600, 740);
+        coast.launch(1000, 400);
+        coast.resolve(1000, 1000, 600, 740);
         check(Math.abs(coast.active(2200) - 1000 / Math.E) < 1e-8, "Delayed settlement changed the batch's age");
         double first = coast.takeDirectLight(740, 6000);
         double second = coast.takeDirectLight(740, 6000);
@@ -233,8 +269,8 @@ public final class DysonProjectRegression {
         int arrivals = 8000;
         for (int tick = 200; tick <= 16000; tick++) {
             if (tick % 200 == 0) {
-                steady.launch(sector, 128, tick);
-                steady.resolve(sector, 128, 128, tick, tick);
+                steady.launch(128, tick);
+                steady.resolve(128, 128, tick, tick);
             }
             if (tick > arrivals) total += steady.active(tick);
         }
@@ -246,6 +282,22 @@ public final class DysonProjectRegression {
         NBTTagCompound summary = new NBTTagCompound();
         restored.summarize(summary, 16200);
         check(summary.getDouble("rate") < 12.8 && summary.getDouble("success") == 1.0, "Statistics ignored stopped time");
+
+        NBTTagCompound legacy = new NBTTagCompound();
+        legacy.setLong("deployed", 300);
+        NBTTagList sectors = new NBTTagList();
+        for (int i = 1; i <= 2; i++) {
+            NBTTagCompound entry = new NBTTagCompound();
+            entry.setInteger("index", i);
+            entry.setLong("settled", i * 300);
+            entry.setDouble("active", i * 100);
+            sectors.appendTag(entry);
+        }
+        legacy.setTag("sectors", sectors);
+        restored.load(serialize(legacy));
+        double expectedLegacy = 100 * Math.exp(-600 / DysonOrbit.LIFETIME) + 200 * Math.exp(-300 / DysonOrbit.LIFETIME);
+        check(Math.abs(restored.active(900) - expectedLegacy) < 1e-8 && restored.deployed() == 300,
+                "Merging old sectors reset their age or lost their deployment totals");
     }
 
     private static void checkFlightPermissionsAndSurvey() throws IOException {
@@ -263,9 +315,8 @@ public final class DysonProjectRegression {
 
         DysonFlights ledger = restored.flights(1);
         UUID research = UUID.randomUUID(), station = UUID.randomUUID();
-        int sector = DysonOrbit.index(1, 2);
-        ledger.orbit.launch(sector, 128, 200);
-        ledger.orbit.resolve(sector, 128, 128, 300, 300);
+        ledger.orbit.launch(128, 200);
+        ledger.orbit.resolve(128, 128, 300, 300);
         check(!ledger.recordSurvey(research, 301, 100, 0), "A receiver with no usable output recorded field measurements");
         check(ledger.recordSurvey(research, 301, 100, 80), "Field measurements were not registered");
         DysonFlights.Handoff sample = ledger.output(station, observer, 0, 1, 64, 1);
@@ -287,7 +338,7 @@ public final class DysonProjectRegression {
         UUID station = UUID.randomUUID(), operator = UUID.randomUUID(), research = UUID.randomUUID();
         DysonFlights ledger = new DysonFlights();
         DysonFlights.Handoff structure = new DysonFlights.Handoff(UUID.randomUUID(), station, operator, research, 0,
-                DysonFlights.STRUCTURE, 4, 4, 72, 0, 5, 80, 5, 200);
+                DysonFlights.STRUCTURE, 4, 4, 0, 5, 80, 5, 200);
         long id = ledger.reserve(structure, 0).id;
         check(ledger.launch(station, id, 200), "Structural cargo could not depart");
         ledger = reloadFlights(ledger);
@@ -299,13 +350,39 @@ public final class DysonProjectRegression {
         check(ledger.structureParts == 128 && ledger.orbit.active(401) == 0, "Structural crates converted or credited twice");
 
         DysonFlights.Handoff kit = new DysonFlights.Handoff(UUID.randomUUID(), station, operator, research, 0,
-                DysonFlights.PREFAB, 1, 1, 72, 0, 5, 80, 5, 200);
+                DysonFlights.PREFAB, 1, 1, 0, 5, 80, 5, 200);
         id = ledger.reserve(kit, 401).id;
         check(ledger.launch(station, id, 601), "Prefab could not depart");
         ledger.settle(id, 801, false);
         DysonFlights.Handoff refund = ledger.output(station, operator, 0, 5, 80, 5);
         check(ledger.prefabs == 0 && refund != null && refund.cargo == DysonFlights.PREFAB && refund.count == 1,
                 "Lost target did not return the prefab");
+    }
+
+    private static void checkAssemblyOrder() {
+        DysonProjects projects = new DysonProjects("test");
+        UUID owner = UUID.randomUUID(), station = UUID.randomUUID();
+        int star = 4, width = DysonConstruction.width();
+        check(projects.edit(star, owner, true, 0, CREATE, 0, 0, 0, 0, false) == OK, "Missing construction sphere");
+        check(projects.edit(star, owner, true, 1, SET_NODE, 8, 4, 2, 0, false) == OK
+                && projects.edit(star, owner, true, 2, SET_NODE, 0, 4, 2, 0, false) == OK
+                && projects.edit(star, owner, true, 3, SET_NODE, 8, 3, 3, 1, false) == OK, "Blueprint setup failed");
+        check(projects.constructionView(star, station).getInteger("assemblyNode") == 4 * width,
+                "The first eligible blueprint depended on editing order");
+        check(projects.work(star, station, 0, (id, batch) -> DysonProjects.AssemblyState.NO_ENERGY) == DysonProjects.AssemblyState.NO_CARGO,
+                "Automatic assembly did not wait for its orbital stock");
+        DysonConstruction construction = projects.construction(star);
+        DysonConstruction.Node first = new DysonConstruction.Node(4 * width, 2, station, owner, UUID.randomUUID());
+        construction.nodes.put(first.index, first);
+        construction.building = first;
+        UUID nextStation = UUID.randomUUID();
+        check(projects.constructionView(star, nextStation).getBoolean("canResume")
+                && projects.work(star, nextStation, 0, (id, batch) -> DysonProjects.AssemblyState.NO_ENERGY) == DysonProjects.AssemblyState.IDLE,
+                "A second station skipped an active node");
+        first.accepted = true;
+        construction.building = null;
+        check(projects.constructionView(star, station).getInteger("assemblyNode") == 4 * width + 8,
+                "Automatic assembly did not advance to the next planned node");
     }
 
     private static void checkStellarLayoutAndCoverage() throws IOException {
@@ -343,25 +420,26 @@ public final class DysonProjectRegression {
                 "Interrupted work lost its reserved batches or reopened before validation");
 
         DysonSphere sphere = new DysonSphere((byte) 0);
-        int sector = DysonOrbit.index(7, 4); // The centre just west of the node on the half-turn.
-        check(DysonLayout.sectorOwner(sphere, sector) == index
-                && DysonLayout.sectorOwner(sphere, DysonOrbit.index(15, 4)) == 4 * width,
-                "Sector centres did not use the compact index or longitude seam");
+        check(DysonLayout.coverageOwner(sphere, 4 * width + 7) == index
+                && DysonLayout.coverageOwner(sphere, 4 * width + 15) == 4 * width,
+                "Coverage samples did not use the compact index or longitude seam");
         loaded.updateCoverage(sphere);
-        check(loaded.coverage[sector] == -1, "Unaccepted work collected sails");
+        check(loaded.share(index) == 0, "Unaccepted work collected sails");
         DysonOrbit orbit = new DysonOrbit();
-        orbit.resolve(sector, 100, 100, 10, 10);
-        check(orbit.takeDirectLight(10, 500, loaded) == 500, "Independent sector could not send before acceptance");
+        orbit.resolve(100, 100, 10, 10);
+        check(orbit.takeDirectLight(10, 500, loaded) == 500, "The cloud could not send before acceptance");
         node.accepted = node.healthy = node.running = true;
         loaded.updateCoverage(sphere);
-        check(loaded.coverage[sector] == index && orbit.collected(10, loaded.coverage, index) == 100
+        check(loaded.share(index) > 0 && loaded.uncoveredShare() + loaded.share(index) == 1
                 && orbit.takeDirectLight(10, 10000, loaded) == 1100, "Mid-tick topology change duplicated light");
-        check(orbit.takeDirectLight(11, 10000, loaded) == DysonOrbit.DIRECT_CAPACITY, "Node did not own its capped combined budget");
+        double direct = orbit.active(11) * DysonOrbit.LIGHT_PER_SAIL * loaded.uncoveredShare();
+        check(Math.abs(orbit.takeDirectLight(11, 10000, loaded) - direct - DysonOrbit.DIRECT_CAPACITY) < 1e-8,
+                "The cloud and node did not use their shares and caps");
         node.running = false;
         loaded.updateCoverage(sphere);
         check(orbit.takeDirectLight(11, 10000, loaded) == 0, "Stopped node handed out a second budget in one tick");
         check(Math.abs(orbit.takeDirectLight(12, 10000, loaded) - orbit.active(12) * DysonOrbit.LIGHT_PER_SAIL) < 1e-8
-                && loaded.coverage[sector] == -1, "Stopping the node lost its independent cloud supply");
+                && loaded.share(index) == 0, "Stopping the node lost its independent cloud supply");
     }
 
     private static NBTTagCompound serialize(NBTTagCompound tag) throws IOException {

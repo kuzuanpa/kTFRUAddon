@@ -71,8 +71,8 @@ public abstract class DysonNodeStation extends DysonMachine {
         }
         if (station == null || star != target) return NO_RESEARCH;
         switch (request.operation) {
-            case BUILD:
-                if (isAssembly()) return projects.build(star, request.x, request.y, actor, station, rotation());
+            case RESUME_ASSEMBLY:
+                if (isAssembly()) return projects.resumeAssembly(star, actor, station);
                 break;
             case TOGGLE_NODE:
                 if (isAssembly()) return projects.toggleNode(star, request.x, request.y, actor);
@@ -87,7 +87,7 @@ public abstract class DysonNodeStation extends DysonMachine {
         return INVALID;
     }
 
-    private int rotation() {
+    protected int rotation() {
         switch (mFacing) {
             case 3: return 2;
             case 4: return 3;
@@ -97,8 +97,10 @@ public abstract class DysonNodeStation extends DysonMachine {
     }
 
     public NBTTagCompound view(DysonProjects projects) {
-        NBTTagCompound tag = projects.constructionView(localStar());
-        tag.setBoolean("bound", station != null && star == localStar());
+        int target = localStar();
+        boolean bound = station != null && star == target;
+        NBTTagCompound tag = projects.constructionView(target, isAssembly() && bound ? station : null);
+        tag.setBoolean("bound", bound);
         tag.setLong("energy", energy);
         return tag;
     }

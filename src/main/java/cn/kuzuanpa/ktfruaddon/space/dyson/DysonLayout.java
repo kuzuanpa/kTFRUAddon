@@ -80,13 +80,13 @@ final class DysonLayout {
     }
     private static int key(int x, int y, int z) {return (x + 32) + (z + 32) * SPACING + y * SPACING * SPACING;}
 
-    /** Cloud sector centres use the AR compact longitude index, with a half-open wrap at each edge. */
-    static int sectorOwner(DysonSphere sphere, int sector) {
-        int row = (2 * (sector / DysonOrbit.WIDTH) + 1) * DysonSphere.lengthYFromSize[sphere.size] / (2 * DysonOrbit.HEIGHT);
+    /** Coverage samples use the AR compact longitude index and wrap at the seam. */
+    static int coverageOwner(DysonSphere sphere, int sample) {
+        int width = DysonConstruction.width(), height = DysonConstruction.height();
+        int row = (2 * (sample / width) + 1) * DysonSphere.lengthYFromSize[sphere.size] / (2 * height);
         int count = DysonSphere.getValidNodesInARow(sphere.size, row);
         if (count == 0) return -1;
-        int compact = ((2 * (sector % DysonOrbit.WIDTH) + 1) * count + DysonOrbit.WIDTH)
-                / (2 * DysonOrbit.WIDTH) % count;
+        int compact = ((2 * (sample % width) + 1) * count + width) / (2 * width) % count;
         for (int column = 0; column < DysonSphere.lengthXFromSize[sphere.size]; column++) {
             if (DysonSphere.getMinimumDysonSphereNodeLevel(sphere.size, column, row) > 0 && compact-- == 0) {
                 return row * DysonSphere.lengthXFromSize[sphere.size] + column;

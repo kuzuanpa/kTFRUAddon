@@ -28,7 +28,7 @@ public final class ContainerCommonDysonLaunch extends ContainerCommon {
 
     @Override public int addSlots(InventoryPlayer inventory) {
         for (int i = 0; i < 3; i++) addSlotToContainer(new Slot_Normal(mTileEntity, i, 19 + i * 55, 34));
-        return 135;
+        return 146;
     }
 
     @Override public int getShiftClickSlotCount() {return 2;}

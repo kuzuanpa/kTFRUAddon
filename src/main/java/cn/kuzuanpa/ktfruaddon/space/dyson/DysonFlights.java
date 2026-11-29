@@ -68,11 +68,13 @@ public final class DysonFlights {
 
     public int inTransit() {return arrivals.size();}
     public int pending() {return preparing.size();}
+    public long activeSails(long now) {return Math.round(orbit.active(now));}
+    public long deployedSails() {return orbit.deployed();}
     boolean hasActivity() {return !history.isEmpty() || !handoffs.isEmpty();}
 
     Flight reserve(Handoff batch, long now) {
         Flight flight = new Flight(nextId++, batch.station, batch.operator, batch.research, batch.cargo, batch.count,
-                batch.fuel, batch.sector, batch.dimension, batch.x, batch.y, batch.z, batch.travel);
+                batch.fuel, batch.dimension, batch.x, batch.y, batch.z, batch.travel);
         add(flight);
         if (flight.cargo == SAIL) orbit.startCampaign(now);
         return flight;
@@ -115,7 +117,7 @@ public final class DysonFlights {
         flight.launched = now;
         flight.due = now + flight.travel;
         arrivals.add(flight);
-        if (flight.cargo == SAIL) orbit.launch(flight.sector, flight.count * SAILS_PER_CRATE, now);
+        if (flight.cargo == SAIL) orbit.launch(flight.count * SAILS_PER_CRATE, now);
         return true;
     }
 
@@ -132,7 +134,7 @@ public final class DysonFlights {
         arrivals.remove(flight);
         flight.state = State.RETURNING;
         flight.due = now + Math.max(20, now - flight.launched);
-        if (flight.cargo == SAIL) orbit.resolve(flight.sector, flight.count * SAILS_PER_CRATE, 0, now, now);
+        if (flight.cargo == SAIL) orbit.resolve(flight.count * SAILS_PER_CRATE, 0, now, now);
         arrivals.add(flight);
         return true;
     }
@@ -141,9 +143,9 @@ public final class DysonFlights {
         Flight flight = get(id);
         if (flight == null || (flight.state != State.IN_FLIGHT && flight.state != State.RETURNING) || flight.due > now) return flight;
         arrivals.remove(flight);
-        if (flight.state == State.RETURNING || !targetValid || !DysonOrbit.validIndex(flight.sector)) {
+        if (flight.state == State.RETURNING || !targetValid) {
             if (flight.state != State.RETURNING && flight.cargo == SAIL) {
-                orbit.resolve(flight.sector, flight.count * SAILS_PER_CRATE, 0, flight.due, now);
+                orbit.resolve(flight.count * SAILS_PER_CRATE, 0, flight.due, now);
             }
             flight.state = State.RETURNED;
             flight.returnCargo = flight.count;
@@ -153,17 +155,17 @@ public final class DysonFlights {
             if (flight.cargo == PREFAB) prefabs += flight.count;
             if (flight.cargo == SAIL) {
                 int sails = flight.count * SAILS_PER_CRATE;
-                orbit.resolve(flight.sector, sails, sails, flight.due, now);
+                orbit.resolve(sails, sails, flight.due, now);
             }
         }
         indexOutput(flight);
         return flight;
     }
 
-    int tick(long now, java.util.function.Predicate<Flight> targetValid, int budget) {
+    int tick(long now, boolean targetValid, int budget) {
         while (budget > 0 && !arrivals.isEmpty() && arrivals.peek().due <= now) {
             Flight flight = arrivals.peek();
-            settle(flight.id, now, targetValid.test(flight));
+            settle(flight.id, now, targetValid);
             --budget;
         }
         return budget;
@@ -299,13 +301,13 @@ public final class DysonFlights {
     public static final class Flight {
         public final long id;
         public final UUID station, operator, research;
-        public final int cargo, count, fuel, sector, dimension, x, y, z, travel;
+        public final int cargo, count, fuel, dimension, x, y, z, travel;
         private long launched, due;
         private State state = State.PREPARING;
         private int returnCargo, returnFuel;
         private UUID telemetryBatch;
 
-        Flight(long id, UUID station, UUID operator, UUID research, int cargo, int count, int fuel, int sector,
+        Flight(long id, UUID station, UUID operator, UUID research, int cargo, int count, int fuel,
                int dimension, int x, int y, int z, int travel) {
             this.id = id;
             this.station = station;
@@ -314,7 +316,6 @@ public final class DysonFlights {
             this.cargo = cargo;
             this.count = count;
             this.fuel = fuel;
-            this.sector = sector;
             this.dimension = dimension;
             this.x = x;
             this.y = y;
@@ -324,7 +325,7 @@ public final class DysonFlights {
 
         Flight(NBTTagCompound tag) {
             this(tag.getLong("id"), readUuid(tag, "station"), readUuid(tag, "operator"), readUuid(tag, "research"),
-                    tag.getInteger("cargo"), tag.getInteger("count"), tag.getInteger("fuel"), tag.getInteger("sector"),
+                    tag.getInteger("cargo"), tag.getInteger("count"), tag.getInteger("fuel"),
                     tag.getInteger("dimension"), tag.getInteger("x"), tag.getInteger("y"), tag.getInteger("z"), tag.getInteger("travel"));
             state = State.values()[tag.getByte("state")];
             launched = tag.getLong("launch");
@@ -343,7 +344,6 @@ public final class DysonFlights {
             tag.setByte("state", (byte) state.ordinal());
             tag.setInteger("cargo", cargo);
             tag.setInteger("count", count);
-            tag.setInteger("sector", sector);
             tag.setLong("due", due);
             return tag;
         }
@@ -371,10 +371,10 @@ public final class DysonFlights {
     public static final class Handoff {
         public final UUID id, station, operator, research;
         public final long flightId;
-        public final int cargo, count, fuel, sector, dimension, x, y, z, travel;
+        public final int cargo, count, fuel, dimension, x, y, z, travel;
 
         Handoff(UUID id, UUID station, UUID operator, UUID research, long flightId, int cargo, int count,
-                int fuel, int sector, int dimension, int x, int y, int z, int travel) {
+                int fuel, int dimension, int x, int y, int z, int travel) {
             this.id = id;
             this.station = station;
             this.operator = operator;
@@ -383,7 +383,6 @@ public final class DysonFlights {
             this.cargo = cargo;
             this.count = count;
             this.fuel = fuel;
-            this.sector = sector;
             this.dimension = dimension;
             this.x = x;
             this.y = y;
@@ -394,11 +393,12 @@ public final class DysonFlights {
         Handoff(NBTTagCompound tag) {
             this(readUuid(tag, "batch"), readUuid(tag, "station"), readUuid(tag, "operator"), readUuid(tag, "research"),
                     tag.getLong("flight"), tag.getInteger("cargo"), tag.getInteger("count"), tag.getInteger("fuel"),
-                    tag.getInteger("sector"), tag.getInteger("dimension"), tag.getInteger("x"), tag.getInteger("y"),
+                    tag.getInteger("dimension"), tag.getInteger("x"), tag.getInteger("y"),
                     tag.getInteger("z"), tag.getInteger("travel"));
         }
 
         public boolean output() {return flightId != 0;}
+        int acceptanceNode() {return (int) (-2 - flightId);}
 
         NBTTagCompound save() {
             NBTTagCompound tag = new NBTTagCompound();
@@ -410,7 +410,6 @@ public final class DysonFlights {
             tag.setInteger("cargo", cargo);
             tag.setInteger("count", count);
             tag.setInteger("fuel", fuel);
-            tag.setInteger("sector", sector);
             tag.setInteger("dimension", dimension);
             tag.setInteger("x", x);
             tag.setInteger("y", y);
@@ -426,7 +425,7 @@ public final class DysonFlights {
             for (Map.Entry<UUID, NBTTagCompound> entry : surveys.entrySet()) {
                 UUID sampleOwner = entry.getKey();
                 if (readUuid(entry.getValue(), "issued") == null && !collectingSurveys.contains(sampleOwner)) {
-                    return new Handoff(UUID.randomUUID(), station, operator, sampleOwner, -1, SURVEY, 1, 0, 0, dimension, x, y, z, 0);
+                    return new Handoff(UUID.randomUUID(), station, operator, sampleOwner, -1, SURVEY, 1, 0, dimension, x, y, z, 0);
                 }
             }
             return null;
@@ -434,6 +433,6 @@ public final class DysonFlights {
         boolean sample = flight.cargo == PROBE && flight.state == State.DELIVERED;
         int cargo = sample ? TELEMETRY : flight.returnCargo > 0 ? flight.cargo : FUEL;
         int count = sample ? 1 : cargo == FUEL ? flight.returnFuel : flight.returnCargo;
-        return new Handoff(UUID.randomUUID(), station, operator, flight.research, flight.id, cargo, count, 0, 0, dimension, x, y, z, 0);
+        return new Handoff(UUID.randomUUID(), station, operator, flight.research, flight.id, cargo, count, 0, dimension, x, y, z, 0);
     }
 }

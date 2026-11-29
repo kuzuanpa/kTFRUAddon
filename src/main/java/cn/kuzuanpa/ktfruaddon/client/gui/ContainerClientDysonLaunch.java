@@ -22,7 +22,7 @@ public final class ContainerClientDysonLaunch extends ContainerClient {
 
     public ContainerClientDysonLaunch(InventoryPlayer inventory, DysonLaunchStation station, int id) {
         super(new ContainerCommonDysonLaunch(inventory, station, id), "gregtech:textures/gui/chests/3.png");
-        ySize = 218;
+        ySize = 229;
     }
 
     public void receive(DysonMonitorNetwork.Snapshot message) {
@@ -38,10 +38,8 @@ public final class ContainerClientDysonLaunch extends ContainerClient {
         button(1, 60, 56, 48, "launch.queue");
         button(2, 112, 56, 56, "launch.collect");
         button(3, 8, 80, 40, "launch.cancel");
-        button(4, 52, 80, 37, "launch.auto");
-        button(5, 93, 80, 35, "launch.column");
-        button(6, 132, 80, 36, "launch.row");
-        buttonList.add(new GuiButton(7, guiLeft + 148, guiTop + 103, 20, 16, ">"));
+        button(4, 52, 80, 52, "launch.auto");
+        buttonList.add(new GuiButton(5, guiLeft + 148, guiTop + 101, 20, 16, ">"));
         refreshButtons();
     }
 
@@ -58,16 +56,13 @@ public final class ContainerClientDysonLaunch extends ContainerClient {
             button.enabled = snapshot != null && snapshot.canPlan && !tag.getBoolean("locked") && (button.id == 0 || bound);
             if (button.id == 3) button.enabled &= flight.hasKey("id") && flight.getByte("state") <= 1;
             if (button.id == 4) button.displayString = label(tag.getBoolean("auto") ? "launch.auto_on" : "launch.auto");
-            if (button.id == 5) button.displayString = label("launch.column", tag.getInteger("column"));
-            if (button.id == 6) button.displayString = label("launch.row", tag.getInteger("row"));
-            if (button.id == 7) button.visible = button.enabled = tag.getTagList("activeFlights", 10).tagCount() > 1;
+            if (button.id == 5) button.visible = button.enabled = tag.getTagList("activeFlights", 10).tagCount() > 1;
         }
     }
 
     @Override protected void actionPerformed(GuiButton button) {
         if (!button.enabled || snapshot == null) return;
         NBTTagCompound tag = snapshot.project;
-        int x = tag.getInteger("column"), y = tag.getInteger("row");
         boolean automatic = tag.getBoolean("auto");
         DysonProjects.Operation operation;
         switch (button.id) {
@@ -76,16 +71,14 @@ public final class ContainerClientDysonLaunch extends ContainerClient {
             case 2: operation = COLLECT; break;
             case 3: operation = CANCEL; break;
             case 4: operation = CONFIGURE; automatic = !automatic; break;
-            case 5: operation = CONFIGURE; x = (x + 1) % DysonProjects.orbitWidth(); break;
-            case 6: operation = CONFIGURE; y = (y + 1) % DysonProjects.orbitHeight(); break;
-            case 7:
+            case 5:
                 selectedFlight = (selectedFlight + 1) % tag.getTagList("activeFlights", 10).tagCount();
                 refreshButtons();
                 return;
             default: return;
         }
         DysonMonitorNetwork.request(new DysonMonitorNetwork.Request(mContainer.windowId, snapshot.session, snapshot.starId,
-                snapshot.revision, operation, x, y, automatic ? 1 : 0, 0, flight(tag).getLong("id")));
+                snapshot.revision, operation, 0, 0, automatic ? 1 : 0, 0, flight(tag).getLong("id")));
     }
 
     @Override protected void drawGuiContainerBackgroundLayer(float partial, int mouseX, int mouseY) {
@@ -123,9 +116,11 @@ public final class ContainerClientDysonLaunch extends ContainerClient {
         }
         if (!snapshot.canPlan) status = label(snapshot.starId < 0 ? "no_star" : "result.no_permission");
         if (tag.getBoolean("locked")) status = label("result.handoff");
-        line(status, 8, 104);
+        int statusWidth = tag.getTagList("activeFlights", 10).tagCount() > 1 ? 136 : xSize - 13;
+        line(fontRendererObj.trimStringToWidth(status, statusWidth), 8, 104);
         line(label("launch.progress", tag.getInteger("progress"), DysonFlights.PREPARATION, tag.getLong("energy")), 8, 114);
-        if (result != DysonProjects.Result.OK) line(label("result." + result.name().toLowerCase(Locale.ROOT)), 8, 124);
+        if (tag.hasKey("activeSails")) line(label("launch.sails", tag.getLong("activeSails"), tag.getLong("deployedSails")), 8, 124);
+        if (result != DysonProjects.Result.OK) line(label("result." + result.name().toLowerCase(Locale.ROOT)), 8, 134);
     }
 
     private NBTTagCompound flight(NBTTagCompound tag) {
