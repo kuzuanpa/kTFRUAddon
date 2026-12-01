@@ -118,6 +118,7 @@ public abstract class ResearchTableBase extends TileEntityBase09FacingSingle imp
 
     public long tryPromoteCurrentProjectProgress(Class<? extends IResearchTask> taskType, @Nullable Object consume, boolean dryRun){
         if (!getStateOnOff()) return 0;
+        if (!cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch.permitsResearch(getCurrentProject(), worldObj, xCoord, yCoord, zCoord)) return 0;
         long promoted = getCurrentProject() == null?0: getCurrentProject().tryPromoteResearchProgress(taskType,consume, dryRun);
         if (!dryRun && promoted > 0) lastResearchWorkTick = getTimer();
         return promoted;

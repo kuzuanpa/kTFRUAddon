@@ -88,7 +88,13 @@ public class ResearchTablePrinterTech extends ResearchTableBase implements IMult
         if(aIsServerSide && !slotHas(0) && getCurrentProject()!= null && getCurrentProject().isCompleted) {
             progress ++;
             if(progress < interval)return;
-            setInventorySlotContents(0, new ItemStack(ItemList.TechResearchData.getItem(), 1, getCurrentProject().printItemMeta));
+            ItemStack print = new ItemStack(ItemList.TechResearchData.getItem(), 1, getCurrentProject().printItemMeta);
+            if (getCurrentProject().printItemMeta == cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch.FIELD_RESEARCH
+                    && cn.kuzuanpa.ktfruaddon.space.dyson.DysonMonitorNetwork.isAvailable()) {
+                cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects projects = cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects.get();
+                if (projects != null) print.setTagCompound(projects.fieldReport(getCurrentProject().tree.uuid));
+            }
+            setInventorySlotContents(0, print);
             progress = 0;
             return;
         }

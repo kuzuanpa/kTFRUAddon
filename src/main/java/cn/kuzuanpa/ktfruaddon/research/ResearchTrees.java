@@ -567,7 +567,7 @@ public class ResearchTrees {
                             .addUnlockItem(new ItemType(ItemList.DysonSails.get(1)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.RECEIVER)));
 
-                    new ResearchProject(tree, DysonResearch.STRUCTURE_NAME, "提交目标恒星的集光实测数据、展开接头和耐热承载试样，解锁规格 0 的集光节点施工和登陆。", Items.paper, 0, DysonResearch.STRUCTURE)
+                    ResearchProject dysonStructure = new ResearchProject(tree, DysonResearch.STRUCTURE_NAME, "提交目标恒星的集光实测数据、展开接头和耐热承载试样，解锁规格 0 的集光节点施工和登陆。", Items.paper, 0, DysonResearch.STRUCTURE)
                             .setPos(2780, 230)
                             .addPrerequisite(dysonCloud)
                             .addTask(new ComputeTask(ComputePower.Normal, 1048576))
@@ -578,6 +578,32 @@ public class ResearchTrees {
                             .addUnlockItem(new ItemType(ItemList.DysonConstructionKit.get(1)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.ASSEMBLER)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.DOCK)));
+
+                    ResearchProject dysonOperations = new ResearchProject(tree, DysonResearch.OPERATIONS_NAME, "提交目标恒星首节点的正式验收数据、散热试样和检修组件，开放工程、回传及散热节点和就地取电。", Items.paper, 0, DysonResearch.OPERATIONS)
+                            .setPos(2980, 230)
+                            .addPrerequisite(dysonStructure)
+                            .addTask(new ComputeTask(ComputePower.Normal, 2097152))
+                            .addTask(new DysonResearch.AcceptanceTask(tree))
+                            .addTask(new ItemConsumeTaskSimple(OP.plate.mat(MT.Cu, 32)))
+                            .addTask(new ItemConsumeTaskSimple(OP.foil.mat(MT.TungstenSteel, 16)))
+                            .addTask(new ItemConsumeTaskSimple(IL.Robot_Arm_EV.get(4)))
+                            .addUnlockItem(new ItemType(ItemList.DysonMaintenance.get(1)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.CONVERTER)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.LIGHT_PORT)));
+
+                    ResearchProject dysonResidence = new ResearchProject(tree, DysonResearch.RESIDENCE_NAME, "提交目标恒星检修节点的宇航服作业、密封舱压和真实转换热流记录。维生节点提供更大建设空间，使用现有供氧及供电设施；研究节点开放现场实验。", Items.paper, 0, DysonResearch.RESIDENCE)
+                            .setPos(3180, 230)
+                            .addPrerequisite(dysonOperations)
+                            .addTask(new DysonResearch.ResidenceTask(tree))
+                            .addTask(new ComputeTask(ComputePower.Normal, 4194304))
+                            .addTask(new ItemConsumeTaskSimple(OP.plate.mat(MT.Titanium, 16)));
+                    new ResearchProject(tree, DysonResearch.FIELD_NAME, "在目标恒星已投运的研究节点内，用现有研究台交付耐热试样、EU 和普通算力，打印材料与恒星热流验证报告，供后续高功率及高阶散热研究使用。", Items.paper, 0, DysonResearch.FIELD_RESEARCH)
+                            .setPos(3380, 230)
+                            .addPrerequisite(dysonResidence)
+                            .addTask(new ItemConsumeTaskSimple(OP.foil.mat(MT.TungstenSteel, 16)))
+                            .addTask(new ItemConsumeTaskSimple(OP.plate.mat(MT.Cu, 16)))
+                            .addTask(new EnergyTask(TD.Energy.EU, 2097152, 32))
+                            .addTask(new ComputeTask(ComputePower.Normal, 8388608));
 
                     //CurrentControl+Fill+Identify:微重力芯片工艺; Si+Au+PTFE
                     ResearchProject computerT6 = new ResearchProject(tree, "计算机T6", "轨道上没有重力导致的熔体对流，也没有沉降，晶圆能长得更完美，解锁36v3系列计算机", Items.paper, 0, 40)

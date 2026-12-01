@@ -16,22 +16,23 @@ public final class DysonFlights {
     public static final int PREPARATION = 200, CRATES = 4, SAILS_PER_CRATE = 32;
     public static final int MAX_ORDERS = 64, EU_PER_TICK = 512;
     private static final int SURVEY_INTERVAL = 1200;
-    public static final int PROBE = 0, SAIL = 1, FUEL = 2, TELEMETRY = 3, SURVEY = 4, STRUCTURE = 5, PREFAB = 6, ACCEPTANCE = 7;
+    public static final int PROBE = 0, SAIL = 1, FUEL = 2, TELEMETRY = 3, SURVEY = 4, STRUCTURE = 5, PREFAB = 6, ACCEPTANCE = 7, MAINTENANCE = 8, RESIDENCE = 9;
     public enum State {PREPARING, IN_FLIGHT, RETURNING, DELIVERED, CANCELLED, RETURNED}
 
     static final int PARTS_PER_CRATE = 32;
-    long structureParts, prefabs;
+    long structureParts, prefabs, maintenancePacks;
 
     public static String cargoLabel(int cargo) {
         switch (cargo) {
             case PROBE: return "launch.probe";
             case STRUCTURE: return "launch.structure";
             case PREFAB: return "launch.prefab";
+            case MAINTENANCE: return "launch.maintenance";
             default: return "launch.sail";
         }
     }
 
-    public static boolean constructionCargo(int cargo) {return cargo == STRUCTURE || cargo == PREFAB;}
+    public static boolean constructionCargo(int cargo) {return cargo == STRUCTURE || cargo == PREFAB || cargo == MAINTENANCE;}
 
     final DysonOrbit orbit = new DysonOrbit();
     final Map<UUID, Handoff> handoffs = new HashMap<>();
@@ -75,6 +76,7 @@ public final class DysonFlights {
     Flight reserve(Handoff batch, long now) {
         Flight flight = new Flight(nextId++, batch.station, batch.operator, batch.research, batch.cargo, batch.count,
                 batch.fuel, batch.dimension, batch.x, batch.y, batch.z, batch.travel);
+        flight.sector = batch.sector;
         add(flight);
         if (flight.cargo == SAIL) orbit.startCampaign(now);
         return flight;
@@ -153,9 +155,10 @@ public final class DysonFlights {
             flight.state = State.DELIVERED;
             if (flight.cargo == STRUCTURE) structureParts += flight.count * PARTS_PER_CRATE;
             if (flight.cargo == PREFAB) prefabs += flight.count;
+            if (flight.cargo == MAINTENANCE) maintenancePacks += flight.count;
             if (flight.cargo == SAIL) {
                 int sails = flight.count * SAILS_PER_CRATE;
-                orbit.resolve(sails, sails, flight.due, now);
+                orbit.resolve(sails, sails, flight.due, now, flight.sector);
             }
         }
         indexOutput(flight);
@@ -266,6 +269,7 @@ public final class DysonFlights {
         tag.setLong("next", nextId);
         tag.setLong("structureParts", structureParts);
         tag.setLong("prefabs", prefabs);
+        tag.setLong("maintenancePacks", maintenancePacks);
         tag.setTag("orbit", orbit.save());
         NBTTagList orders = new NBTTagList(), transfers = new NBTTagList(), samples = new NBTTagList();
         for (Flight flight : history.values()) orders.appendTag(flight.save());
@@ -285,6 +289,7 @@ public final class DysonFlights {
         orbit.load(tag.getCompoundTag("orbit"));
         structureParts = Math.max(0, tag.getLong("structureParts"));
         prefabs = Math.max(0, tag.getLong("prefabs"));
+        maintenancePacks = Math.max(0, tag.getLong("maintenancePacks"));
         nextId = Math.max(1, tag.getLong("next"));
         NBTTagList orders = tag.getTagList("orders", NBT.TAG_COMPOUND);
         for (int i = 0; i < orders.tagCount(); i++) add(new Flight(orders.getCompoundTagAt(i)));
@@ -302,6 +307,7 @@ public final class DysonFlights {
         public final long id;
         public final UUID station, operator, research;
         public final int cargo, count, fuel, dimension, x, y, z, travel;
+        public int sector = DysonOrbit.DEFAULT_SECTOR;
         private long launched, due;
         private State state = State.PREPARING;
         private int returnCargo, returnFuel;
@@ -327,6 +333,8 @@ public final class DysonFlights {
             this(tag.getLong("id"), readUuid(tag, "station"), readUuid(tag, "operator"), readUuid(tag, "research"),
                     tag.getInteger("cargo"), tag.getInteger("count"), tag.getInteger("fuel"),
                     tag.getInteger("dimension"), tag.getInteger("x"), tag.getInteger("y"), tag.getInteger("z"), tag.getInteger("travel"));
+            sector = tag.hasKey("sector") ? tag.getInteger("sector") : -1;
+            if (sector < -1 || sector >= DysonOrbit.SECTORS) sector = DysonOrbit.DEFAULT_SECTOR;
             state = State.values()[tag.getByte("state")];
             launched = tag.getLong("launch");
             due = tag.getLong("due");
@@ -344,6 +352,7 @@ public final class DysonFlights {
             tag.setByte("state", (byte) state.ordinal());
             tag.setInteger("cargo", cargo);
             tag.setInteger("count", count);
+            tag.setInteger("sector", sector);
             tag.setLong("due", due);
             return tag;
         }
@@ -359,6 +368,7 @@ public final class DysonFlights {
             tag.setInteger("y", y);
             tag.setInteger("z", z);
             tag.setInteger("travel", travel);
+            tag.setInteger("sector", sector);
             tag.setLong("launch", launched);
             tag.setInteger("returnCargo", returnCargo);
             tag.setInteger("returnFuel", returnFuel);
@@ -395,7 +405,11 @@ public final class DysonFlights {
                     tag.getLong("flight"), tag.getInteger("cargo"), tag.getInteger("count"), tag.getInteger("fuel"),
                     tag.getInteger("dimension"), tag.getInteger("x"), tag.getInteger("y"),
                     tag.getInteger("z"), tag.getInteger("travel"));
+            sector = tag.hasKey("sector") ? tag.getInteger("sector") : -1;
+            if (sector < -1 || sector >= DysonOrbit.SECTORS) sector = DysonOrbit.DEFAULT_SECTOR;
         }
+
+        public int sector = DysonOrbit.DEFAULT_SECTOR;
 
         public boolean output() {return flightId != 0;}
         int acceptanceNode() {return (int) (-2 - flightId);}
@@ -406,6 +420,7 @@ public final class DysonFlights {
             writeUuid(tag, "station", station);
             writeUuid(tag, "operator", operator);
             writeUuid(tag, "research", research);
+            tag.setInteger("sector", sector);
             tag.setLong("flight", flightId);
             tag.setInteger("cargo", cargo);
             tag.setInteger("count", count);

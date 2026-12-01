@@ -80,13 +80,13 @@ public final class DysonDocking {
                     && destination(projects, star, passage.index, false) != null
                     && construction.walkable(MathHelper.floor_double(player.posX), MathHelper.floor_double(player.posY),
                     MathHelper.floor_double(player.posZ));
-            if (!valid) {
+            if (!valid || projects.clock() % 20 == 0 && !projects.safeEnvironment(player)) {
                 notify(player, "evacuated");
                 if (!player.capabilities.isCreativeMode && player.getHealth() > 4) player.attackEntityFrom(STELLAR_HEAT, 2);
                 returnPlayer(projects, player, passage);
             } else if (passage.state == State.RETURNING && projects.clock() >= passage.due) {
                 returnPlayer(projects, player, passage);
-            }
+            } else projects.observeResidence(player);
             return;
         }
         if (passage == null) return;

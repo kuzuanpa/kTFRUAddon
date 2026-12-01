@@ -28,6 +28,11 @@ public final class DysonProjectRegression {
         checkOrbitalConstructionCargo();
         checkAssemblyOrder();
         checkStellarLayoutAndCoverage();
+        checkOperationsPower();
+        checkMaintenanceAndHeat();
+        checkOperationsPersistence();
+        checkResidenceAndFieldNodes();
+        checkFieldPower();
         System.out.println("Dyson project regressions passed");
     }
 
@@ -257,12 +262,13 @@ public final class DysonProjectRegression {
     private static void checkIndependentCloud() throws IOException {
         DysonOrbit coast = new DysonOrbit();
         coast.launch(1000, 400);
-        coast.resolve(1000, 1000, 600, 740);
+        coast.resolve(1000, 1000, 600, 740, DysonOrbit.DEFAULT_SECTOR);
+        DysonLightBudget coastBudget = new DysonLightBudget();
         check(Math.abs(coast.active(2200) - 1000 / Math.E) < 1e-8, "Delayed settlement changed the batch's age");
-        double first = coast.takeDirectLight(740, 6000);
-        double second = coast.takeDirectLight(740, 6000);
+        double first = rawDirect(coastBudget, coast, null, 740, 6000);
+        double second = rawDirect(coastBudget, coast, null, 740, 6000);
         check(first == 6000 && first + second == DysonOrbit.DIRECT_CAPACITY, "Receivers spent the same light budget twice");
-        check(coast.takeDirectLight(740, 1) == 0 && coast.takeDirectLight(741, 1) == 1, "Beam budget did not reset by tick");
+        check(rawDirect(coastBudget, coast, null, 740, 1) == 0 && rawDirect(coastBudget, coast, null, 741, 1) == 1, "Beam budget did not reset by tick");
 
         DysonOrbit steady = new DysonOrbit();
         double total = 0;
@@ -367,12 +373,12 @@ public final class DysonProjectRegression {
         check(projects.edit(star, owner, true, 1, SET_NODE, 8, 4, 2, 0, false) == OK
                 && projects.edit(star, owner, true, 2, SET_NODE, 0, 4, 2, 0, false) == OK
                 && projects.edit(star, owner, true, 3, SET_NODE, 8, 3, 3, 1, false) == OK, "Blueprint setup failed");
-        check(projects.constructionView(star, station).getInteger("assemblyNode") == 4 * width,
+        check(projects.constructionView(star, station).getInteger("assemblyNode") == 3 * width + 8,
                 "The first eligible blueprint depended on editing order");
         check(projects.work(star, station, 0, (id, batch) -> DysonProjects.AssemblyState.NO_ENERGY) == DysonProjects.AssemblyState.NO_CARGO,
                 "Automatic assembly did not wait for its orbital stock");
         DysonConstruction construction = projects.construction(star);
-        DysonConstruction.Node first = new DysonConstruction.Node(4 * width, 2, station, owner, UUID.randomUUID());
+        DysonConstruction.Node first = new DysonConstruction.Node(3 * width + 8, 3, station, owner, UUID.randomUUID());
         construction.nodes.put(first.index, first);
         construction.building = first;
         UUID nextStation = UUID.randomUUID();
@@ -381,7 +387,7 @@ public final class DysonProjectRegression {
                 "A second station skipped an active node");
         first.accepted = true;
         construction.building = null;
-        check(projects.constructionView(star, station).getInteger("assemblyNode") == 4 * width + 8,
+        check(projects.constructionView(star, station).getInteger("assemblyNode") == 4 * width,
                 "Automatic assembly did not advance to the next planned node");
     }
 
@@ -427,19 +433,271 @@ public final class DysonProjectRegression {
         check(loaded.share(index) == 0, "Unaccepted work collected sails");
         DysonOrbit orbit = new DysonOrbit();
         orbit.resolve(100, 100, 10, 10);
-        check(orbit.takeDirectLight(10, 500, loaded) == 500, "The cloud could not send before acceptance");
+        DysonLightBudget budget = new DysonLightBudget();
+        check(rawDirect(budget, orbit, loaded, 10, 500) == 500, "The cloud could not send before acceptance");
         node.accepted = node.healthy = node.running = true;
         loaded.updateCoverage(sphere);
         check(loaded.share(index) > 0 && loaded.uncoveredShare() + loaded.share(index) == 1
-                && orbit.takeDirectLight(10, 10000, loaded) == 1100, "Mid-tick topology change duplicated light");
+                && rawDirect(budget, orbit, loaded, 10, 10000) == 1100, "Mid-tick topology change duplicated light");
         double direct = orbit.active(11) * DysonOrbit.LIGHT_PER_SAIL * loaded.uncoveredShare();
-        check(Math.abs(orbit.takeDirectLight(11, 10000, loaded) - direct - DysonOrbit.DIRECT_CAPACITY) < 1e-8,
+        check(Math.abs(rawDirect(budget, orbit, loaded, 11, 10000) - direct - DysonOrbit.DIRECT_CAPACITY) < 1e-8,
                 "The cloud and node did not use their shares and caps");
         node.running = false;
         loaded.updateCoverage(sphere);
-        check(orbit.takeDirectLight(11, 10000, loaded) == 0, "Stopped node handed out a second budget in one tick");
-        check(Math.abs(orbit.takeDirectLight(12, 10000, loaded) - orbit.active(12) * DysonOrbit.LIGHT_PER_SAIL) < 1e-8
+        check(rawDirect(budget, orbit, loaded, 11, 10000) == 0, "Stopped node handed out a second budget in one tick");
+        check(Math.abs(rawDirect(budget, orbit, loaded, 12, 10000) - orbit.active(12) * DysonOrbit.LIGHT_PER_SAIL) < 1e-8
                 && loaded.share(index) == 0, "Stopping the node lost its independent cloud supply");
+    }
+
+    private static double rawDirect(DysonLightBudget budget, DysonOrbit orbit, DysonConstruction construction, long now, double cap) {
+        return budget.remote(now, orbit, construction, cap * DysonOrbit.linkEfficiency(0), 0) / DysonOrbit.linkEfficiency(0);
+    }
+
+    private static DysonConstruction.Node online(DysonConstruction construction, int index, int level, int type) {
+        UUID owner = UUID.randomUUID();
+        DysonConstruction.Node node = new DysonConstruction.Node(index, level, owner, owner, UUID.randomUUID());
+        node.accepted = node.running = node.healthy = true;
+        node.type = type;
+        construction.nodes.put(index, node);
+        return node;
+    }
+
+    private static void near(double actual, double expected, String message) {
+        check(Math.abs(actual - expected) < 1e-6, message + ": " + actual + " != " + expected);
+    }
+
+    private static void checkOperationsPower() {
+        int width = DysonConstruction.width(), source = 4 * width + 8, relay = source + 1;
+        check(DysonLightBudget.adjacent(3 * width, 4 * width), "Aligned adjacent latitude cells did not connect");
+        check(!DysonLightBudget.adjacent(3 * width + 8, 4 * width + 9), "A single boundary touch connected two latitude rows");
+        check(DysonLightBudget.adjacent(4 * width, 4 * width + 15), "Same-row longitude seam was disconnected");
+        check(DysonLightBudget.adjacent(4, width + 13) && DysonLightBudget.adjacent(4, width + 3), "Unequal-row positive overlap or wrapped overlap was lost");
+        check(!DysonLightBudget.adjacent(4, width + 4) && !DysonLightBudget.adjacent(source, 6 * width + 8), "Non-neighbours connected");
+
+        DysonConstruction construction = new DysonConstruction();
+        online(construction, source, 2, 0);
+        DysonConstruction.Node device = online(construction, relay, 2, 1);
+        construction.updateCoverage(new DysonSphere((byte) 0));
+        DysonOrbit orbit = new DysonOrbit();
+        orbit.resolve(10000, 10000, 0, 0, DysonOrbit.DEFAULT_SECTOR);
+        DysonLightBudget budget = new DysonLightBudget();
+        near(budget.local(0, orbit, construction, source, 10000, false), 10000, "Local preview found no available LU");
+        check(budget.deliverLocal(0, orbit, construction, source, 256, 20, packets -> 0) == 0, "Blocked output consumed LU");
+        near(budget.local(0, orbit, construction, source, 10000, true), 10000, "Blocked preview spent the source budget");
+        double first = budget.remote(0, orbit, construction, 20000, 100);
+        near(first, 20000, "Receiver capacity was not checked before routing");
+        double second = budget.remote(0, orbit, construction, 1e9, 100);
+        double transmitted = (32768 * .995 + 16384 * .98) * .9;
+        near(first + second, transmitted, "Relay forwarding and own beam did not share throughput / path efficiency was applied twice");
+        check(budget.remote(0, orbit, construction, 1e9, 100) == 0, "Another receiver reused source throughput");
+        double localRest = budget.local(0, orbit, construction, source, 1e9, true);
+        near(10000 + localRest + 32768 + 16384, 10000 * 16 + 2 * 8192, "Remote and local exports duplicated source LU");
+        check(budget.local(0, orbit, construction, source, 1, true) == 0, "Local converter consumed the same photons twice");
+        check(budget.local(1, orbit, construction, source, 1, true) == 1, "The shared budget failed to renew on the next tick");
+
+        DysonLightBudget fallback = new DysonLightBudget();
+        check(fallback.local(1, orbit, construction, source, 1, false) == 1, "Fallback fixture did not freeze topology");
+        device.running = false;
+        near(fallback.remote(1, orbit, construction, 1e9, 0), 8192 * .98, "Unavailable relay did not fall back to direct transmission");
+        check(fallback.local(1, orbit, construction, source, 1e9, false) > 8192, "Fallback discarded light available for local use");
+        DysonLightBudget independent = new DysonLightBudget();
+        construction.nodes.get(source).running = false;
+        construction.updateCoverage(new DysonSphere((byte) 0));
+        near(independent.remote(2, orbit, construction, 1e9, 0), 8192 * .98, "Stopped node stole its independent sector's supply");
+    }
+
+    private static void checkMaintenanceAndHeat() throws IOException {
+        DysonOrbit maintained = new DysonOrbit(), natural = new DysonOrbit();
+        maintained.resolve(1000, 1000, 0, 0, 71); natural.resolve(1000, 1000, 0, 0, 71);
+        maintained.maintenance(71, 0, 500, 1200);
+        double expected = 375 + 625 * Math.exp(-1200 / 1600.0);
+        near(maintained.active(1200), expected, "Maintenance did not follow capped partial-population loss");
+        check(maintained.active(1200) > natural.active(1200) && maintained.active(1200) < 1000, "Supply made sails immortal or had no effect");
+        DysonOrbit restored = new DysonOrbit(); restored.load(serialize(maintained.save()));
+        near(restored.active(1200), expected, "Reload changed supply expiry or fractional sail count");
+        near(restored.active(2800), expected / Math.E, "Expired maintenance continued extending lifetime");
+        double before = restored.active(2800);
+        restored.maintenance(71, 2800, 10000, 5000);
+        near(restored.active(2800), before, "Replenishment resurrected lost sails");
+        near(restored.active(4400), before * Math.exp(-.25), "Full maintenance did not retain a finite longer lifetime");
+        near(restored.sectorActive(70, 4400), 0, "Maintenance moved sails between sectors");
+
+        DysonThermal core = new DysonThermal();
+        near(core.allowance(0, 2, 1000, false), 1000, "Cold core blocked conversion");
+        near(core.stored(), 0, "Dry run generated waste heat");
+        core.add(1000, 2); core.add(500, 2);
+        near(core.stored(), 300, "Converters did not share waste heat");
+        core.add(3998500, 2); // 800,000 heat at level 2: warning threshold.
+        check(core.allowance(0, 2, 1000, false) <= 1000, "Warm core increased intake");
+        core.add(2000000, 2);
+        check(core.stopped() && core.allowance(0, 2, 1, false) == 0, "Overheating did not stop conversion");
+        double temperature = core.temperature(2);
+        DysonThermal reloaded = new DysonThermal(); reloaded.load(serialize(core.save()));
+        near(reloaded.temperature(2), temperature, "Restart reset core temperature");
+        check(reloaded.stopped(), "Restart bypassed thermal hysteresis");
+        reloaded.settleNode(0, 2, 3, true);
+        double beforeCooling = reloaded.stored();
+        reloaded.settleNode(1, 2, 3, true);
+        near(beforeCooling - reloaded.stored(), 32896, "Radiator node did not cool without placed machines");
+        reloaded.settleNode(1, 2, 3, true);
+        near(beforeCooling - reloaded.stored(), 32896, "Repeated settlement multiplied node cooling");
+        reloaded.settleNode(1, 2, 3, false);
+        check(reloaded.allowance(1000, 2, 1000, false) == 0, "Machine restarted above the recovery threshold");
+        check(reloaded.allowance(5000, 2, 1000, false) > 0 && !reloaded.stopped(), "Passive cooling failed to restart conversion");
+        near(new DysonThermal().stored(), 0, "Heat leaked to another node");
+
+        DysonConversion conversion = new DysonConversion();
+        long eu = 0;
+        for (int i = 0; i < 7; i++) eu += conversion.convert(1);
+        NBTTagCompound state = new NBTTagCompound(); conversion.save(state);
+        DysonConversion afterRestart = new DysonConversion(); afterRestart.load(serialize(state));
+        for (int i = 7; i < 100; i++) eu += afterRestart.convert(1);
+        check(eu == 80 && afterRestart.remainder() == 0, "Fixed-point conversion lost fractional EU at restart");
+    }
+
+    private static void checkOperationsPersistence() throws IOException {
+        check(gregapi.tileentity.multiblocks.IMultiBlockEnergy.class.isAssignableFrom(cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonLightConverter.class)
+                && gregapi.tileentity.multiblocks.IMultiBlockEnergyDataCapacitor.class.isAssignableFrom(cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonLightConverter.class),
+                "Converter ports lost their energy or capacitor interface");
+        DysonConstruction construction = new DysonConstruction();
+        construction.layout = new DysonLayout(7, 0, 128, 0, 0);
+        for (int type = 0; type <= 3; type++) {
+            DysonConstruction.Node node = online(construction, 64 + type, 2, type);
+            node.maintenanceUntil = 1500; node.thermal.add(10000, 2);
+        }
+        DysonConstruction.Node repairing = construction.nodes.get(65);
+        repairing.repairing = true; repairing.healthy = false; repairing.cursor = 32; repairing.paid = 2;
+        repairing.receipt = UUID.randomUUID(); repairing.serviceId = UUID.randomUUID();
+        construction.building = repairing;
+        DysonConstruction restored = new DysonConstruction(); restored.load(serialize(construction.save()));
+        check(restored.building != null && restored.building.accepted && restored.building.repairing && !restored.building.open()
+                && restored.building.cursor == 0 && restored.building.paid == 2, "Repair restart opened an unverified node or lost prepaid batches");
+        check(repairing.receipt.equals(restored.building.receipt) && repairing.serviceId.equals(restored.building.serviceId), "Repair or supply recovery lost receipt identity");
+        for (int type = 0; type <= 3; type++) {
+            DysonConstruction.Node node = restored.nodes.get(64 + type);
+            check(node.type == type && node.maintenanceUntil == 1500, "Node type or maintenance expiry did not survive restart");
+            near(node.thermal.stored(), 2000, "Node heat did not survive construction save");
+        }
+        check(DysonResearch.nodeRequirement(0) == DysonResearch.STRUCTURE && DysonResearch.nodeRequirement(3) == DysonResearch.OPERATIONS
+                && DysonResearch.nodeRequirement(4) == DysonResearch.RESIDENCE && DysonResearch.nodeRequirement(5) == DysonResearch.RESIDENCE
+                && DysonResearch.nodeRequirement(6) == -1, "Residence or invalid node research gate is wrong");
+
+        UUID station = UUID.randomUUID(), owner = UUID.randomUUID();
+        DysonFlights ledger = new DysonFlights();
+        DysonFlights.Handoff batch = new DysonFlights.Handoff(UUID.randomUUID(), station, owner, owner, 0, DysonFlights.MAINTENANCE, 4, 4, 0, 0, 80, 0, 100);
+        long flight = ledger.reserve(batch, 0).id;
+        check(ledger.launch(station, flight, 0), "Maintenance supplies could not launch");
+        ledger = reloadFlights(ledger); ledger.settle(flight, 100, true); ledger.settle(flight, 100, true);
+        check(ledger.maintenancePacks == 4 && reloadFlights(ledger).maintenancePacks == 4, "Maintenance receipts duplicated or lost delivered supplies");
+    }
+
+    private static void checkResidenceAndFieldNodes() throws IOException {
+        int index = 4 * DysonConstruction.width() + 8, star = 4;
+        DysonConstruction construction = new DysonConstruction();
+        construction.layout = new DysonLayout(7, 0, 128, 0, 0);
+        DysonOrbit orbit = new DysonOrbit();
+        for (int type = 0; type < 6; type++) {
+            DysonSphere sphere = new DysonSphere((byte) 0);
+            sphere.updateNode(8, 4, 2, type, 0);
+            check(DysonConstruction.hasBlueprint(sphere, 8, 4), "A residence-stage blueprint cannot be built");
+            DysonConstruction.Node node = online(construction, index, 2, type);
+            DysonLightBudget light = new DysonLightBudget();
+            near(light.local(0, orbit, construction, index, 1e9, true), 8192, "Node type changed equal-level base collection");
+            near(light.local(0, orbit, construction, index, 1e9, true), 0, "A node reused its base light budget");
+            int x = 8 * 64;
+            check(construction.open(x + 20, 168, 4 * 64) == (type == 4), "Life node did not provide extra build space exclusively");
+            check(!construction.open(x + 25, 130, 4 * 64 + 25), "Expanded core opened the square's empty centre");
+            check(!construction.editable(x, 129, 4 * 64), "Expanded area overwrote the return landing pad");
+            node.repairing = true;
+            check(!construction.open(x + 20, 168, 4 * 64), "Repair left a residence core open");
+        }
+        java.util.Set<String> positions = new java.util.HashSet<>();
+        for (DysonLayout.Part part : DysonLayout.parts(4)) {
+            check(positions.add(part.x + ":" + part.y + ":" + part.z), "Expanded construction writes a block twice");
+            check(Math.abs(part.x) <= 32 && Math.abs(part.z) <= 32, "Residence geometry crosses the shared seam");
+        }
+        check(DysonLayout.parts(4).size() > DysonLayout.PARTS.size() * 2
+                && DysonConstruction.cost(2, 4) > DysonConstruction.cost(2), "Expanded platform did not carry extra materials and batches");
+
+        DysonThermal emergency = new DysonThermal();
+        emergency.addHeat(1198000, 2); // Industrial ceiling: 899 K, 1 K held for essential loads.
+        near(emergency.allowance(0, 2, 8192, false), 0, "Industrial conversion used emergency headroom");
+        near(emergency.allowance(0, 2, 8192, true), 8192, "Emergency converter could not use reserved heat capacity");
+        emergency.add(8192, 2);
+        check(emergency.temperature(2) < 900 && emergency.allowance(0, 2, 8192, true) < 8192,
+                "Emergency conversion ignored the absolute temperature limit");
+        DysonThermal restart = new DysonThermal(); restart.load(serialize(emergency.save()));
+        near(restart.stored(), emergency.stored(), "Restart lost reserved/emergency heat");
+        restart.settleNode(0, 2, 0, true);
+        restart.settleNode(100, 2, 0, true);
+        check(!restart.stopped(), "Integrated base cooling did not recover without external EU");
+
+        DysonResidence sensors = new DysonResidence();
+        for (int now = 20; now <= 200; now += 20) {
+            sensors.sample(now, true, true, 100, 310, 8192);
+            sensors.sample(now, true, true, 100, 310, 8192);
+        }
+        check(sensors.suitTicks == 200 && sensors.sealedTicks == 200 && !sensors.ready(), "Multiple visitors inflated residence time or fabricated heat flow");
+        sensors.waste = 4096;
+        sensors.receipt = UUID.randomUUID();
+        DysonResidence saved = new DysonResidence(); saved.load(serialize(sensors.save()));
+        check(saved.ready() && sensors.receipt.equals(saved.receipt), "Residence data or issued receipt was lost at restart");
+        DysonResidence legacy = new DysonResidence();
+        NBTTagCompound rig = new NBTTagCompound(); rig.setLong("trialTicks", 999999); rig.setLong("trialGas", 16000);
+        legacy.load(rig);
+        check(!legacy.ready(), "Legacy optional gas rigs unlocked residence");
+
+        DysonProjects projects = new DysonProjects("test");
+        UUID owner = UUID.randomUUID(), tree = UUID.randomUUID();
+        projects.edit(star, owner, true, 0, CREATE, 0, 0, 0, 0, false);
+        projects.edit(star, owner, true, 1, SET_NODE, 8, 4, 2, 2, false);
+        projects.setTelemetryTarget(tree, star);
+        DysonConstruction nodes = projects.construction(star);
+        nodes.layout = construction.layout;
+        DysonConstruction.Node platform = online(nodes, index, 2, 2);
+        platform.residence.load(sensors.save());
+        check(projects.matchesResidence(star, tree, index, sensors.receipt), "Valid platform records were rejected");
+        check(!projects.matchesResidence(star, tree, index, UUID.randomUUID())
+                && !projects.matchesResidence(star + 1, tree, index, sensors.receipt), "Forged receipt or wrong star unlocked residence");
+        UUID wrongTree = UUID.randomUUID(); projects.setTelemetryTarget(wrongTree, star + 1);
+        check(!projects.matchesResidence(star, wrongTree, index, sensors.receipt), "Another telemetry target accepted the records");
+        DysonConstruction.Node laboratory = online(nodes, index + 1, 2, 5);
+        laboratory.fieldEU = 2097152; laboratory.fieldPeakTemperature = 512;
+        NBTTagCompound state = new NBTTagCompound(); projects.writeToNBT(state);
+        DysonProjects restored = new DysonProjects("test"); restored.readFromNBT(serialize(state));
+        NBTTagCompound report = restored.fieldReport(tree);
+        check(report.getInteger("dysonStar") == star && report.getTagList("dysonFieldData", 10).tagCount() == 1
+                && report.getTagList("dysonFieldData", 10).getCompoundTagAt(0).getLong("eu") == 2097152,
+                "Field report lost actual EU measurements or source star at restart");
+        check(restored.matchesResidence(star, tree, index, sensors.receipt), "Project reload lost residence evidence");
+        check(gregapi.tileentity.energy.ITileEntityEnergy.class.isAssignableFrom(cn.kuzuanpa.ktfruaddon.tile.research.ResearchTableCompute.class),
+                "Existing research desk cannot accept field-experiment EU");
+    }
+
+    private static void checkFieldPower() {
+        cn.kuzuanpa.ktfruaddon.api.research.ResearchTree tree = new cn.kuzuanpa.ktfruaddon.api.research.ResearchTree();
+        cn.kuzuanpa.ktfruaddon.api.research.ResearchProject project = new cn.kuzuanpa.ktfruaddon.api.research.ResearchProject(tree, "field", "", DysonResearch.FIELD_RESEARCH);
+        cn.kuzuanpa.ktfruaddon.api.research.task.EnergyTask task = new cn.kuzuanpa.ktfruaddon.api.research.task.EnergyTask(gregapi.data.TD.Energy.EU, 16384, 32);
+        project.addTask(task); project.isUnlocked = true;
+        DysonFieldExperiment experiment = new DysonFieldExperiment();
+        check(experiment.offer(project, 0, gregapi.data.TD.Energy.LU, 512, 32, 8192, true) == 0, "Field research accepted LU as EU");
+        check(experiment.offer(project, 0, gregapi.data.TD.Energy.EU, 16, 32, 8192, true) == 0, "Undervoltage powered the experiment");
+        check(experiment.offer(project, 0, gregapi.data.TD.Energy.EU, 512, 32, 0, true) == 0, "Hot experiment accepted energy");
+        check(experiment.offer(project, 0, gregapi.data.TD.Energy.EU, 512, 32, 4096, false) == 8 && task.getProgress() == 0 && !tree.needUpdate,
+                "Preview consumed EU or changed research progress");
+        check(experiment.offer(project, 0, gregapi.data.TD.Energy.EU, 512, 32, 4096, true) == 8 && task.getProgress() == 4096,
+                "Heat limit and accepted field EU disagreed");
+        check(experiment.offer(project, 0, gregapi.data.TD.Energy.EU, 512, 32, 8192, true) == 8,
+                "Second field injection exceeded per-tick throughput");
+        check(experiment.offer(project, 0, gregapi.data.TD.Energy.EU, 512, 32, 8192, true) == 0,
+                "Repeated cable input bypassed experiment throughput");
+        project.isUnlocked = false;
+        check(experiment.offer(project, 1, gregapi.data.TD.Energy.EU, 512, 32, 8192, true) == 0, "Unfinished prerequisite powered field research");
+        project.isUnlocked = true;
+        check(experiment.offer(project, 1, gregapi.data.TD.Energy.EU, 512, 32, 8192, true) == 16 && project.isCompleted,
+                "Paid field experiment could not finish on the next tick");
+        check(experiment.offer(project, 2, gregapi.data.TD.Energy.EU, 512, 32, 8192, true) == 0,
+                "Completed field experiment kept consuming power");
     }
 
     private static NBTTagCompound serialize(NBTTagCompound tag) throws IOException {

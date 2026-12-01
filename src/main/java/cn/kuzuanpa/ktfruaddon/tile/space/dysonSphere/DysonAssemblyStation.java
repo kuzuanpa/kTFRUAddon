@@ -24,8 +24,8 @@ import static gregapi.data.CS.SIDE_ANY;
 
 public final class DysonAssemblyStation extends DysonNodeStation implements ITileEntityProgress {
     private static final IIconContainer FRONT = new Textures.BlockIcons.CustomIcon("machines/dyson/launch");
-    private int progress = -1, chargedBatch;
-    private UUID chargedBuild;
+    private int progress = -1, chargedBatch, progressTotal = DysonProjects.assemblyTotal();
+    private UUID chargedBuild, chargedService;
     private boolean pendingSave;
     private boolean success;
     private DysonProjects.AssemblyState state;
@@ -45,18 +45,19 @@ public final class DysonAssemblyStation extends DysonNodeStation implements ITil
             state = null;
             return;
         }
-        if (timer % 10 != 0) {
+        if (timer % projects.assemblyInterval(star) != 0) {
             ready = progress >= 0;
             running = state == DysonProjects.AssemblyState.WORKING;
             return;
         }
-        if (!projects.canPlan(star, operator) || !IResearchDatabase.isResearchUnlockedAdjacent(this, DysonResearch.STRUCTURE)) {
+        if (!projects.canPlan(star, operator) || !IResearchDatabase.isResearchUnlockedAdjacent(this, projects.assemblyRequirement(star))) {
             progress = -1;
             state = DysonProjects.AssemblyState.UNAUTHORIZED;
             return;
         }
         state = projects.work(star, station, rotation(), this::pay);
         progress = projects.assemblyProgress(star, station);
+        progressTotal = projects.assemblyTotal(star, station);
         running = state == DysonProjects.AssemblyState.WORKING || state == DysonProjects.AssemblyState.COMPLETE;
         success = state == DysonProjects.AssemblyState.COMPLETE;
         ready = progress >= 0 || success;
@@ -78,20 +79,32 @@ public final class DysonAssemblyStation extends DysonNodeStation implements ITil
         return pendingSave ? DysonProjects.AssemblyState.SAVE_PENDING : DysonProjects.AssemblyState.WORKING;
     }
 
+    @Override protected boolean payService(UUID service) {
+        if (!service.equals(chargedService)) {
+            if (energy < DysonProjects.assemblyBatchEnergy()) return false;
+            energy -= DysonProjects.assemblyBatchEnergy();
+            chargedService = service;
+            markDirty();
+        }
+        return DysonChunkSave.verify(this, tag -> service.equals(readUuid(tag, "dysonChargedService")));
+    }
+
     @Override public void readFromNBT2(NBTTagCompound tag) {
         super.readFromNBT2(tag);
         chargedBuild = readUuid(tag, "dysonChargedBuild");
+        chargedService = readUuid(tag, "dysonChargedService");
         chargedBatch = tag.getInteger("dysonChargedBatch");
     }
 
     @Override public void writeToNBT2(NBTTagCompound tag) {
         super.writeToNBT2(tag);
         if (chargedBuild != null) writeUuid(tag, "dysonChargedBuild", chargedBuild);
+        if (chargedService != null) writeUuid(tag, "dysonChargedService", chargedService);
         tag.setInteger("dysonChargedBatch", chargedBatch);
     }
 
     @Override public long getProgressValue(byte side) {return Math.max(0, progress);}
-    @Override public long getProgressMax(byte side) {return DysonProjects.assemblyTotal();}
+    @Override public long getProgressMax(byte side) {return progressTotal;}
     @Override public boolean isProcessing() {return running;}
     @Override public boolean isSuccess() {return success;}
 

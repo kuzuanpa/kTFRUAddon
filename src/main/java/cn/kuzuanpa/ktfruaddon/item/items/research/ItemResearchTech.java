@@ -112,6 +112,10 @@ public class ItemResearchTech extends ItemResearchBase {
         ItemList.TechResearchData75.set(addItem(75, "Research Print: Near-Star Navigation and Telemetry", ""));
         ItemList.TechResearchData76.set(addItem(76, "Research Print: Dyson Cloud Collection", ""));
         ItemList.TechResearchData77.set(addItem(77, "Research Print: Dyson Sphere Structural Engineering", ""));
+        ItemList.TechResearchData78.set(addItem(78, "Research Print: Dyson Engineering Operations", ""));
+        ItemList.TechResearchData79.set(addItem(79, "Research Print: Near-Star Residence and Research", ""));
+        ItemList.TechResearchData80.set(addItem(80, "Near-Star Materials and Heat-Flow Validation Report", ""));
+        ItemList.DysonResidenceRecord.set(addItem(1028, "Dyson Maintenance Platform Residence Record", ""));
         ItemList.DysonTelemetry.set(addItem(1025, "Near-Star Probe Telemetry", ""));
         ItemList.DysonCloudSurvey.set(addItem(1026, "Dyson Cloud Field Measurements", ""));
 
@@ -156,9 +160,18 @@ public class ItemResearchTech extends ItemResearchBase {
         super.addAdditionalToolTips(lines, player, stack, debug);
         NBTTagCompound tag = stack.getTagCompound();
         if (tag == null || !tag.hasKey("dysonStar", 3)) return;
+        if (tag.hasKey("dysonFieldData", 9)) {
+            net.minecraft.nbt.NBTTagList data = tag.getTagList("dysonFieldData", 10);
+            long eu = 0;
+            for (int i = 0; i < data.tagCount(); i++) eu += data.getCompoundTagAt(i).getLong("eu");
+            lines.add(String.format(LH.get("ktfru.dyson.field.report"), data.tagCount(), eu));
+        }
         lines.add(String.format(LH.get("ktfru.dyson.star_id"), tag.getInteger("dysonStar")));
         if ((stack.getItemDamage() == 1023 || stack.getItemDamage() == 1025)) {
             lines.add(String.format(LH.get("ktfru.dyson.telemetry.tooltip"), tag.getLong("dysonFlight")));
+        } else if (tag.hasKey("dysonResidence", 10)) {
+            NBTTagCompound record = tag.getCompoundTag("dysonResidence");
+            lines.add(String.format(LH.get("ktfru.dyson.ops.residence"), record.getLong("suitTicks"), record.getLong("sealedTicks"), record.getInteger("pressure"), record.getDouble("waste")));
         } else if (tag.hasKey("dysonNode", 3)) {
             int node = tag.getInteger("dysonNode");
             lines.add(String.format(LH.get("ktfru.dyson.acceptance.tooltip"), node % 16, node / 16));

@@ -111,7 +111,8 @@ public class ContainerCommonDysonSphereMonitor extends ContainerCommon {
                 && confirmation == request.confirmation && confirmationRevision == request.revision
                 && projects.clock() <= confirmationExpiry;
         confirmation = 0;
-        boolean researched = IResearchDatabase.isResearchUnlockedAdjacent(monitor, DysonResearch.STRUCTURE);
+        int requirement = request.operation == SET_NODE ? DysonResearch.nodeRequirement(request.type) : DysonResearch.STRUCTURE;
+        boolean researched = requirement >= 0 && IResearchDatabase.isResearchUnlockedAdjacent(monitor, requirement);
         DysonProjects.Result result = projects.edit(selectedStar, candidate.getUniqueID(), researched,
                 request.revision, request.operation, request.x, request.y, request.level, request.type, confirmed);
         if (request.operation == ARM_RETIRE && result == CONFIRM) {
@@ -131,6 +132,7 @@ public class ContainerCommonDysonSphereMonitor extends ContainerCommon {
         boolean expired = confirmation != 0 && (confirmationRevision != revision || projects.clock() > confirmationExpiry || !canRetire);
         if (expired) confirmation = 0;
         NBTTagCompound snapshot = selectedStar == -1 ? new NBTTagCompound() : projects.snapshot(selectedStar);
+        snapshot.setInteger("maxNodeType", IResearchDatabase.isResearchUnlockedAdjacent(monitor, DysonResearch.RESIDENCE) ? 5 : IResearchDatabase.isResearchUnlockedAdjacent(monitor, DysonResearch.OPERATIONS) ? 3 : 0);
         if (!reply && !expired && sentStar == selectedStar && sentRevision == revision && sentPlan == canPlan
                 && sentRetire == canRetire && snapshot.equals(lastSnapshot)) return;
         lastSnapshot = snapshot;

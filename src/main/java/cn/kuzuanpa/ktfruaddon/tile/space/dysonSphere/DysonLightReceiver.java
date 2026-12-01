@@ -4,6 +4,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
+import cn.kuzuanpa.ktfruaddon.space.dyson.DysonConversion;
 import gregapi.code.TagData;
 import gregapi.data.LH;
 import gregapi.data.TD;
@@ -24,7 +25,8 @@ import static gregapi.data.CS.SIDE_ANY;
 
 public final class DysonLightReceiver extends DysonMachine {
     private static final long PACKET = 2048, OUTPUT_PACKETS = 4;
-    private double remainder, light, waste;
+    private double light, waste;
+    private final DysonConversion conversion = new DysonConversion();
     private long generated, emitted;
     private MachineStatus status;
 
@@ -71,13 +73,15 @@ public final class DysonLightReceiver extends DysonMachine {
             energy -= emitted;
         }
         double efficiency = DysonProjects.conversionEfficiency();
-        double room = capacity() - energy - remainder;
+        double room = capacity() - energy - conversion.remainder();
         int distance = orbitalDistance();
-        if (room > 0) light = projects.takeLight(star, distance, Math.min(DysonProjects.receiverLightLimit(distance), room / efficiency));
+        if (room > 0) {
+            double limit = projects.conversionLimit(worldObj, xCoord, yCoord, zCoord, Math.min(DysonProjects.receiverLightLimit(distance), room / efficiency), false);
+            light = projects.takeLight(star, distance, limit);
+        }
         if (light > 0) {
-            double equivalent = light * efficiency + remainder;
-            generated = (long) equivalent;
-            remainder = equivalent - generated;
+            generated = conversion.convert(light);
+            projects.recordConversion(star, worldObj, xCoord, yCoord, zCoord, light, generated);
             waste = light * (1 - efficiency);
             energy += generated;
         }
@@ -89,12 +93,12 @@ public final class DysonLightReceiver extends DysonMachine {
 
     @Override public void readFromNBT2(NBTTagCompound tag) {
         super.readFromNBT2(tag);
-        remainder = Math.max(0, Math.min(Math.nextDown(1.0), tag.getDouble("dysonRemainder")));
+        conversion.load(tag);
     }
 
     @Override public void writeToNBT2(NBTTagCompound tag) {
         super.writeToNBT2(tag);
-        tag.setDouble("dysonRemainder", remainder);
+        conversion.save(tag);
     }
 
     @Override public NBTTagCompound getWailaNBT(TileEntity te, NBTTagCompound tag) {

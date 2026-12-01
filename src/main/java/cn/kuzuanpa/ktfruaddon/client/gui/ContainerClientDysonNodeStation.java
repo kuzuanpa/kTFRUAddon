@@ -25,7 +25,7 @@ public final class ContainerClientDysonNodeStation extends ContainerClient {
         super(new ContainerCommonDysonNodeStation(inventory, station, id), "gregtech:textures/gui/chests/3.png");
         assembly = station.isAssembly();
         xSize = 256;
-        ySize = 144;
+        ySize = 188;
     }
 
     public void receive(DysonMonitorNetwork.Snapshot message) {
@@ -54,7 +54,11 @@ public final class ContainerClientDysonNodeStation extends ContainerClient {
         button(1, 71, 34, 22, "<");
         button(2, 163, 34, 22, ">");
         button(3, 67, 112, 81, label(assembly ? "assembly.resume" : "dock.depart"));
-        if (assembly) button(4, 153, 112, 95, label("assembly.toggle"));
+        if (assembly) {
+            button(4, 153, 112, 95, label("assembly.toggle"));
+            button(5, 8, 140, 112, label("assembly.maintain"));
+            button(6, 128, 140, 120, label("assembly.repair"));
+        }
         updateButtons();
     }
 
@@ -75,6 +79,8 @@ public final class ContainerClientDysonNodeStation extends ContainerClient {
                     button.visible = !assembly || bound && snapshot.project.getBoolean("canResume");
                     button.enabled = bound && button.visible && (assembly || selection >= 0);
                     break;
+                case 5:
+                case 6: button.enabled = bound && selection >= 0 && snapshot.project.getBoolean("operations"); break;
                 case 4: button.enabled = bound && selection >= 0; break;
                 default: break;
             }
@@ -100,8 +106,8 @@ public final class ContainerClientDysonNodeStation extends ContainerClient {
             updateButtons();
             return;
         }
-        DysonProjects.Operation operation = button.id == 0 ? BIND : button.id == 4 ? TOGGLE_NODE : assembly ? RESUME_ASSEMBLY : DEPART;
-        NBTTagCompound node = operation == TOGGLE_NODE || operation == DEPART ? selectedNode() : new NBTTagCompound();
+        DysonProjects.Operation operation = button.id == 0 ? BIND : button.id == 4 ? TOGGLE_NODE : button.id == 5 ? MAINTAIN : button.id == 6 ? REPAIR : assembly ? RESUME_ASSEMBLY : DEPART;
+        NBTTagCompound node = operation == TOGGLE_NODE || operation == DEPART || operation == MAINTAIN || operation == REPAIR ? selectedNode() : new NBTTagCompound();
         DysonMonitorNetwork.request(new DysonMonitorNetwork.Request(mContainer.windowId, snapshot.session, snapshot.starId,
                 snapshot.revision, operation, node.getInteger("x"), node.getInteger("y"), 0, 0, 0));
     }
@@ -126,10 +132,11 @@ public final class ContainerClientDysonNodeStation extends ContainerClient {
             state = label("assembly." + key) + " · " + label("assembly.collected", node.getDouble("sails"));
         }
         line(state, 8, 58);
+        if (assembly && selection >= 0) line(label("assembly.thermal", node.getDouble("temperature"), node.getLong("maintenanceLeft") / 20), 8, 170);
         if (assembly) {
             NBTTagCompound project = snapshot.project;
             line(assemblyStatus(project), 8, 70);
-            line(label("assembly.stock", project.getLong("structureParts"), project.getLong("prefabs")), 8, 80);
+            line(label("assembly.stock", project.getLong("structureParts"), project.getLong("prefabs"), project.getLong("maintenancePacks")), 8, 80);
             line(label("assembly.energy", project.getLong("energy")), 8, 90);
         }
         if (result != DysonProjects.Result.OK) {
@@ -147,7 +154,7 @@ public final class ContainerClientDysonNodeStation extends ContainerClient {
             if (key(node) != index) continue;
             String position = label("node", node.getInteger("x"), node.getInteger("y"));
             if (node.hasKey("progress")) {
-                return position + " · " + label("assembly.progress", node.getInteger("progress"), DysonProjects.assemblyTotal());
+                return position + " · " + label("assembly.progress", node.getInteger("progress"), node.getInteger("total"));
             }
             return position + " · " + label("assembly.cost", node.getInteger("cost"));
         }

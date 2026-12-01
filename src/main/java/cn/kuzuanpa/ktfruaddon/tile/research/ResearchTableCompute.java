@@ -14,19 +14,27 @@
 
 package cn.kuzuanpa.ktfruaddon.tile.research;
 
-import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
 import cn.kuzuanpa.ktfruaddon.api.research.ResearchProject;
 import cn.kuzuanpa.ktfruaddon.api.research.task.ComputeTask;
 import cn.kuzuanpa.ktfruaddon.api.research.task.IResearchTask;
+import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable.MeterData;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputePower;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputeUserComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputerCluster;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.IComputerClusterController;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.IComputerClusterUser;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.IMachineMeter;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
+import cn.kuzuanpa.ktfruaddon.space.dyson.DysonFieldExperiment;
+import cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects;
+import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
+import gregapi.code.TagData;
 import gregapi.data.CS;
 import gregapi.data.LH;
+import gregapi.data.TD;
 import gregapi.gui.ContainerClientDefault;
 import gregapi.gui.ContainerCommonDefault;
 import gregapi.old.Textures;
@@ -34,6 +42,12 @@ import gregapi.render.BlockTextureDefault;
 import gregapi.render.BlockTextureMulti;
 import gregapi.render.IIconContainer;
 import gregapi.render.ITexture;
+import gregapi.tileentity.energy.ITileEntityEnergy;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -42,20 +56,42 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
 import static cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.Constants.STATE_NORMAL;
 import static cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.Constants.STATE_OFFLINE;
 
 /**Consumes the matching type of cluster compute power to advance ComputeTask research.*/
-public class ResearchTableCompute extends ResearchTableBase implements IComputerClusterUser {
+public class ResearchTableCompute extends ResearchTableBase implements IComputerClusterUser, ITileEntityEnergy, IMachineMeter {
     public final ComputeUserComponent computeUser = new ComputeUserComponent(this);
     private @Nullable ComputeTask activeComputeTask;
     private long requestedComputePower;
+    private final DysonFieldExperiment fieldExperiment = new DysonFieldExperiment();
+    private final MachineMeterComponent meter = new MachineMeterComponent(this);
     private String computeStatus = I18nHandler.RESEARCH_COMPUTE_STATUS_IDLE;
+
+    /** The existing compute desk powers field experiments; no dedicated Dyson laboratory is required. */
+    @Override public long doInject(TagData type, byte side, long size, long amount, boolean commit) {
+        ResearchProject project = getCurrentProject();
+        if (type != TD.Energy.EU || size < 1 || size > 8192 || amount < 1 || !getStateOnOff()
+                || project == null || !project.isUnlocked || project.isCompleted
+                || project.printItemMeta != DysonResearch.FIELD_RESEARCH
+                || !DysonResearch.permitsResearch(project, worldObj, xCoord, yCoord, zCoord)) return 0;
+        DysonProjects projects = DysonProjects.get();
+        double heatRoom = projects.researchHeatLimit(worldObj, xCoord, yCoord, zCoord, 8192);
+        long packets = fieldExperiment.offer(project, projects.clock(), type, size, amount, heatRoom, commit);
+        if (commit && packets > 0) {
+            projects.recordResearchHeat(worldObj, xCoord, yCoord, zCoord, size * packets);
+            meter.received(type, size, packets);
+            lastResearchWorkTick = getTimer();
+            markDirty();
+        }
+        return packets;
+    }
+    @Override public boolean isEnergyType(TagData type, byte side, boolean emitting) {return !emitting && type == TD.Energy.EU;}
+    @Override public Collection<TagData> getEnergyTypes(byte side) {return TD.Energy.EU.AS_LIST;}
+    @Override public boolean isEnergyAcceptingFrom(TagData type, byte side, boolean theoretical) {return isEnergyType(type, side, false) && (theoretical || getStateOnOff() && getCurrentProject() != null && getCurrentProject().printItemMeta == DysonResearch.FIELD_RESEARCH);}
+    @Override public long getEnergySizeInputMin(TagData type, byte side) {return 32;}
+    @Override public long getEnergySizeInputRecommended(TagData type, byte side) {return 512;}
+    @Override public long getEnergySizeInputMax(TagData type, byte side) {return 8192;}
 
     @Override public String getTileEntityName() {return "ktfru.multitileentity.research.table.compute";}
     @Override public Object getGUIClient2(int aGUIID, EntityPlayer aPlayer) {return new ContainerClientDefault(aPlayer.inventory, this, aGUIID);}
@@ -93,7 +129,7 @@ public class ResearchTableCompute extends ResearchTableBase implements IComputer
     }
 
     private void updateComputeResearch() {
-        if (!getStateOnOff()) {stopComputeResearch(); return;}
+        if (!getStateOnOff() || !DysonResearch.permitsResearch(getCurrentProject(), worldObj, xCoord, yCoord, zCoord)) {stopComputeResearch(); return;}
         ComputeTask task = getCurrentComputeTask(getCurrentProject());
         if (task == null) {
             stopComputeResearch();
@@ -160,6 +196,7 @@ public class ResearchTableCompute extends ResearchTableBase implements IComputer
 
     @Override
     public long onToolClick2(String aTool, long aRemainingDurability, long aQuality, Entity aPlayer, List<String> aChatReturn, IInventory aPlayerInventory, boolean aSneaking, ItemStack aStack, byte aSide, float aHitX, float aHitY, float aHitZ) {
+        if (isServerSide() && aChatReturn != null && MachineControl.of(this).handleMeterTool(aTool, aChatReturn)) return 1;
         if (CS.TOOL_magnifyingglass.equals(aTool) && aChatReturn != null) {
             aChatReturn.add(LH.get(I18nHandler.RESEARCH_COMPUTE_STATUS) + ": " + getComputeStatus());
             return 1;
@@ -197,8 +234,21 @@ public class ResearchTableCompute extends ResearchTableBase implements IComputer
         return BlockTextureDefault.get(sTextureSides, mRGBa);
     }
 
+    @Override public MeterData[] getMeterReceived() {return meter.getMeterReceived();}
+    @Override public MeterData[] getMeterEmitted() {return meter.getMeterEmitted();}
+    @Override public void addToolTips(List<String> lines, ItemStack stack, boolean debug) {
+        super.addToolTips(lines, stack, debug);
+        lines.add(LH.get("ktfru.dyson.field.tooltip"));
+    }
+    private boolean fieldBlocked() {
+        return getCurrentProject() != null && !DysonResearch.permitsResearch(getCurrentProject(), worldObj, xCoord, yCoord, zCoord);
+    }
+    @Override public String getStatusDetail() {return getStateOnOff() && fieldBlocked() ? LH.get("ktfru.dyson.field.blocked") : null;}
+    @Override public boolean isRunningPossible() {return super.isRunningPossible() && !fieldBlocked();}
+
     @Override public MachineStatus getStatusOverride() {
         if (!getStateOnOff()) return null;
+        if (fieldBlocked()) return MachineStatus.CUSTOM;
         if (I18nHandler.RESEARCH_COMPUTE_STATUS_UNBOUND.equals(computeStatus)) return MachineStatus.COMPUTE_UNBOUND;
         if (I18nHandler.RESEARCH_COMPUTE_STATUS_OFFLINE.equals(computeStatus)) return MachineStatus.COMPUTE_OFFLINE;
         if (I18nHandler.RESEARCH_COMPUTE_STATUS_INSUFFICIENT.equals(computeStatus)) return MachineStatus.COMPUTE_INSUFFICIENT;

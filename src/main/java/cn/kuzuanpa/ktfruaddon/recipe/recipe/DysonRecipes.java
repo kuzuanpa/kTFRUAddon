@@ -30,6 +30,13 @@ public final class DysonRecipes {
         machine(DysonResearch.DOCK, MT.Titanium, 1000, IL.Emitter_EV.get(2), ItemList.DysonGuidance.get(4),
                 IL.Circuit_Elite.get(2), OP.plate.mat(MT.TungstenSteel, 8));
 
+        machine(DysonResearch.CONVERTER, MT.Titanium, 2400, IL.Emitter_EV.get(8), OP.lens.mat(MT.Glass, 16),
+                OP.plateDouble.mat(MT.Cu, 16), IL.Circuit_Elite.get(8));
+        machine(DysonResearch.LIGHT_PORT, MT.Titanium, 800, IL.Emitter_EV.get(2), IL.Sensor_EV.get(2), OP.lens.mat(MT.Glass, 8));
+        recipeMaps.DysonPackaging.addRecipeX(F, 512, 400,
+                ST.array(IL.Electric_Pump_EV.get(1), OP.plate.mat(MT.Titanium, 8), OP.foil.mat(MT.TungstenSteel, 8), ItemList.DysonGuidance.get(1)),
+                FL.array(FL.make("rocketfuel", 4000)), ZL_FS, ItemList.DysonMaintenance.get(1));
+
         recipeMaps.DysonPackaging.addRecipeX(F, 512, 200,
                 ST.array(OP.plate.mat(MT.Titanium, 4), OP.foil.mat(MT.TungstenSteel, 4), IL.Sensor_EV.get(1), IL.Emitter_EV.get(1)),
                 ZL_FS, ZL_FS, ItemList.DysonProbe.get(1));

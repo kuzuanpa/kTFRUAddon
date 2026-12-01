@@ -174,15 +174,31 @@ public class ContainerClientDysonSphereMonitor extends ContainerClientbase imple
     }
 
     private void drawCloudSummary() {
-        if (!summary.hasKey("active")) return;
+        if (!summary.hasKey("active") && sphere == null) return;
         int x = Math.min(panelX() - 8, 68), y = height * 2 / 3 + 2;
-        String[] lines = {
-                label("cloud.loss", summary.getDouble("lost")),
-                label("cloud.rate", summary.getDouble("rate"), summary.getDouble("success") * 100),
-                label("cloud.required", summary.getDouble("required")),
-                label("cloud.orders", summary.getInteger("pending"), summary.getInteger("transit"), summary.getInteger("returns"))
-        };
+        List<String> lines = new java.util.ArrayList<>();
+        if (sphere != null) {
+            lines.add(label("ops.light", summary.getDouble("localLU"), summary.getDouble("remoteLU"), summary.getDouble("linkLoss")));
+            lines.add(label("ops.conversion", summary.getLong("generatedEU"), summary.getDouble("wasteHeat")));
+            NBTTagList nodes = summary.getTagList("nodes", 10);
+            for (int i = 0; i < nodes.tagCount(); i++) {
+                NBTTagCompound node = nodes.getCompoundTagAt(i);
+                if (node.getInteger("x") == selectedX && node.getInteger("y") == selectedY && node.getBoolean("accepted")) {
+                    lines.add(label("ops.node", node.getDouble("productionLU"), node.getDouble("temperature"), node.getDouble("cooling")));
+                    lines.add(label("ops.maintenance", node.getLong("maintenanceLeft") / 20));
+                    lines.add(label("ops.residence", node.getLong("suitTicks"), node.getLong("sealedTicks"), node.getInteger("pressure"), node.getDouble("measuredHeat")));
+                    break;
+                }
+            }
+        }
+        if (summary.hasKey("active")) {
+            lines.add(label("cloud.loss", summary.getDouble("lost")));
+            lines.add(label("cloud.rate", summary.getDouble("rate"), summary.getDouble("success") * 100));
+            lines.add(label("cloud.required", summary.getDouble("required")));
+            lines.add(label("cloud.orders", summary.getInteger("pending"), summary.getInteger("transit"), summary.getInteger("returns")));
+        }
         for (String line : lines) {
+            if (y >= height - 28) break;
             fontRendererObj.drawStringWithShadow(fontRendererObj.trimStringToWidth(line, panelX() - x - 6), x, y, 0xE5EAF2);
             y += 10;
         }
@@ -199,13 +215,14 @@ public class ContainerClientDysonSphereMonitor extends ContainerClientbase imple
     }
 
     private void drawStar(StellarBody star, int x, int y) {
+        long renderTime = System.currentTimeMillis();
         boolean selected = sphere != null && selectedY >= 0;
         if (selected) {
             float target = DysonSphere.getNodeLongitude(sphere.size, selectedX, selectedY);
             float delta = ((target - rotation + 540f) % 360f) - 180f;
             rotation = (rotation + delta * 0.2f + 360f) % 360f;
         } else {
-            rotation = (System.currentTimeMillis() % 36000) / 100f;
+            rotation = DysonSkyRenderer.sphereRotation(renderTime, 0);
         }
 
         glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -213,6 +230,7 @@ public class ContainerClientDysonSphereMonitor extends ContainerClientbase imple
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glDisable(GL_ALPHA_TEST);
         glEnable(GL_DEPTH_TEST);
+        glDepthMask(true);
         if (starModel == null) starModel = AdvancedModelLoader.loadModel(STAR_MODEL);
         float[] color = star.getColor();
         glPushMatrix();
@@ -224,9 +242,6 @@ public class ContainerClientDysonSphereMonitor extends ContainerClientbase imple
         starModel.renderPart("Cube");
         glPopMatrix();
 
-        if (cloud != null) DysonSkyRenderer.drawCloud(cloud, x, y, 300, PREVIEW_RADIUS, 0, PREVIEW_SPACING, rotation, true);
-        if (sphere != null) DysonSkyRenderer.drawSphere(sphere, x, y, 300, PREVIEW_RADIUS, 0, 0.18f, PREVIEW_SPACING, rotation, true);
-
         glPushMatrix();
         glDisable(GL_DEPTH_TEST);
         mc.getTextureManager().bindTexture(STAR_LIGHT);
@@ -236,6 +251,18 @@ public class ContainerClientDysonSphereMonitor extends ContainerClientbase imple
         drawTexturedModalRect(0, 0, 0, 0, 256, 256);
         glPopMatrix();
 
+        glEnable(GL_DEPTH_TEST);
+        if (sphere != null) DysonSkyRenderer.drawSphere(sphere, x, y, 300, PREVIEW_RADIUS, 0, 0.18f, PREVIEW_SPACING, rotation, true);
+        if (cloud != null) {
+            glPushMatrix();
+            glTranslatef(x, y, 300);
+            glRotatef(-rotation, 0, 1, 0);
+            DysonSkyRenderer.drawCloud(cloud, 0, 0, 0, PREVIEW_RADIUS, 0, PREVIEW_SPACING,
+                    DysonSkyRenderer.cloudRotation(renderTime), true);
+            glPopMatrix();
+        }
+
+        glDisable(GL_DEPTH_TEST);
         if (selected) drawPointer(x, y);
         glPopAttrib();
     }
@@ -319,7 +346,7 @@ public class ContainerClientDysonSphereMonitor extends ContainerClientbase imple
             if (sphere.getNodeLevel(selectedX, selectedY) > 0) addButton(CLEAR_BUTTON, left, height - 66, right - left, "clear");
         } else {
             for (int type = 0; type < DysonSphere.NODE_TYPE_COUNT; type++) {
-                addNodeChoice(TYPE_BUTTON - type, left + type * gap, height - 46, plannedLevel, type, true);
+                addNodeChoice(TYPE_BUTTON - type, left + type * gap, height - 46, plannedLevel, type, type <= summary.getInteger("maxNodeType"));
             }
         }
     }

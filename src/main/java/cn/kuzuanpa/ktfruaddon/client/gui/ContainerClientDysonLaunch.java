@@ -39,6 +39,7 @@ public final class ContainerClientDysonLaunch extends ContainerClient {
         button(2, 112, 56, 56, "launch.collect");
         button(3, 8, 80, 40, "launch.cancel");
         button(4, 52, 80, 52, "launch.auto");
+        buttonList.add(new GuiButton(6, guiLeft + 108, guiTop + 80, 60, 20, ""));
         buttonList.add(new GuiButton(5, guiLeft + 148, guiTop + 101, 20, 16, ">"));
         refreshButtons();
     }
@@ -56,6 +57,7 @@ public final class ContainerClientDysonLaunch extends ContainerClient {
             button.enabled = snapshot != null && snapshot.canPlan && !tag.getBoolean("locked") && (button.id == 0 || bound);
             if (button.id == 3) button.enabled &= flight.hasKey("id") && flight.getByte("state") <= 1;
             if (button.id == 4) button.displayString = label(tag.getBoolean("auto") ? "launch.auto_on" : "launch.auto");
+            if (button.id == 6) button.displayString = label("launch.sector", tag.getInteger("sector") % 16, tag.getInteger("sector") / 16);
             if (button.id == 5) button.visible = button.enabled = tag.getTagList("activeFlights", 10).tagCount() > 1;
         }
     }
@@ -71,6 +73,7 @@ public final class ContainerClientDysonLaunch extends ContainerClient {
             case 2: operation = COLLECT; break;
             case 3: operation = CANCEL; break;
             case 4: operation = CONFIGURE; automatic = !automatic; break;
+            case 6: operation = CONFIGURE; break;
             case 5:
                 selectedFlight = (selectedFlight + 1) % tag.getTagList("activeFlights", 10).tagCount();
                 refreshButtons();
@@ -78,7 +81,7 @@ public final class ContainerClientDysonLaunch extends ContainerClient {
             default: return;
         }
         DysonMonitorNetwork.request(new DysonMonitorNetwork.Request(mContainer.windowId, snapshot.session, snapshot.starId,
-                snapshot.revision, operation, 0, 0, automatic ? 1 : 0, 0, flight(tag).getLong("id")));
+                snapshot.revision, operation, button.id == 6 ? (tag.getInteger("sector") + 1) % 128 : 0, 0, automatic ? 1 : 0, button.id == 6 ? 1 : 0, flight(tag).getLong("id")));
     }
 
     @Override protected void drawGuiContainerBackgroundLayer(float partial, int mouseX, int mouseY) {

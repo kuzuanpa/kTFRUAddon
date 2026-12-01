@@ -33,23 +33,31 @@ final class DysonConstruction {
     Node building;
     private final int[] coverage = new int[width() * height()];
     private int covered;
+    private final int[] owners = new int[DysonOrbit.SECTORS];
     private int lastAudit;
 
-    static int cost(int level) {return DysonSphere.eachNodeRequiredPart[DysonProjects.FIRST_SIZE] * (level - 1);}
+    DysonConstruction() {Arrays.fill(owners, -1);}
+
+    static int cost(int level) {return cost(level, 0);}
+    static int cost(int level, int type) {return (int) Math.ceil(DysonSphere.eachNodeRequiredPart[DysonProjects.FIRST_SIZE] * (level - 1) * parts(type).size() / (double) PARTS.size());}
 
     void updateCoverage(DysonSphere sphere) {
         Arrays.fill(coverage, 0);
+        Arrays.fill(owners, -1);
         covered = 0;
         if (sphere == null || sphere.size != DysonProjects.FIRST_SIZE) return;
         for (int sample = 0; sample < coverage.length; sample++) {
             int index = coverageOwner(sphere, sample);
             Node node = nodes.get(index);
             if (node != null && node.collecting()) {
+                owners[sample] = index;
                 ++coverage[index];
                 ++covered;
             }
         }
     }
+
+    int owner(int sector) {return owners[sector];}
 
     double share(int node) {return coverage[node] / (double) coverage.length;}
     double uncoveredShare() {return (coverage.length - covered) / (double) coverage.length;}
@@ -57,8 +65,8 @@ final class DysonConstruction {
     static boolean hasBlueprint(DysonSphere sphere, int x, int y) {
         return sphere != null && sphere.size == DysonProjects.FIRST_SIZE
                 && DysonSphere.getMinimumDysonSphereNodeLevel(sphere.size, x, y) > 0
-                && sphere.getNodeType(x, y) == 0
-                && DysonSphere.isValidBlueprint(sphere.size, x, y, sphere.getNodeLevel(x, y), 0);
+                && sphere.getNodeType(x, y) >= 0 && sphere.getNodeType(x, y) <= 5
+                && DysonSphere.isValidBlueprint(sphere.size, x, y, sphere.getNodeLevel(x, y), sphere.getNodeType(x, y));
     }
 
     int nextNode(DysonSphere sphere) {
@@ -77,9 +85,9 @@ final class DysonConstruction {
 
     boolean open(int x, int y, int z) {
         Node node = nodeAt(x, z);
-        if (node == null || !node.open() || y <= layout.y || y > layout.y + 24) return false;
+        if (node == null || !node.open() || y <= layout.y || y > layout.y + (node.type == 4 ? 48 : 24)) return false;
         Cell cell = layout.cell(x, z);
-        return inCore(cell.x, cell.z);
+        return inCore(cell.x, cell.z, node.type);
     }
 
     boolean editable(int x, int y, int z) {
@@ -129,7 +137,7 @@ final class DysonConstruction {
     }
 
     boolean complete(WorldServer world, Node node) {
-        for (Part part : PARTS) {
+        for (Part part : parts(node.type)) {
             ChunkCoordinates pos = position(node, part);
             load(world, pos);
             if (!matches(world, node, part)) return false;
@@ -143,14 +151,15 @@ final class DysonConstruction {
 
     /** Load destination chunks only for accepted work. Revisit stored progress against world blocks before continuing. */
     int advance(WorldServer world, Node node) {
-        int until = Math.min(PARTS.size(), node.paid * PARTS_PER_BATCH);
+        List<Part> parts = parts(node.type);
+        int until = Math.min(parts.size(), node.paid * PARTS_PER_BATCH);
         int limit = Math.min(until, node.cursor + PARTS_PER_BATCH);
         for (; node.cursor < limit; node.cursor++) {
-            Part part = PARTS.get(node.cursor);
+            Part part = parts.get(node.cursor);
             ChunkCoordinates pos = position(node, part);
             load(world, pos);
             if (matches(world, node, part)) continue;
-            if (!world.isAirBlock(pos.posX, pos.posY, pos.posZ)
+            if ((!world.isAirBlock(pos.posX, pos.posY, pos.posZ) && !(node.repairing && world.getBlock(pos.posX, pos.posY, pos.posZ) == DysonNodeBlock.INSTANCE))
                     || !world.setBlock(pos.posX, pos.posY, pos.posZ, DysonNodeBlock.INSTANCE, part.kind, 3)
                     || !matches(world, node, part)) return BLOCKED;
         }
@@ -161,7 +170,7 @@ final class DysonConstruction {
         IChunkLoader loader = world.theChunkProviderServer.currentChunkLoader;
         if (!(loader instanceof AnvilChunkLoader)) return false;
         Map<Long, List<Part>> chunks = new HashMap<>();
-        for (Part part : PARTS) {
+        for (Part part : parts(node.type)) {
             ChunkCoordinates pos = position(node, part);
             long key = ((long) (pos.posX >> 4) << 32) | ((pos.posZ >> 4) & 0xffffffffL);
             chunks.computeIfAbsent(key, ignored -> new ArrayList<>()).add(part);
@@ -212,7 +221,7 @@ final class DysonConstruction {
         Node node = values.get(Math.floorMod(lastAudit++, values.size()));
         if (!node.accepted || !node.healthy) return null;
         if (platformLoaded(world, node) && !platform(world, node)) return node;
-        for (Part part : PARTS) {
+        for (Part part : parts(node.type)) {
             ChunkCoordinates pos = position(node, part);
             if (loaded(world, pos) && !matches(world, node, part)) return node;
         }
@@ -241,14 +250,22 @@ final class DysonConstruction {
         for (int i = 0; i < list.tagCount(); i++) {
             Node node = new Node(list.getCompoundTagAt(i));
             nodes.put(node.index, node);
-            if (!node.accepted) building = node;
+            if (!node.accepted || node.repairing) building = node;
         }
     }
 
     static final class Node {
         final int index, level;
-        final UUID research, buildId;
-        UUID station, receipt;
+        final UUID research;
+        UUID buildId;
+        int type;
+        long maintenanceUntil, trialTicks, trialTick = -1, trialGas;
+        double trialTemperature, fieldPeakTemperature;
+        long fieldEU;
+        boolean repairing;
+        final DysonThermal thermal = new DysonThermal();
+        final DysonResidence residence = new DysonResidence();
+        UUID station, receipt, serviceId;
         int cursor, paid;
         boolean accepted, running, healthy;
 
@@ -262,18 +279,33 @@ final class DysonConstruction {
 
         Node(NBTTagCompound tag) {
             this(tag.getInteger("index"), tag.getInteger("level"), readUuid(tag, "station"), readUuid(tag, "research"), readUuid(tag, "buildId"));
+            type = tag.getInteger("type");
+            maintenanceUntil = tag.getLong("maintenanceUntil");
+            trialTicks = tag.getLong("trialTicks"); trialGas = tag.getLong("trialGas"); trialTemperature = tag.getDouble("trialTemperature");
+            repairing = tag.getBoolean("repairing");
+            thermal.load(tag.getCompoundTag("thermal"));
+            residence.load(tag.getCompoundTag("residence"));
+            fieldEU = Math.max(0, tag.getLong("fieldEU")); fieldPeakTemperature = tag.getDouble("fieldPeakTemperature");
             paid = tag.getInteger("paid");
             accepted = tag.getBoolean("accepted");
             running = tag.getBoolean("running");
             healthy = tag.getBoolean("healthy");
             receipt = readUuid(tag, "receipt");
+            serviceId = readUuid(tag, "serviceId");
         }
 
-        boolean open() {return accepted && healthy;}
+        boolean open() {return accepted && healthy && !repairing;}
         boolean collecting() {return open() && running;}
 
         NBTTagCompound save() {
             NBTTagCompound tag = new NBTTagCompound();
+            tag.setInteger("type", type);
+            tag.setLong("maintenanceUntil", maintenanceUntil);
+            tag.setLong("trialTicks", trialTicks); tag.setLong("trialGas", trialGas); tag.setDouble("trialTemperature", trialTemperature);
+            tag.setBoolean("repairing", repairing);
+            tag.setTag("thermal", thermal.save());
+            tag.setTag("residence", residence.save());
+            tag.setLong("fieldEU", fieldEU); tag.setDouble("fieldPeakTemperature", fieldPeakTemperature);
             tag.setInteger("index", index);
             tag.setInteger("level", level);
             tag.setInteger("paid", paid);
@@ -284,6 +316,7 @@ final class DysonConstruction {
             writeUuid(tag, "research", research);
             writeUuid(tag, "buildId", buildId);
             if (receipt != null) writeUuid(tag, "receipt", receipt);
+            if (serviceId != null) writeUuid(tag, "serviceId", serviceId);
             return tag;
         }
     }

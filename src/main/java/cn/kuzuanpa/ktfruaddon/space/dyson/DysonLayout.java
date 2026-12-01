@@ -17,6 +17,7 @@ final class DysonLayout {
     static final int SPACING = 64, RADIUS = 12, HEIGHT = 128;
     static final int DECK = 0, BEAM = 1, PAD = 2, DOCK = 3;
     static final List<Part> PARTS;
+    private static final List<Part> RESIDENCE_PARTS;
     private static final Set<Integer> REGISTERED = new HashSet<>();
     private static final Map<Integer, Part> BY_POSITION = new HashMap<>();
 
@@ -32,6 +33,12 @@ final class DysonLayout {
         parts.sort(Comparator.comparingInt((Part part) -> part.x >> 4).thenComparingInt(part -> part.z >> 4));
         for (Part part : parts) BY_POSITION.put(key(part.x, part.y, part.z), part);
         PARTS = Collections.unmodifiableList(parts);
+        List<Part> residence = new ArrayList<>(parts);
+        for (int z = -24; z <= 24; z++) for (int x = -24; x <= 24; x++) {
+            if (inCore(x, z, 4) && part(x, 0, z) == null) residence.add(new Part(x, 0, z, DECK));
+        }
+        residence.sort(Comparator.comparingInt((Part part) -> part.x >> 4).thenComparingInt(part -> part.z >> 4));
+        RESIDENCE_PARTS = Collections.unmodifiableList(residence);
     }
 
     final int dimension, x, y, z, rotation;
@@ -72,7 +79,9 @@ final class DysonLayout {
     }
 
     private static int rotateZ(int u, int v, int rotation) {return rotateX(v, -u, rotation);}
-    static boolean inCore(int x, int z) {return x * x + z * z <= RADIUS * RADIUS;}
+    static boolean inCore(int x, int z) {return inCore(x, z, 0);}
+    static boolean inCore(int x, int z, int type) {int radius = type == 4 ? 24 : RADIUS; return x * x + z * z <= radius * radius;}
+    static List<Part> parts(int type) {return type == 4 ? RESIDENCE_PARTS : PARTS;}
     static boolean inBeam(int x, int z) {return Math.abs(x) <= 1 || Math.abs(z) <= 1;}
     static Part part(int x, int y, int z) {
         if (x < -32 || x >= 32 || z < -32 || z >= 32 || y < 0 || y > 1) return null;
@@ -156,6 +165,7 @@ final class DysonLayout {
         }
         // The native flag lets AR clean up the client provider on disconnect. The Addon folder survives AR's XML reconciliation.
         properties.isNativeDimension = true;
+        properties.setAtmosphereDensityDirect(0);
         if (known) return true;
         properties.setName(star.getName());
         properties.setSun(true);

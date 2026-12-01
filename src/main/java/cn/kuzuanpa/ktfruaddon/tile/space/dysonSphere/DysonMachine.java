@@ -54,7 +54,8 @@ abstract class DysonMachine extends TileEntityBase09FacingSingle implements IMac
     protected DysonProjects projects() {return DysonMonitorNetwork.isAvailable() ? DysonProjects.get() : null;}
 
     public int localStar() {
-        if (!DysonMonitorNetwork.isAvailable() || worldObj == null || worldObj.provider instanceof WorldProviderSun) return -1;
+        if (!DysonMonitorNetwork.isAvailable() || worldObj == null) return -1;
+        if (worldObj.provider instanceof WorldProviderSun) return DysonProjects.stellarStar(worldObj);
         int dim = worldObj.provider.dimensionId;
         if (dim != 0 && !DimensionManager.getInstance().isDimensionCreated(dim)
                 && dim != zmaster587.advancedRocketry.api.Configuration.stationDimId) return -1;

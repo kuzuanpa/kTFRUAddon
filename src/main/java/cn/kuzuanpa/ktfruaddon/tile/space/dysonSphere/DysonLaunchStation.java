@@ -32,7 +32,7 @@ import static gregapi.data.CS.SIDE_ANY;
 
 public final class DysonLaunchStation extends DysonMachine implements ITileEntityProgress {
     public static final int PAYLOAD = 0, PROPELLANT = 1, OUTPUT = 2;
-    private static final int[] PAYLOAD_KINDS = {PROBE, SAIL, STRUCTURE, PREFAB};
+    private static final int[] PAYLOAD_KINDS = {PROBE, SAIL, STRUCTURE, PREFAB, MAINTENANCE};
     private static final int[] SLOTS = {PAYLOAD, PROPELLANT, OUTPUT}, NO_SLOTS = {};
     private UUID station, lastBatch;
     private long chargeFlight, retryAt;
@@ -40,6 +40,7 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
     private boolean automatic, locked, success;
     private MachineStatus status;
     private DysonProjects.Result automaticResult;
+    private int sector = 71;
 
     private static final IIconContainer FRONT = new Textures.BlockIcons.CustomIcon("machines/dyson/launch");
     @Override protected IIconContainer frontTexture() {return FRONT;}
@@ -95,6 +96,7 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
         chargeFlight = tag.getLong("dysonCharging");
         progress = tag.getInteger("dysonProgress");
         automatic = tag.getBoolean("dysonAutomatic");
+        sector = tag.hasKey("dysonSector") ? Math.floorMod(tag.getInteger("dysonSector"), 128) : 71;
     }
 
     @Override public void writeToNBT2(NBTTagCompound tag) {
@@ -104,6 +106,7 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
         tag.setLong("dysonCharging", chargeFlight);
         tag.setInteger("dysonProgress", progress);
         tag.setBoolean("dysonAutomatic", automatic);
+        tag.setInteger("dysonSector", sector);
     }
 
     @Override public boolean breakBlock() {
@@ -177,7 +180,7 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
         return true;
     }
 
-    private static int requirement(int cargo) {return cargo == PROBE ? DysonResearch.PROBE : constructionCargo(cargo) ? DysonResearch.STRUCTURE : DysonResearch.CLOUD;}
+    private static int requirement(int cargo) {return cargo == MAINTENANCE ? DysonResearch.OPERATIONS : cargo == PROBE ? DysonResearch.PROBE : constructionCargo(cargo) ? DysonResearch.STRUCTURE : DysonResearch.CLOUD;}
 
     private DysonProjects.Result queue(DysonProjects projects) {
         if (locked()) return HANDOFF;
@@ -191,7 +194,7 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
         if (flights == null || flights.preparing(station) != null) return BUSY;
         int count = Math.min(Math.min(kind == PROBE ? 1 : CRATES, payload.stackSize), fuel.stackSize);
         DysonProjects.Result result = projects.reserve(star, station, operator, kind, count, count,
-                worldObj.provider.dimensionId, xCoord, yCoord, zCoord, travelTicks());
+                worldObj.provider.dimensionId, xCoord, yCoord, zCoord, travelTicks(), sector);
         return finishTransfer(projects, result);
     }
 
@@ -250,6 +253,7 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
 
         switch (request.operation) {
             case CONFIGURE:
+                if (request.type == 1) sector = Math.floorMod(request.x, 128);
                 automatic = request.level == 1;
                 projects.updateStationSettings(star);
                 markDirty();
@@ -276,6 +280,7 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
 
     public NBTTagCompound view(DysonProjects projects) {
         NBTTagCompound tag = new NBTTagCompound();
+        tag.setInteger("sector", sector);
         tag.setBoolean("bound", station != null);
         tag.setBoolean("locked", locked());
         tag.setBoolean("auto", automatic);
