@@ -124,7 +124,7 @@ public class ContainerClientDysonSphereMonitor extends ContainerClientbase imple
             result = message.result;
             pendingTicks = 0;
         }
-        if (changedProject) {
+        if (changedProject || !message.project.getCompoundTag("sphere").equals(summary.getCompoundTag("sphere"))) {
             sphere = message.project.hasKey("sphere") ? new DysonSphere().readFromNBT(message.project.getCompoundTag("sphere")) : null;
         }
         NBTTagCompound cloudTag = message.project.getCompoundTag("cloud");
@@ -252,7 +252,6 @@ public class ContainerClientDysonSphereMonitor extends ContainerClientbase imple
         glPopMatrix();
 
         glEnable(GL_DEPTH_TEST);
-        if (sphere != null) DysonSkyRenderer.drawSphere(sphere, x, y, 300, PREVIEW_RADIUS, 0, 0.18f, PREVIEW_SPACING, rotation, true);
         if (cloud != null) {
             glPushMatrix();
             glTranslatef(x, y, 300);
@@ -262,6 +261,8 @@ public class ContainerClientDysonSphereMonitor extends ContainerClientbase imple
             glPopMatrix();
         }
 
+        // Render the inner cloud before the outer shell's transparent surface.
+        if (sphere != null) DysonSkyRenderer.drawSphere(sphere, x, y, 300, PREVIEW_RADIUS, 0, 0.18f, PREVIEW_SPACING, rotation, true);
         glDisable(GL_DEPTH_TEST);
         if (selected) drawPointer(x, y);
         glPopAttrib();

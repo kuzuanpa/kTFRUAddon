@@ -5,11 +5,15 @@ import io.netty.buffer.Unpooled;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.ChunkCoordinates;
 import zmaster587.advancedRocketry.api.dimension.solar.StellarBody;
 import zmaster587.advancedRocketry.api.stations.DysonCloud;
 import zmaster587.advancedRocketry.api.stations.DysonSphere;
 
 import java.io.IOException;
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 import static cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects.Operation.*;
@@ -28,11 +32,16 @@ public final class DysonProjectRegression {
         checkOrbitalConstructionCargo();
         checkAssemblyOrder();
         checkStellarLayoutAndCoverage();
+        checkSchematicNodes();
+        checkExpandedNodes();
+        checkIndoorNodes();
+        checkArmoredNodeJoints();
         checkOperationsPower();
         checkMaintenanceAndHeat();
         checkOperationsPersistence();
         checkResidenceAndFieldNodes();
         checkFieldPower();
+        checkAbsorbedSailSnapshots();
         System.out.println("Dyson project regressions passed");
     }
 
@@ -449,6 +458,233 @@ public final class DysonProjectRegression {
                 && loaded.share(index) == 0, "Stopping the node lost its independent cloud supply");
     }
 
+    private static void checkSchematicNodes() throws IOException {
+        for (int type : new int[] {0, 4}) {
+            DysonSchematic schematic = DysonSchematic.forType(type, 1, DysonLayout.SPACING);
+            Set<Integer> solid = new HashSet<>();
+            int lowest = 256, highest = -1;
+            for (DysonLayout.Part part : schematic.parts) {
+                ChunkCoordinates local = new ChunkCoordinates(part.x, part.y, part.z);
+                check(solid.add(blockKey(local.posX, local.posY, local.posZ)), "Duplicate schematic position");
+                lowest = Math.min(lowest, part.y + DysonLayout.HEIGHT);
+                highest = Math.max(highest, part.y + DysonLayout.HEIGHT);
+                for (int rotation = 0; rotation < 4; rotation++) {
+                    DysonLayout layout = new DysonLayout(7, -128, 128, 64, rotation);
+                    ChunkCoordinates world = layout.at(7, 4, part.x, part.y, part.z);
+                    DysonLayout.Cell cell = layout.cell(world.posX, world.posZ);
+                    check(cell.column == 7 && cell.row == 4 && cell.x == part.x && cell.z == part.z, "Rotated schematic crosses a node boundary");
+                }
+            }
+            check(lowest == 0 && highest == 255, "Collector does not fit the full 1.7.10 height");
+            check(sealedCabin(solid), "Closed template leaks");
+            for (ChunkCoordinates hatch : new ChunkCoordinates[] {schematic.innerHatch, schematic.outerHatch}) {
+                solid.remove(blockKey(hatch.posX, hatch.posY, hatch.posZ));
+                solid.remove(blockKey(hatch.posX, hatch.posY + 1, hatch.posZ));
+                if (hatch == schematic.innerHatch) check(sealedCabin(solid), "Outer hatch did not seal the open inner hatch");
+            }
+            check(!sealedCabin(solid), "Airlock did not actually expose the cabin when both hatches were open");
+
+            DysonConstruction construction = new DysonConstruction();
+            construction.layout = new DysonLayout(7, 0, 128, 0, 0);
+            DysonConstruction.Node node = online(construction, 0, 2, type);
+            node.templateVersion = 1;
+            int cabinLimit = type == 4 ? 17 : 2;
+            int cabinHeight = type == 4 ? 14 : 3;
+            check(construction.editable(cabinLimit, 128 + cabinHeight, cabinLimit)
+                    && !construction.editable(cabinLimit + 1, 129, cabinLimit)
+                    && !construction.editable(0, 129 + cabinHeight, 0), "Player building zone extends outside the cabin");
+            ChunkCoordinates landing = construction.landing(node);
+            check(construction.walkable(landing.posX, landing.posY, landing.posZ)
+                    && !construction.editable(landing.posX, landing.posY, landing.posZ), "Landing area is unreachable or editable");
+            check(construction.walkable(31, 129, 0) && construction.walkable(0, 129, -32), "Narrow bridges do not reach their seams");
+            check(!construction.walkable(31, 129, 31), "Empty space became walkable");
+            DysonConstruction.Node restored = new DysonConstruction.Node(serialize(node.save()));
+            check(restored.templateVersion == 1 && construction.parts(restored) == schematic.parts && restored.batchSize() == node.batchSize(),
+                    "Schematic identity or batch size changed on restart");
+            NBTTagCompound legacy = node.save();
+            legacy.removeTag("templateVersion");
+            check(construction.parts(new DysonConstruction.Node(legacy)) == DysonLayout.parts(type), "Old nodes were moved to the new template");
+            legacy.setBoolean("schematic", true);
+            check(construction.parts(new DysonConstruction.Node(legacy)) == schematic.parts, "Previous schematic ID was lost");
+            NBTTagCompound oldLayout = construction.save();
+            oldLayout.removeTag("spacing");
+            DysonConstruction restoredConstruction = new DysonConstruction();
+            restoredConstruction.load(oldLayout);
+            check(restoredConstruction.layout.spacing == 64, "A legacy save moved existing nodes");
+        }
+    }
+
+    private static void checkExpandedNodes() throws IOException {
+        int width = DysonConstruction.width(), stride = DysonLayout.EXPANDED_SPACING;
+        for (int rotation = 0; rotation < 4; rotation++) {
+            DysonLayout layout = new DysonLayout(8, -256, 128, 256, rotation, stride);
+            ChunkCoordinates first = layout.at(4, 4, 127, 0, 0), second = layout.at(5, 4, -128, 0, 0);
+            check(Math.abs(first.posX - second.posX) + Math.abs(first.posZ - second.posZ) == 1, "Neighbouring long beams have a gap or overlap");
+            check(layout.cell(first.posX, first.posZ).column == 4 && layout.cell(second.posX, second.posZ).column == 5,
+                    "A rotated long beam changed ownership at the seam");
+        }
+        DysonConstruction construction = new DysonConstruction();
+        construction.layout = new DysonLayout(8, 0, 128, 0, 3, stride);
+        DysonConstruction.Node node = online(construction, 4 * width + 8, 2, 4);
+        node.templateVersion = 2;
+        DysonSchematic template = construction.template(node);
+        check(template.link != null && template.lifts.size() == 9, "Expanded residence is missing transport terminals");
+        for (int z = 32; z <= 127; z++) {
+            check(template.floor(0, z) != null && template.floor(0, -z - 1) != null
+                    && template.floor(z, 0) != null && template.floor(-z - 1, 0) != null, "Walkway is discontinuous on a long beam");
+        }
+        Set<Integer> solid = new HashSet<>();
+        for (DysonLayout.Part part : template.parts) {
+            check(solid.add(blockKey(part.x, part.y, part.z)), "Tower has duplicate construction blocks");
+        }
+        for (int deck = 0; deck < template.lifts.size(); deck++) {
+            ChunkCoordinates lift = template.lifts.get(deck), at = construction.position(node, lift);
+            ChunkCoordinates pad = construction.position(node, lift.posX - 1, lift.posY, lift.posZ);
+            check(sealedCabin(solid, new ChunkCoordinates(0, lift.posY, 0), lift.posY - 1, lift.posY + 22), "An expanded residence deck leaks");
+            check(!construction.editable(pad.posX, pad.posY, pad.posZ)
+                    && construction.open(pad.posX, pad.posY, pad.posZ), "Lift landing is not protected inside its cabin");
+            ChunkCoordinates upper = construction.liftDestination(node, at.posX, at.posY, at.posZ, false);
+            ChunkCoordinates lower = construction.liftDestination(node, at.posX, at.posY, at.posZ, true);
+            check(deck == 0 ? lower == null : lower != null && lower.posY == at.posY - 26, "Lift picked the wrong lower deck");
+            check(deck == 8 ? upper == null : upper != null && upper.posY == at.posY + 26, "Lift picked the wrong upper deck");
+        }
+        DysonConstruction restored = new DysonConstruction();
+        restored.load(serialize(construction.save()));
+        check(restored.layout.spacing == stride && restored.parts(restored.nodes.get(node.index)) == template.parts,
+                "A reload changed the node stride or selected the wrong building template");
+
+        DysonSphere ring = new DysonSphere(DysonProjects.FIRST_SIZE);
+        ring.updateNode(0, 4, 2, 0, 0);
+        ring.updateNode(8, 4, 2, 0, 0);
+        ring.updateNode(15, 4, 2, 0, 0);
+        ring.updateNode(8, 5, 3, 0, 0);
+        check(DysonConnections.next(ring, 4 * width + 15, 1, 0) == 4 * width
+                && DysonConnections.next(ring, 4 * width, -1, 0) == 4 * width + 15, "Longitude seam cannot be traversed in both directions");
+        check(DysonConnections.next(ring, 4 * width, 1, 0) == 4 * width + 8
+                && DysonConnections.next(ring, 4 * width + 8, -1, 0) == 4 * width, "A ring link could not skip empty cells");
+        check(DysonConnections.next(ring, 4 * width + 8, 0, 1) == 5 * width + 8
+                && DysonConnections.next(ring, 5 * width + 8, 0, -1) == 4 * width + 8, "Cross-ring links did not follow the sky topology");
+    }
+
+    private static void checkIndoorNodes() {
+        for (int type : new int[] {0, 2, 4}) {
+            DysonConstruction construction = new DysonConstruction();
+            construction.layout = new DysonLayout(8, 0, 128, 0, 1, DysonLayout.EXPANDED_SPACING);
+            DysonConstruction.Node node = online(construction, 4 * DysonConstruction.width() + 8, 2, type);
+            node.templateVersion = DysonSchematic.CURRENT_VERSION;
+            DysonSchematic template = construction.template(node);
+            Set<Integer> solid = new HashSet<>();
+            for (DysonLayout.Part part : template.parts) {
+                check(solid.add(blockKey(part.x, part.y, part.z)), "Duplicate indoor structure block");
+            }
+            ChunkCoordinates pad = construction.landing(node);
+            ChunkCoordinates returnTerminal = construction.terminal(node), bridge = construction.position(node, 0, 1, 90);
+            check(template.indoorOnly && template.innerHatch == null && template.outerHatch == null, "Indoor template has an exterior hatch");
+            check(construction.open(pad.posX, pad.posY, pad.posZ) && !construction.editable(pad.posX, pad.posY, pad.posZ)
+                    && construction.open(returnTerminal.posX, returnTerminal.posY, returnTerminal.posZ), "Indoor transit facilities are inaccessible");
+            check(template.hasWallLinks() && template.link == null && DysonSchematic.forType(type, 5, construction.spacing()).link != null,
+                    "Wall links did not replace the single terminal or changed the archived template");
+            for (DysonLayout.Part part : template.parts) {
+                if (part.kind < DysonLayout.FIRST_WALL_LINK || part.kind > DysonLayout.LAST_WALL_LINK) continue;
+                int side = part.kind - DysonLayout.LINK_TERMINAL;
+                int x = part.x - net.minecraft.util.Facing.offsetsXForSide[side];
+                int z = part.z - net.minecraft.util.Facing.offsetsZForSide[side];
+                ChunkCoordinates approach = construction.position(node, x, part.y - 1, z);
+                check(template.linkDirection(part.x, part.y, part.z) == side && template.linkDirection(x, part.y, z) < 0,
+                        "Wall terminal did not select its own direction");
+                check(construction.walkable(approach.posX, approach.posY, approach.posZ)
+                        && solid.contains(blockKey(x, part.y - 2, z))
+                        && !solid.contains(blockKey(x, part.y - 1, z)) && !solid.contains(blockKey(x, part.y, z)),
+                        "Cannot stand inside the cabin in front of a wall terminal");
+            }
+            check(!construction.walkable(bridge.posX, bridge.posY, bridge.posZ), "An indoor node admitted a visitor to its external bridge");
+            check(!solid.contains(blockKey(template.landing.posX, template.landing.posY, template.landing.posZ))
+                    && !solid.contains(blockKey(template.landing.posX, template.landing.posY + 1, template.landing.posZ)), "Indoor landing is obstructed");
+            if (type == 4) {
+                check(template.lifts.size() == 9, "The atrium lost its wall lift stops");
+                for (int y = -103; y < 127; y++) {
+                    for (int x = -10; x <= 10; x++) {
+                        for (int z = -10; z <= 10; z++) {
+                            if (y == -103 && z == 0 && (x == -3 || x == 3)) continue;
+                            check(!solid.contains(blockKey(x, y, z)), "A floor crosses the atrium shaft");
+                        }
+                    }
+                }
+                check(sealedCabin(solid, new ChunkCoordinates(0, -103, 0), -104, 127), "The atrium shell leaks");
+                for (int i = 1; i < template.lifts.size(); i++) {
+                    ChunkCoordinates lift = template.lifts.get(i);
+                    check(solid.contains(blockKey(lift.posX - 1, lift.posY - 1, lift.posZ))
+                            && !solid.contains(blockKey(lift.posX - 1, lift.posY, lift.posZ))
+                            && !solid.contains(blockKey(lift.posX - 1, lift.posY + 1, lift.posZ)), "A wall lift has nowhere safe to arrive");
+                }
+            } else {
+                check(sealedCabin(solid), "The indoor station leaks");
+                if (type == 2) {
+                    check(template.lifts.size() == 2 && sealedCabin(solid, new ChunkCoordinates(0, -8, 0), -9, -4),
+                            "The maintenance vacuum cell is missing or shares air with the lobby");
+                }
+            }
+        }
+    }
+
+    private static void checkArmoredNodeJoints() {
+        for (int type : new int[] {0, 2}) {
+            DysonSchematic archived = DysonSchematic.forType(type, 3, DysonLayout.EXPANDED_SPACING);
+            DysonSchematic previousHull = DysonSchematic.forType(type, 4, DysonLayout.EXPANDED_SPACING);
+            DysonSchematic armored = DysonSchematic.forType(type, DysonSchematic.CURRENT_VERSION, DysonLayout.EXPANDED_SPACING);
+            check(armored.parts.size() < previousHull.parts.size(), "The slim hull did not reduce cladding");
+            check(armored.landing.equals(archived.landing) && armored.terminal.equals(archived.terminal)
+                    && armored.lifts.equals(archived.lifts), "Armored shell moved a landing, return terminal or lift");
+            Set<Integer> blocks = new HashSet<>();
+            for (DysonLayout.Part part : armored.parts) {
+                if (part.y >= -38 && part.y <= 38 && Math.abs(part.x) < 34 && Math.abs(part.z) < 34) {
+                    blocks.add(blockKey(part.x, part.y, part.z));
+                }
+            }
+
+            ArrayDeque<ChunkCoordinates> next = new ArrayDeque<>();
+            int start = blockKey(0, 0, 32);
+            check(blocks.remove(start), "Missing beam continuation");
+            next.add(new ChunkCoordinates(0, 0, 32));
+            int[][] directions = {{1,0,0}, {-1,0,0}, {0,1,0}, {0,-1,0}, {0,0,1}, {0,0,-1}};
+            while (!next.isEmpty()) {
+                ChunkCoordinates pos = next.remove();
+                for (int[] d : directions) {
+                    int x = pos.posX + d[0], y = pos.posY + d[1], z = pos.posZ + d[2];
+                    if (blocks.remove(blockKey(x, y, z))) next.add(new ChunkCoordinates(x, y, z));
+                }
+            }
+            for (int[] joint : new int[][] {{32,0,0}, {-33,0,0}, {0,0,-33}, {0,32,-17}, {0,-35,-17}}) {
+                int key = blockKey(joint[0], joint[1], joint[2]);
+                check(!blocks.contains(key) && armored.parts.stream().anyMatch(part -> blockKey(part.x, part.y, part.z) == key),
+                        "A beam or collector is disconnected from the armored core");
+            }
+        }
+    }
+
+    private static int blockKey(int x, int y, int z) {return ((x & 255) << 16) | ((y & 255) << 8) | (z & 255);}
+
+    private static boolean sealedCabin(Set<Integer> solid) {
+        return sealedCabin(solid, new ChunkCoordinates(0, 1, 0), 0, 16);
+    }
+
+    private static boolean sealedCabin(Set<Integer> solid, ChunkCoordinates start, int low, int high) {
+        Set<Integer> seen = new HashSet<>();
+        ArrayDeque<ChunkCoordinates> air = new ArrayDeque<>();
+        air.add(start);
+        int[][] directions = {{1,0,0}, {-1,0,0}, {0,1,0}, {0,-1,0}, {0,0,1}, {0,0,-1}};
+        while (!air.isEmpty()) {
+            ChunkCoordinates pos = air.remove();
+            if (Math.abs(pos.posX) > 20 || pos.posY < low || pos.posY > high || Math.abs(pos.posZ) > 21) return false;
+            for (int[] dir : directions) {
+                int x = pos.posX + dir[0], y = pos.posY + dir[1], z = pos.posZ + dir[2];
+                int key = blockKey(x, y, z);
+                if (!solid.contains(key) && seen.add(key)) air.add(new ChunkCoordinates(x, y, z));
+            }
+        }
+        return true;
+    }
+
     private static double rawDirect(DysonLightBudget budget, DysonOrbit orbit, DysonConstruction construction, long now, double cap) {
         return budget.remote(now, orbit, construction, cap * DysonOrbit.linkEfficiency(0), 0) / DysonOrbit.linkEfficiency(0);
     }
@@ -698,6 +934,43 @@ public final class DysonProjectRegression {
                 "Paid field experiment could not finish on the next tick");
         check(experiment.offer(project, 2, gregapi.data.TD.Energy.EU, 512, 32, 8192, true) == 0,
                 "Completed field experiment kept consuming power");
+    }
+
+    private static void checkAbsorbedSailSnapshots() throws IOException {
+        DysonProjects projects = new DysonProjects("test");
+        UUID owner = UUID.randomUUID(); int star = 4, index = 4 * DysonConstruction.width() + 8;
+        projects.edit(star, owner, true, 0, CREATE, 0, 0, 0, 0, false);
+        projects.edit(star, owner, true, 1, SET_NODE, 8, 4, 2, 0, false);
+        DysonConstruction construction = projects.construction(star);
+        construction.layout = new DysonLayout(7, 0, 128, 0, 0);
+        DysonConstruction.Node node = online(construction, index, 2, 0);
+        DysonSphere blueprint = new DysonSphere().readFromNBT(projects.snapshot(star).getCompoundTag("sphere"));
+        construction.updateCoverage(blueprint);
+        projects.flights(star).orbit.resolve(1024, 1024, 0, 0, DysonOrbit.DEFAULT_SECTOR);
+        NBTTagCompound view = projects.snapshot(star);
+        DysonSphere snapshot = new DysonSphere().readFromNBT(view.getCompoundTag("sphere"));
+        check(snapshot.getAbsorbedSails(8, 4) == 1024 && !view.hasKey("cloud"), "Absorbed sails were missing or drawn twice as an independent cloud");
+        int total = 0;
+        for (int[] row : snapshot.nodesAbsorbedSails) for (int count : row) total += count;
+        check(total == 1024, "A sail sector filled more than one node");
+        node.running = false;
+        view = projects.snapshot(star);
+        snapshot.readFromNBT(view.getCompoundTag("sphere"));
+        check(snapshot.getAbsorbedSails(8, 4) == 0 && view.getCompoundTag("cloud").getLong("count") == 1024,
+                "Offline node retained panels or failed to restore its independent cloud");
+        node.running = true; node.healthy = false;
+        check(new DysonSphere().readFromNBT(projects.snapshot(star).getCompoundTag("sphere")).getAbsorbedSails(8, 4) == 0,
+                "Damaged node retained sail-fill authority");
+        node.healthy = true;
+        NBTTagCompound save = new NBTTagCompound(); projects.writeToNBT(save);
+        DysonProjects restarted = new DysonProjects("test"); restarted.readFromNBT(serialize(save));
+        check(new DysonSphere().readFromNBT(restarted.snapshot(star).getCompoundTag("sphere")).getAbsorbedSails(8, 4) == 1024,
+                "Restart lost node-owned sail visuals");
+        NBTTagCompound entry = save.getTagList("projects", 10).getCompoundTagAt(0);
+        entry.getCompoundTag("construction").setTag("nodes", new NBTTagList());
+        DysonProjects prototype = new DysonProjects("test"); prototype.readFromNBT(serialize(save));
+        check(new DysonSphere().readFromNBT(prototype.snapshot(star).getCompoundTag("sphere")).getAbsorbedSails(8, 4) == 0,
+                "A display-only sail count became engineering authority");
     }
 
     private static NBTTagCompound serialize(NBTTagCompound tag) throws IOException {

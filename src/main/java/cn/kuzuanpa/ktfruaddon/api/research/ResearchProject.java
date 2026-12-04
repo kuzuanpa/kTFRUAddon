@@ -130,10 +130,10 @@ public class ResearchProject {
             consumeAmount = task.tryPromoteProgress(consume, dryRun);
             if(consumeAmount <= 0)continue;
 
-            tree.onResearchProjectUpdated(this);
+            if (!dryRun) tree.onResearchProjectUpdated(this);
             break;
         }
-        if(consumeAmount > 0 && tasks.stream().allMatch(IResearchTask::isCompleted))onCompleted();
+        if (!dryRun && consumeAmount > 0 && tasks.stream().allMatch(IResearchTask::isCompleted)) onCompleted();
         return consumeAmount;
     }
     public void onCompleted(){

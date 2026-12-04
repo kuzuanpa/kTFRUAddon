@@ -106,11 +106,11 @@ public abstract class ResearchTableBase extends TileEntityBase09FacingSingle imp
         if(tile instanceof IResearchTable) monitor = ((IResearchTable) tile).getMonitor();
         else if(tile instanceof MultiTileEntityMultiBlockPart){
             ITileEntityMultiBlockController multi = ((MultiTileEntityMultiBlockPart) tile).getTarget(true);
-            if(multi != null)monitor = ((IResearchTable) multi).getMonitor();
+            if(multi instanceof IResearchTable)monitor = ((IResearchTable) multi).getMonitor();
         }
         else if(tile instanceof IMultiBlockPart){
             ITileEntityMultiBlockController multi = ((IMultiBlockPart) tile).getTarget(true);
-            if(multi != null)monitor = ((IResearchTable) multi).getMonitor();
+            if(multi instanceof IResearchTable)monitor = ((IResearchTable) multi).getMonitor();
         }
         else monitor = null;
         return monitor != null;

@@ -48,7 +48,15 @@ import java.util.List;
 public class ResearchTreeMonitor extends TileEntityBase09FacingSingle implements ITileSyncByteArrayLong, ITileReceiveContainerButtonClick, IResearchTable {
     @Override public boolean isUseableByPlayerGUI(EntityPlayer aPlayer) {return !isDead() && allowInteraction(aPlayer);}
     @Override public String getTileEntityName() {return "ktfru.multitileentity.research.monitor";}
-    public ResearchTree theTree = new ResearchTree();
+    public ResearchTree theTree = new ResearchTree() {
+        @Override
+        public void onResearchProjectUpdated(ResearchProject project) {
+            super.onResearchProjectUpdated(project);
+            if (worldObj != null && !worldObj.isRemote) {
+                worldObj.markTileEntityChunkModified(xCoord, yCoord, zCoord, ResearchTreeMonitor.this);
+            }
+        }
+    };
 
     static {
         LH.add("ktfru.tooltip.research.monitor.usb", "Sneak-right-click with a USB to save this monitor's coordinates.");

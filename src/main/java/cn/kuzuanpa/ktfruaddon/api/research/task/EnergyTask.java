@@ -41,10 +41,12 @@ public class EnergyTask implements IResearchTask{
 
     @Override
     public long tryPromoteProgress(Object consume, boolean dryRun) {
-        if(!(consume instanceof EnergyCompound && ((EnergyCompound) consume).type .equals(type)))return 0;
+        if (!(consume instanceof EnergyCompound)) return 0;
         EnergyCompound energy = (EnergyCompound) consume;
-        if(energy.voltage < minVoltage)return 0;
-        long consumeAmount = Math.min(energy.voltage * energy.ampere, requiredAmount - finishedAmount);
+        if (energy.type != type || energy.voltage <= 0 || energy.voltage < minVoltage || energy.ampere <= 0) return 0;
+        long remaining = requiredAmount - finishedAmount;
+        if (remaining <= 0) return 0;
+        long consumeAmount = energy.ampere > remaining / energy.voltage ? remaining : energy.voltage * energy.ampere;
         if(!dryRun) finishedAmount += consumeAmount;
         return consumeAmount;
     }

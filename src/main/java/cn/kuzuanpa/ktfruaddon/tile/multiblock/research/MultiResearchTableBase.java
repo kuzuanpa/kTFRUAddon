@@ -156,7 +156,7 @@ public abstract class MultiResearchTableBase extends TileEntityBase10MultiBlockB
         monitorCoord = target;
         monitorWorldID = worldID;
         monitor = (ResearchTreeMonitor) tile;
-        markDirty();
+        worldObj.markTileEntityChunkModified(xCoord, yCoord, zCoord, this);
         aPlayer.addChatMessage(new ChatComponentText(LH.Chat.CYAN + LH.get(I18nHandler.DATA_READ_FROM_USB)));
         return true;
     }

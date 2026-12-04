@@ -1,0 +1,506 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<g transform="translate(0,0)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#101822" stroke="#617180" stroke-width="1.5"/>
+</g>
+<g transform="translate(32,0)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#e9c77d" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#e9c77d" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#e9c77d" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#e9c77d" stroke-width="1"/>
+<path d="M14 19 H18 M15 17 H17" stroke="#e9c77d" stroke-width="1"/>
+<circle cx="16" cy="5" r="1" fill="#e9c77d"/>
+<circle cx="5" cy="25.5" r="1" fill="#e9c77d"/>
+<circle cx="27" cy="25.5" r="1" fill="#e9c77d"/>
+</g>
+<g transform="translate(64,0)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#e9c77d" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#e9c77d" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#e9c77d" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#e9c77d" stroke-width="1"/>
+<path d="M14 19 H18 M15 17 H17" stroke="#e9c77d" stroke-width="1"/>
+<circle cx="16" cy="5" r="1" fill="#e9c77d"/>
+<circle cx="5" cy="25.5" r="1" fill="#e9c77d"/>
+<circle cx="27" cy="25.5" r="1" fill="#e9c77d"/>
+</g>
+<g transform="translate(96,0)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#e9c77d" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#e9c77d" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#e9c77d" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#e9c77d" stroke-width="1"/>
+<path d="M14 19 H18 M15 17 H17" stroke="#e9c77d" stroke-width="1"/>
+<circle cx="16" cy="5" r="1" fill="#e9c77d"/>
+<circle cx="5" cy="25.5" r="1" fill="#e9c77d"/>
+<circle cx="27" cy="25.5" r="1" fill="#e9c77d"/>
+</g>
+<g transform="translate(128,0)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#e9c77d" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#e9c77d" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#e9c77d" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#e9c77d" stroke-width="1"/>
+<path d="M14 19 H18 M15 17 H17" stroke="#e9c77d" stroke-width="1"/>
+<circle cx="16" cy="5" r="1" fill="#e9c77d"/>
+<circle cx="5" cy="25.5" r="1" fill="#e9c77d"/>
+<circle cx="27" cy="25.5" r="1" fill="#e9c77d"/>
+</g>
+<g transform="translate(160,0)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#e9c77d" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#e9c77d" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#e9c77d" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M12.64 13.00 H19.36" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#e9c77d" stroke-width="1"/>
+<path d="M14 19 H18 M15 17 H17" stroke="#e9c77d" stroke-width="1"/>
+<circle cx="16" cy="5" r="1" fill="#e9c77d"/>
+<circle cx="5" cy="25.5" r="1" fill="#e9c77d"/>
+<circle cx="27" cy="25.5" r="1" fill="#e9c77d"/>
+</g>
+<g transform="translate(192,0)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#e9c77d" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#e9c77d" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#e9c77d" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M12.64 13.00 H19.36" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M13.70 10.80 H18.30" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#e9c77d" stroke-width="1"/>
+<path d="M14 19 H18 M15 17 H17" stroke="#e9c77d" stroke-width="1"/>
+<circle cx="16" cy="5" r="1" fill="#e9c77d"/>
+<circle cx="5" cy="25.5" r="1" fill="#e9c77d"/>
+<circle cx="27" cy="25.5" r="1" fill="#e9c77d"/>
+</g>
+<g transform="translate(0,32)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#101822" stroke="#617180" stroke-width="1.5"/>
+</g>
+<g transform="translate(32,32)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#82cfee" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#82cfee" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#82cfee" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#82cfee" stroke-width="1"/>
+<path d="M16 15 L18 19 H14 Z" fill="#82cfee"/>
+<circle cx="16" cy="5" r="1" fill="#82cfee"/>
+<circle cx="5" cy="25.5" r="1" fill="#82cfee"/>
+<circle cx="27" cy="25.5" r="1" fill="#82cfee"/>
+</g>
+<g transform="translate(64,32)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#82cfee" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#82cfee" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#82cfee" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#82cfee" stroke-width="1"/>
+<path d="M16 15 L18 19 H14 Z" fill="#82cfee"/>
+<circle cx="16" cy="5" r="1" fill="#82cfee"/>
+<circle cx="5" cy="25.5" r="1" fill="#82cfee"/>
+<circle cx="27" cy="25.5" r="1" fill="#82cfee"/>
+</g>
+<g transform="translate(96,32)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#82cfee" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#82cfee" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#82cfee" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#82cfee" stroke-width="1"/>
+<path d="M16 15 L18 19 H14 Z" fill="#82cfee"/>
+<circle cx="16" cy="5" r="1" fill="#82cfee"/>
+<circle cx="5" cy="25.5" r="1" fill="#82cfee"/>
+<circle cx="27" cy="25.5" r="1" fill="#82cfee"/>
+</g>
+<g transform="translate(128,32)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#82cfee" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#82cfee" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#82cfee" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#82cfee" stroke-width="1"/>
+<path d="M16 15 L18 19 H14 Z" fill="#82cfee"/>
+<circle cx="16" cy="5" r="1" fill="#82cfee"/>
+<circle cx="5" cy="25.5" r="1" fill="#82cfee"/>
+<circle cx="27" cy="25.5" r="1" fill="#82cfee"/>
+</g>
+<g transform="translate(160,32)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#82cfee" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#82cfee" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#82cfee" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M12.64 13.00 H19.36" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#82cfee" stroke-width="1"/>
+<path d="M16 15 L18 19 H14 Z" fill="#82cfee"/>
+<circle cx="16" cy="5" r="1" fill="#82cfee"/>
+<circle cx="5" cy="25.5" r="1" fill="#82cfee"/>
+<circle cx="27" cy="25.5" r="1" fill="#82cfee"/>
+</g>
+<g transform="translate(192,32)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#82cfee" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#82cfee" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#82cfee" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M12.64 13.00 H19.36" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M13.70 10.80 H18.30" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#82cfee" stroke-width="1"/>
+<path d="M16 15 L18 19 H14 Z" fill="#82cfee"/>
+<circle cx="16" cy="5" r="1" fill="#82cfee"/>
+<circle cx="5" cy="25.5" r="1" fill="#82cfee"/>
+<circle cx="27" cy="25.5" r="1" fill="#82cfee"/>
+</g>
+<g transform="translate(0,64)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#101822" stroke="#617180" stroke-width="1.5"/>
+</g>
+<g transform="translate(32,64)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#eea572" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#eea572" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#eea572" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#eea572" stroke-width="1"/>
+<path d="M14 19 L16 16 L18 19" fill="none" stroke="#eea572" stroke-width="1.5"/>
+<circle cx="16" cy="5" r="1" fill="#eea572"/>
+<circle cx="5" cy="25.5" r="1" fill="#eea572"/>
+<circle cx="27" cy="25.5" r="1" fill="#eea572"/>
+</g>
+<g transform="translate(64,64)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#eea572" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#eea572" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#eea572" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#eea572" stroke-width="1"/>
+<path d="M14 19 L16 16 L18 19" fill="none" stroke="#eea572" stroke-width="1.5"/>
+<circle cx="16" cy="5" r="1" fill="#eea572"/>
+<circle cx="5" cy="25.5" r="1" fill="#eea572"/>
+<circle cx="27" cy="25.5" r="1" fill="#eea572"/>
+</g>
+<g transform="translate(96,64)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#eea572" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#eea572" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#eea572" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#eea572" stroke-width="1"/>
+<path d="M14 19 L16 16 L18 19" fill="none" stroke="#eea572" stroke-width="1.5"/>
+<circle cx="16" cy="5" r="1" fill="#eea572"/>
+<circle cx="5" cy="25.5" r="1" fill="#eea572"/>
+<circle cx="27" cy="25.5" r="1" fill="#eea572"/>
+</g>
+<g transform="translate(128,64)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#eea572" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#eea572" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#eea572" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#eea572" stroke-width="1"/>
+<path d="M14 19 L16 16 L18 19" fill="none" stroke="#eea572" stroke-width="1.5"/>
+<circle cx="16" cy="5" r="1" fill="#eea572"/>
+<circle cx="5" cy="25.5" r="1" fill="#eea572"/>
+<circle cx="27" cy="25.5" r="1" fill="#eea572"/>
+</g>
+<g transform="translate(160,64)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#eea572" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#eea572" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#eea572" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M12.64 13.00 H19.36" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#eea572" stroke-width="1"/>
+<path d="M14 19 L16 16 L18 19" fill="none" stroke="#eea572" stroke-width="1.5"/>
+<circle cx="16" cy="5" r="1" fill="#eea572"/>
+<circle cx="5" cy="25.5" r="1" fill="#eea572"/>
+<circle cx="27" cy="25.5" r="1" fill="#eea572"/>
+</g>
+<g transform="translate(192,64)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#eea572" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#eea572" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#eea572" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M12.64 13.00 H19.36" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M13.70 10.80 H18.30" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#eea572" stroke-width="1"/>
+<path d="M14 19 L16 16 L18 19" fill="none" stroke="#eea572" stroke-width="1.5"/>
+<circle cx="16" cy="5" r="1" fill="#eea572"/>
+<circle cx="5" cy="25.5" r="1" fill="#eea572"/>
+<circle cx="27" cy="25.5" r="1" fill="#eea572"/>
+</g>
+<g transform="translate(0,96)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#101822" stroke="#617180" stroke-width="1.5"/>
+</g>
+<g transform="translate(32,96)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#90d8dc" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#90d8dc" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#90d8dc" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#90d8dc" stroke-width="1"/>
+<path d="M14 18 V20 M16 16 V20 M18 18 V20" stroke="#90d8dc" stroke-width="1"/>
+<circle cx="16" cy="5" r="1" fill="#90d8dc"/>
+<circle cx="5" cy="25.5" r="1" fill="#90d8dc"/>
+<circle cx="27" cy="25.5" r="1" fill="#90d8dc"/>
+</g>
+<g transform="translate(64,96)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#90d8dc" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#90d8dc" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#90d8dc" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#90d8dc" stroke-width="1"/>
+<path d="M14 18 V20 M16 16 V20 M18 18 V20" stroke="#90d8dc" stroke-width="1"/>
+<circle cx="16" cy="5" r="1" fill="#90d8dc"/>
+<circle cx="5" cy="25.5" r="1" fill="#90d8dc"/>
+<circle cx="27" cy="25.5" r="1" fill="#90d8dc"/>
+</g>
+<g transform="translate(96,96)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#90d8dc" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#90d8dc" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#90d8dc" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#90d8dc" stroke-width="1"/>
+<path d="M14 18 V20 M16 16 V20 M18 18 V20" stroke="#90d8dc" stroke-width="1"/>
+<circle cx="16" cy="5" r="1" fill="#90d8dc"/>
+<circle cx="5" cy="25.5" r="1" fill="#90d8dc"/>
+<circle cx="27" cy="25.5" r="1" fill="#90d8dc"/>
+</g>
+<g transform="translate(128,96)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#90d8dc" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#90d8dc" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#90d8dc" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#90d8dc" stroke-width="1"/>
+<path d="M14 18 V20 M16 16 V20 M18 18 V20" stroke="#90d8dc" stroke-width="1"/>
+<circle cx="16" cy="5" r="1" fill="#90d8dc"/>
+<circle cx="5" cy="25.5" r="1" fill="#90d8dc"/>
+<circle cx="27" cy="25.5" r="1" fill="#90d8dc"/>
+</g>
+<g transform="translate(160,96)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#90d8dc" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#90d8dc" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#90d8dc" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M12.64 13.00 H19.36" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#90d8dc" stroke-width="1"/>
+<path d="M14 18 V20 M16 16 V20 M18 18 V20" stroke="#90d8dc" stroke-width="1"/>
+<circle cx="16" cy="5" r="1" fill="#90d8dc"/>
+<circle cx="5" cy="25.5" r="1" fill="#90d8dc"/>
+<circle cx="27" cy="25.5" r="1" fill="#90d8dc"/>
+</g>
+<g transform="translate(192,96)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#90d8dc" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#90d8dc" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#90d8dc" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M12.64 13.00 H19.36" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M13.70 10.80 H18.30" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#90d8dc" stroke-width="1"/>
+<path d="M14 18 V20 M16 16 V20 M18 18 V20" stroke="#90d8dc" stroke-width="1"/>
+<circle cx="16" cy="5" r="1" fill="#90d8dc"/>
+<circle cx="5" cy="25.5" r="1" fill="#90d8dc"/>
+<circle cx="27" cy="25.5" r="1" fill="#90d8dc"/>
+</g>
+<g transform="translate(0,128)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#101822" stroke="#617180" stroke-width="1.5"/>
+</g>
+<g transform="translate(32,128)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#afd88c" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#afd88c" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#afd88c" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#afd88c" stroke-width="1"/>
+<path d="M14 19 L16 17 L18 19 V20 H14 Z" fill="#afd88c"/>
+<circle cx="16" cy="5" r="1" fill="#afd88c"/>
+<circle cx="5" cy="25.5" r="1" fill="#afd88c"/>
+<circle cx="27" cy="25.5" r="1" fill="#afd88c"/>
+</g>
+<g transform="translate(64,128)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#afd88c" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#afd88c" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#afd88c" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#afd88c" stroke-width="1"/>
+<path d="M14 19 L16 17 L18 19 V20 H14 Z" fill="#afd88c"/>
+<circle cx="16" cy="5" r="1" fill="#afd88c"/>
+<circle cx="5" cy="25.5" r="1" fill="#afd88c"/>
+<circle cx="27" cy="25.5" r="1" fill="#afd88c"/>
+</g>
+<g transform="translate(96,128)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#afd88c" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#afd88c" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#afd88c" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#afd88c" stroke-width="1"/>
+<path d="M14 19 L16 17 L18 19 V20 H14 Z" fill="#afd88c"/>
+<circle cx="16" cy="5" r="1" fill="#afd88c"/>
+<circle cx="5" cy="25.5" r="1" fill="#afd88c"/>
+<circle cx="27" cy="25.5" r="1" fill="#afd88c"/>
+</g>
+<g transform="translate(128,128)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#afd88c" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#afd88c" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#afd88c" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#afd88c" stroke-width="1"/>
+<path d="M14 19 L16 17 L18 19 V20 H14 Z" fill="#afd88c"/>
+<circle cx="16" cy="5" r="1" fill="#afd88c"/>
+<circle cx="5" cy="25.5" r="1" fill="#afd88c"/>
+<circle cx="27" cy="25.5" r="1" fill="#afd88c"/>
+</g>
+<g transform="translate(160,128)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#afd88c" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#afd88c" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#afd88c" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M12.64 13.00 H19.36" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#afd88c" stroke-width="1"/>
+<path d="M14 19 L16 17 L18 19 V20 H14 Z" fill="#afd88c"/>
+<circle cx="16" cy="5" r="1" fill="#afd88c"/>
+<circle cx="5" cy="25.5" r="1" fill="#afd88c"/>
+<circle cx="27" cy="25.5" r="1" fill="#afd88c"/>
+</g>
+<g transform="translate(192,128)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#afd88c" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#afd88c" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#afd88c" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M12.64 13.00 H19.36" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M13.70 10.80 H18.30" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#afd88c" stroke-width="1"/>
+<path d="M14 19 L16 17 L18 19 V20 H14 Z" fill="#afd88c"/>
+<circle cx="16" cy="5" r="1" fill="#afd88c"/>
+<circle cx="5" cy="25.5" r="1" fill="#afd88c"/>
+<circle cx="27" cy="25.5" r="1" fill="#afd88c"/>
+</g>
+<g transform="translate(0,160)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#101822" stroke="#617180" stroke-width="1.5"/>
+</g>
+<g transform="translate(32,160)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#c4a5eb" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#c4a5eb" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#c4a5eb" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#c4a5eb" stroke-width="1"/>
+<circle cx="16" cy="18.5" r="1.6" fill="#c4a5eb"/>
+<circle cx="16" cy="5" r="1" fill="#c4a5eb"/>
+<circle cx="5" cy="25.5" r="1" fill="#c4a5eb"/>
+<circle cx="27" cy="25.5" r="1" fill="#c4a5eb"/>
+</g>
+<g transform="translate(64,160)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#c4a5eb" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#c4a5eb" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#c4a5eb" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#c4a5eb" stroke-width="1"/>
+<circle cx="16" cy="18.5" r="1.6" fill="#c4a5eb"/>
+<circle cx="16" cy="5" r="1" fill="#c4a5eb"/>
+<circle cx="5" cy="25.5" r="1" fill="#c4a5eb"/>
+<circle cx="27" cy="25.5" r="1" fill="#c4a5eb"/>
+</g>
+<g transform="translate(96,160)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#c4a5eb" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#c4a5eb" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#c4a5eb" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#c4a5eb" stroke-width="1"/>
+<circle cx="16" cy="18.5" r="1.6" fill="#c4a5eb"/>
+<circle cx="16" cy="5" r="1" fill="#c4a5eb"/>
+<circle cx="5" cy="25.5" r="1" fill="#c4a5eb"/>
+<circle cx="27" cy="25.5" r="1" fill="#c4a5eb"/>
+</g>
+<g transform="translate(128,160)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#c4a5eb" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#c4a5eb" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#c4a5eb" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#c4a5eb" stroke-width="1"/>
+<circle cx="16" cy="18.5" r="1.6" fill="#c4a5eb"/>
+<circle cx="16" cy="5" r="1" fill="#c4a5eb"/>
+<circle cx="5" cy="25.5" r="1" fill="#c4a5eb"/>
+<circle cx="27" cy="25.5" r="1" fill="#c4a5eb"/>
+</g>
+<g transform="translate(160,160)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#c4a5eb" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#c4a5eb" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#c4a5eb" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M12.64 13.00 H19.36" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#c4a5eb" stroke-width="1"/>
+<circle cx="16" cy="18.5" r="1.6" fill="#c4a5eb"/>
+<circle cx="16" cy="5" r="1" fill="#c4a5eb"/>
+<circle cx="5" cy="25.5" r="1" fill="#c4a5eb"/>
+<circle cx="27" cy="25.5" r="1" fill="#c4a5eb"/>
+</g>
+<g transform="translate(192,160)" stroke-linejoin="round">
+<path d="M16 3 L29 27 L3 27 Z" fill="#202b37" stroke="#c4a5eb" stroke-width="1.5"/>
+<path d="M16 6 L26 25 L6 25 Z" fill="#35475b" stroke="#c4a5eb" stroke-width=".55"/>
+<path d="M16 6 L16 18 L6 25 M16 18 L26 25" fill="none" stroke="#c4a5eb" stroke-width=".75"/>
+<path d="M8.42 21.80 H23.58" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M9.47 19.60 H22.53" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M10.53 17.40 H21.47" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M11.58 15.20 H20.42" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M12.64 13.00 H19.36" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M13.70 10.80 H18.30" fill="none" stroke="#b2c7d2" stroke-width=".6" opacity=".65"/>
+<path d="M16 13 L20 21 L12 21 Z" fill="#17222c" stroke="#c4a5eb" stroke-width="1"/>
+<circle cx="16" cy="18.5" r="1.6" fill="#c4a5eb"/>
+<circle cx="16" cy="5" r="1" fill="#c4a5eb"/>
+<circle cx="5" cy="25.5" r="1" fill="#c4a5eb"/>
+<circle cx="27" cy="25.5" r="1" fill="#c4a5eb"/>
+</g>
+</svg>

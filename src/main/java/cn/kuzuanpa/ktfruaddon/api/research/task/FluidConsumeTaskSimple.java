@@ -25,6 +25,6 @@ public class FluidConsumeTaskSimple extends FluidConsumeTaskBase{
     }
     @Override
     public String getDesc() {
-        return String.format(LH.get("ktfru.research.task.item.simple"), FL.name(fluid, true), requiredCount);
+        return String.format(LH.get("ktfru.research.task.fluid"), FL.name(fluid, true), requiredCount);
     }
 }

@@ -138,7 +138,8 @@ public class ResearchTrees {
                             .addTask(new EnergyTask(TD.Energy.EU, 16384, 32))
                             .addTask(new ItemConsumeTaskSimple(OP.foil.mat(MT.Sn,2)))
                             .addTask(new FluidConsumeTaskSimple(FL.CarbonDioxide.fluid(), 1000))
-                            .addUnlockItem(new ItemType(IL.Comp_Laser_Gas_Empty.get(1)));
+                            .addUnlockItem(new ItemType(IL.Comp_Laser_Gas_Empty.get(1)))
+                            .addUnlockItem(new ItemType(IL.Comp_Laser_Gas_CO2.get(1)));
 
                     ResearchProject laserCompose = new ResearchProject(tree, "精确激光控制", "研究如何精确控制激光的能量来加工物品", Items.paper, 0, 12)
                             .setPos(680, 70)
@@ -811,26 +812,26 @@ public class ResearchTrees {
 
                     //Biology算力:分子装配的构型搜索; 从原子出发装配分子, 制造精度降到原子级
                     ResearchProject todo006 = new ResearchProject(tree, "量子有机生产", "传统路线是矿物到材料再到产品，现在你从原子出发装配分子，再把分子摆进指定的结构。高级聚合物、生物材料、特殊药物与自定义有机材料都可以按设计生产，制造精度第一次下降到原子级", Items.paper, 0, 57)
-                            .setPos(3580, 0)
+                            .setPos(3480, 0)
                             .addPrerequisite(todo004)
                             .addTask(new EnergyTask(TD.Energy.QU, 16777216, 2048))
                             .addTask(new ComputeTask(ComputePower.Quantum, 131072))
                             .addTask(new MiniGameFillTask(512))
-                            .addTask(new ItemConsumeTaskEScope(ItemList.Proton.get(16)))
-                            .addTask(new ItemConsumeTaskEScope(ItemList.Electron.get(16)))
+                            .addTask(new ItemConsumeTaskEScope(prefixList.AnalyticalPureDust.mat(MT.C, 16)))
+                            .addTask(new ItemConsumeTaskEScope(prefixList.AnalyticalPureDust.mat(MT.S, 16)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30083)));
                     // TODO(Biology tree): the Biology compute portion of quantum organic production belongs to the independent Biology tree.
 
                     //按需编排核子与电子, 合成自然界不存在的元素与同位素
                     ResearchProject todo007 = new ResearchProject(tree, "量子元素制造", "在量子层面直接编排核子与电子的排布，按需要合成元素与同位素，包括自然界中根本不存在的那些。元素周期表从此由你续写", Items.paper, 0, 50)
-                            .setPos(3580, 140)
+                            .setPos(3480, 140)
                             .addPrerequisite(todo004)
                             .addTask(new EnergyTask(TD.Energy.QU, 67108864, 4096))
                             .addTask(new EnergyTask(TD.Energy.NU, 16777216, 1024))
                             .addTask(new ComputeTask(ComputePower.Quantum, 524288))
                             .addTask(new MiniGameIdentifyTask(512))
                             .addTask(new ItemConsumeTaskEScope(ItemList.Neutron.get(32)))
-                            .addTask(new ItemConsumeTaskEScope(ItemList.Alpha_Particle.get(16)))
+                            .addTask(new ItemConsumeTaskSimple(ItemList.LaserFusionNeutronData.get(16)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.gregtech.getItem(17199)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.gregtech.getItem(20411)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.gregtech.getItem(20412)))
@@ -847,7 +848,7 @@ public class ResearchTrees {
 
                     //同一个跳跃逐级放大尺度: 电子->原子->能态->物态->宏观物体->空间; Spacetime算力首次介入
                     ResearchProject todo009 = new ResearchProject(tree, "跃迁理论", "从电子跃迁到原子跃迁，再到能态跃迁、物质状态跃迁、宏观物体跃迁，最后是空间跃迁。每一级都只是把同一个跳跃放大一个尺度，而终点是传送与星际航行", Items.paper, 0, 56)
-                            .setPos(3680, 0)
+                            .setPos(3680, 140)
                             .addPrerequisite(todo008)
                             .addTask(new EnergyTask(TD.Energy.QU, 268435456, 8192))
                             .addTask(new EnergyTask(TD.Energy.TU, 4194304, 512))
@@ -855,7 +856,7 @@ public class ResearchTrees {
                             .addTask(new MiniGameIdentifyTask(768));
 
                     ResearchProject subatomicObservation = new ResearchProject(tree, "亚原子观测", "量子计算与跃迁实验暴露出原子内部更细小的响应。建立亚量子干涉与结构解析所需的观测标准，把无法直接看见的自由度转换成可重复分析的实验数据，为下一阶段判断量子是否仍有内部结构准备仪器", Items.paper, 0, 73)
-                            .setPos(3680, 35)
+                            .setPos(3680, 70)
                             .addPrerequisite(todo008)
                             .addTask(new EnergyTask(TD.Energy.QU, 536870912, 32768))
                             .addTask(new ComputeTask(ComputePower.Quantum, 4194304))
@@ -865,8 +866,9 @@ public class ResearchTrees {
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30116)));
 
                     //第二次世界观翻转: 量子之下仍有亚量子自由度
+                    // 留出一列，让量子有机生产的连线从亚原子观测上方汇入。
                     ResearchProject todo010 = new ResearchProject(tree, "量子结构理论", "亚量子干涉数据中稳定出现了六类不同的夸克响应。量子并非不可再分的终点，至少有三种轻夸克与三种重夸克可以作为独立的结构自由度被识别、记录并重新耦合", Items.paper, 0, 58)
-                            .setPos(3680, 70)
+                            .setPos(3880, 70)
                             .addPrerequisite(todo006, subatomicObservation)
                             .addTask(new EnergyTask(TD.Energy.QU, 536870912, 32768))
                             .addTask(new ComputeTask(ComputePower.Quantum, 4194304))
@@ -881,7 +883,7 @@ public class ResearchTrees {
 
                     //把亚量子测量变成可容错控制的逻辑量子比特; T3 用三组独立算力部件并行纠错
                     ResearchProject quantumComputeT2 = new ResearchProject(tree, "量子计算T2", "把量子结构理论得到的亚量子测量转成可容错控制的逻辑量子比特。T3 阵列以三组独立算力部件同时进行编码、纠错与读出，纠错开销第一次不再吞掉全部量子收益", Items.paper, 0, 72)
-                            .setPos(3780, 0)
+                            .setPos(3980, 70)
                             .addPrerequisite(todo010)
                             .addTask(new EnergyTask(TD.Energy.QU, 1073741824L, 32768))
                             .addTask(new ComputeTask(ComputePower.Quantum, 4194304))
@@ -893,7 +895,7 @@ public class ResearchTrees {
 
                     //验证已有刻金样品的结构保持、可寻址改写与局域隔离性质
                     ResearchProject todo011 = new ResearchProject(tree, "刻金性质", "我们已经能够合成刻金，但合成成功还不能说明它可以怎样使用。在亚量子干涉仪中制备基准刻痕试样，撤去样品维持场后重新读出，再定点改写并施加受控扰动，复查相邻刻痕。将结构保持、寻址改写与局域隔离三份记录交研究物品台，最终试样交电子显微镜复核，为时空计算主线与量子计算微型化支线建立材料基础。撤去的是样品维持场，仪器仍需能源与算力", Items.paper, 0, 59)
-                            .setPos(3780, 70)
+                            .setPos(4080, 70)
                             .addPrerequisite(quantumComputeT2)
                             .addTask(new EnergyTask(TD.Energy.QU, 1073741824, 32768))
                             .addTask(new ComputeTask(ComputePower.Quantum, 8388608))
@@ -905,7 +907,7 @@ public class ResearchTrees {
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30067)));
 
                     ResearchProject spacetimeComputing = new ResearchProject(tree, "时空计算", "刻金把可控自由度推进到量子内部结构。以此为基础，把场演化、尺度变换与因果约束纳入统一计算模型，制造能够处理时空变量的计算阵列。", Items.paper, 0, 68)
-                            .setPos(3880, 70)
+                            .setPos(4180, 70)
                             .addPrerequisite(todo011)
                             .addTask(new EnergyTask(TD.Energy.QU, 2147483648L, 65536))
                             .addTask(new ComputeTask(ComputePower.Quantum, 16777216))
@@ -914,7 +916,7 @@ public class ResearchTrees {
 
                     //刻金性质的可选支线，不作为时空计算或强力物质主线的前置
                     ResearchProject todo012 = new ResearchProject(tree, "微型量子计算", "初代量子计算机巨大、脆弱且昂贵。经过集成化、模块化、微型化与工程化，你得到量子处理芯片、量子控制器、集成量子模块与小型量子计算机——量子计算从科研设备变成工业基础设施", Items.paper, 0, 60)
-                            .setPos(3880, 0)
+                            .setPos(4180, 0)
                             .addPrerequisite(todo011)
                             .addTask(new EnergyTask(TD.Energy.QU, 2147483648L, 65536))
                             .addTask(new ComputeTask(ComputePower.Quantum, 16777216))
@@ -928,8 +930,8 @@ public class ResearchTrees {
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32043)));
 
                     //主线：时空计算 -> 核尺度理论 -> 强力物质生产 -> 零点场论
-                    ResearchProject todo013 = new ResearchProject(tree, "强力物质理论", "时空计算让我们能够描述约束场的尺度与演化。以刻金为稳定的亚量子结构基准，在亚量子干涉仪中观测质子与中子的核束缚响应，并记录核尺度约束响应。将两类记录各提交八份，结合量子与时空计算建立强相互作用约束模型，为下一步强力物质生产提供理论依据。此时完成的是材料理论，尚未制造强力物质", Items.paper, 0, 62)
-                            .setPos(3980, 70)
+                    ResearchProject todo013 = new ResearchProject(tree, "强力物质理论", "时空计算让我们能够描述约束场的尺度与演化。以刻金为稳定的亚量子结构基准，在亚量子干涉仪中用中子辐照分析纯铀-238 样品，测量核束缚与核尺度约束响应。将两类记录各提交八份，结合量子与时空计算建立强相互作用约束模型，为下一步强力物质生产提供理论依据。此时完成的是材料理论，尚未制造强力物质", Items.paper, 0, 62)
+                            .setPos(4280, 70)
                             .addPrerequisite(spacetimeComputing)
                             .addTask(new EnergyTask(TD.Energy.QU, 2147483648L, 65536))
                             .addTask(new EnergyTask(TD.Energy.NU, 134217728, 4096))
@@ -940,7 +942,7 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskSimple(ItemList.NuclearScaleConfinementData.get(8)));
 
                     ResearchProject todo014 = new ResearchProject(tree, "强力物质生产", "将核束缚模型用于生产。强力物质合成炉以刻金为结构基准，在核尺度稳定器与约束环中维持约束场。每批先经亚量子束流接口注入 NU，再以 QU 和量子、时空算力维持加工，得到可制成结构板的强力物质锭。研究完成后可打印数据，在研究装配机制造合成炉及其专用部件", Items.paper, 0, 61)
-                            .setPos(4080, 70)
+                            .setPos(4380, 70)
                             .addPrerequisite(todo013)
                             .addTask(new EnergyTask(TD.Energy.QU, 4294967296L, 65536))
                             .addTask(new EnergyTask(TD.Energy.NU, 536870912, 8192))
@@ -953,7 +955,7 @@ public class ResearchTrees {
 
                     //研究对象从物质转向物质存在的背景本身
                     ResearchProject todo015 = new ResearchProject(tree, "零点场论", "真空并非真正意义上的空无。研究真空涨落、零点能、场、真空结构、虚粒子与真空极化——过去你研究物质，现在你研究物质存在的背景本身", Items.paper, 0, 63)
-                            .setPos(4180, 70)
+                            .setPos(4480, 70)
                             .addPrerequisite(todo014)
                             .addTask(new EnergyTask(TD.Energy.QU, 8589934592L, 262144))
                             .addTask(new ComputeTask(ComputePower.Quantum, 134217728))
@@ -962,7 +964,7 @@ public class ResearchTrees {
 
                     //能量来源近乎无限, 但真正的限制变成了控制能力
                     ResearchProject todo016 = new ResearchProject(tree, "零点能量生成", "从真空中提取能量。但零点能不是免费电力：它需要极其复杂的场稳定与量子控制，需要镜银、量金、刻金与超级计算全力配合。能量来源近乎无限，不等于工业生产没有限制——真正的限制变成了控制能力", Items.paper, 0, 64)
-                            .setPos(4280, 70)
+                            .setPos(4580, 70)
                             .addPrerequisite(todo015)
                             .addTask(new EnergyTask(TD.Energy.QU, 34359738368L, 1048576))
                             .addTask(new ComputeTask(ComputePower.Quantum, 536870912))
@@ -971,7 +973,7 @@ public class ResearchTrees {
 
                     //代价用信息复杂度衡量: 后期的稀缺从矿石不够变成信息不够
                     ResearchProject todo017 = new ResearchProject(tree, "零点物质生成", "建立能量到物质的工业体系，只使用能量制造原子、同位素、材料、复杂分子与特殊晶体。", Items.paper, 0, 65)
-                            .setPos(4380, 70)
+                            .setPos(4680, 70)
                             .addPrerequisite(todo016)
                             .addTask(new EnergyTask(TD.Energy.QU, 137438953472L, 1048576))
                             .addTask(new ComputeTask(ComputePower.Quantum, 536870912L))
@@ -982,7 +984,7 @@ public class ResearchTrees {
 
                     //科学描述规则, 工程利用规则, 魔法操作规则, 三者在此统一
                     ResearchProject todo018 = new ResearchProject(tree, "科魔统一理论", "所谓魔法从来没有违反物理规律，它只是直接调用现实底层自由度的一种技术。科学描述规则，工程利用规则，魔法操作规则，三者在此统一。于是出现全新的机器范式：规则编译器、因果控制器、现实场发生器、概念稳定器与物理规则接口——你不再只是制造物质，而开始制造能够改变物质行为的规则", Items.paper, 0, 66)
-                            .setPos(4480, 70)
+                            .setPos(4780, 70)
                             .addPrerequisite(todo017)
                             .addTask(new EnergyTask(TD.Energy.QU, 549755813888L, 4194304))
                             .addTask(new EnergyTask(TD.Energy.TU, 34359738368L, 1048576))
@@ -993,7 +995,7 @@ public class ResearchTrees {
 
                     //资源, 能量, 制造, 物质, 信息全部自由: 你开始决定石头应该是什么
                     ResearchProject todo019 = new ResearchProject(tree, "无尽", "能源可以无限，物质可以从场中生成，信息可以计算，那么还剩下什么限制？答案是物质本身。无尽物质不是无限金属，而是能够在不依赖外部资源输入的条件下维持自身结构、并无限延伸其可制造状态空间的终极存在。资源、能量、制造、物质、信息，全部自由。当你已经从长河中寻找到每一块石头，就该由你决定什么是石头", Items.paper, 0, 67)
-                            .setPos(4580, 70)
+                            .setPos(4880, 70)
                             .addPrerequisite(todo018)
                             .addTask(new EnergyTask(TD.Energy.QU, 4398046511104L, 16777216))
                             .addTask(new EnergyTask(TD.Energy.TU, 274877906944L, 4194304))

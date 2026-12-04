@@ -38,7 +38,7 @@ public final class ktfruaddon extends Abstract_Mod {
     public static final String MOD_ID = "ktfruaddon";
     public static final String MOD_NAME = "kTFRUAddon";
     public static final String VERSION = "test-MC1710";
-    public static final String DEPENDS = "required-after:gregtech;after:advancedRocketry@[1.4.4,)";
+    public static final String DEPENDS = "required-after:gregtech;after:advancedRocketry@[1.4.8,)";
     public static ModData MOD_DATA = new ModData("ktfruaddon", "kTFRUAddon");
     @SidedProxy(clientSide = "cn.kuzuanpa.ktfruaddon.clientProxy",
             serverSide = "cn.kuzuanpa.ktfruaddon.commonProxy")

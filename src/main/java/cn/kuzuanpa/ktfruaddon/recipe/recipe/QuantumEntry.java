@@ -63,22 +63,21 @@ public final class QuantumEntry {
         // absolute-purity Ij core is reserved for the coherence-critical parts.
         recipeMaps.Assembler.addRecipeX(CS.F, 4096, 1200,
                 ST.array(prefixList.AnalyticalPureDust.mat(MT.Pt, 4),
-                        OP.foil.mat(matList.MirrorGold.mat, 4),
+                        OP.foil.mat(MT.Pt, 4),
                         OP.wireFine.mat(MT.Naquadah, 16),
                         IL.Circuit_Elite.get(1)),
                 FL.array(MT.SolderingAlloy.liquid(CS.U2, CS.F)), CS.ZL_FS,
                 registry.getItem(31112));
 
-        // Q1-R05: the chamber wall contains the first non-negotiable absolute-purity Ij core.
-        recipeMaps.CNC.addRecipeX(CS.F, 8192, 1600,
-                ST.array(OP.plate.mat(matList.MirrorGold.mat, 4), registry.getItem(31112)),
-                FL.array(FL.DistW.make(1000)), CS.ZL_FS, registry.getItem(31111));
+        // Q1-R05: the discovery relay uses iridium shielding and a platinum substrate.
+        recipeMaps.Assembler.addRecipeX(CS.F, 8192, 1600,
+                ST.array(OP.plate.mat(MT.Ir, 4), registry.getItem(31112)),
+                FL.array(MT.SolderingAlloy.liquid(CS.U4, CS.F)), CS.ZL_FS, registry.getItem(31111));
 
-        // Q1-R06 components.  The relay itself remains buildable before the
-        // discovery event; these are the formal, stable-channel upgrades that
-        // consume its newly discovered material and make QU operation durable.
+        // Q1-R06: simple platinum channels bootstrap the relay. Readout coils
+        // still consume mirror gold after the first successful run.
         recipeMaps.Assembler.addRecipeX(CS.F, 8192, 2400,
-                ST.array(OP.plate.mat(matList.MirrorGold.mat, 1),
+                ST.array(OP.plate.mat(MT.Pt, 1),
                         prefixList.AbsolutelyPureDust.mat(matList.Ij.mat, 4),
                         IL.Emitter_LuV.get(1), IL.Circuit_Ultimate.get(1)),
                 FL.array(MT.SolderingAlloy.liquid(CS.U4, CS.F)), CS.ZL_FS,

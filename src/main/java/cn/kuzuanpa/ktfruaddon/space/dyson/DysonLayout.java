@@ -14,8 +14,12 @@ import zmaster587.advancedRocketry.world.provider.WorldProviderSun;
 import java.util.*;
 
 final class DysonLayout {
-    static final int SPACING = 64, RADIUS = 12, HEIGHT = 128;
+    static final int SPACING = 64, EXPANDED_SPACING = 16 * 16, RADIUS = 12, HEIGHT = 128;
     static final int DECK = 0, BEAM = 1, PAD = 2, DOCK = 3;
+    static final int WINDOW = 6, LIGHT = 7;
+    static final int HATCH = 9, HATCH_TOP = 10, HATCH_OPEN = 11, HATCH_TOP_OPEN = 12, HATCH_CONTROL = 13;
+    static final int LINK_TERMINAL = 16, DECK_LIFT = 17;
+    static final int FIRST_WALL_LINK = LINK_TERMINAL + 2, LAST_WALL_LINK = LINK_TERMINAL + 5;
     static final List<Part> PARTS;
     private static final List<Part> RESIDENCE_PARTS;
     private static final Set<Integer> REGISTERED = new HashSet<>();
@@ -41,33 +45,39 @@ final class DysonLayout {
         RESIDENCE_PARTS = Collections.unmodifiableList(residence);
     }
 
-    final int dimension, x, y, z, rotation;
+    final int dimension, x, y, z, rotation, spacing;
 
-    DysonLayout(int dimension, int x, int y, int z, int rotation) {
+    DysonLayout(int dimension, int x, int y, int z, int rotation) {this(dimension, x, y, z, rotation, SPACING);}
+
+    DysonLayout(int dimension, int x, int y, int z, int rotation, int spacing) {
         this.dimension = dimension;
         this.x = x;
         this.y = y;
         this.z = z;
         this.rotation = rotation & 3;
+        this.spacing = spacing == EXPANDED_SPACING ? EXPANDED_SPACING : SPACING;
     }
 
     static DysonLayout atSpawn(WorldServer world, int rotation) {
         ChunkCoordinates spawn = world.getSpawnPoint();
-        return new DysonLayout(world.provider.dimensionId, spawn.posX & -SPACING, HEIGHT, spawn.posZ & -SPACING, rotation);
+        return new DysonLayout(world.provider.dimensionId, spawn.posX & -EXPANDED_SPACING, HEIGHT,
+                spawn.posZ & -EXPANDED_SPACING, rotation, EXPANDED_SPACING);
     }
 
     ChunkCoordinates at(int column, int row, int dx, int dy, int dz) {
-        int u = column * SPACING + dx, v = row * SPACING + dz;
+        int u = column * spacing + dx, v = row * spacing + dz;
         return new ChunkCoordinates(x + rotateX(u, v, rotation), y + dy, z + rotateZ(u, v, rotation));
     }
 
     Cell cell(int worldX, int worldZ) {
-        int u = rotateX(worldX - x, worldZ - z, (-rotation) & 3);
-        int v = rotateZ(worldX - x, worldZ - z, (-rotation) & 3);
-        return new Cell(Math.floorDiv(u + SPACING / 2, SPACING), Math.floorDiv(v + SPACING / 2, SPACING),
-                Math.floorMod(u + SPACING / 2, SPACING) - SPACING / 2,
-                Math.floorMod(v + SPACING / 2, SPACING) - SPACING / 2);
+        int u = localX(worldX - x, worldZ - z), v = localZ(worldX - x, worldZ - z);
+        int half = spacing / 2;
+        return new Cell(Math.floorDiv(u + half, spacing), Math.floorDiv(v + half, spacing),
+                Math.floorMod(u + half, spacing) - half, Math.floorMod(v + half, spacing) - half);
     }
+
+    int localX(int dx, int dz) {return rotateX(dx, dz, (-rotation) & 3);}
+    int localZ(int dx, int dz) {return rotateZ(dx, dz, (-rotation) & 3);}
 
     private static int rotateX(int u, int v, int rotation) {
         switch (rotation) {

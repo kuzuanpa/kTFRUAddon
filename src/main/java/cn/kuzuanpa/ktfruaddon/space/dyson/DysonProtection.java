@@ -3,6 +3,7 @@ package cn.kuzuanpa.ktfruaddon.space.dyson;
 import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import net.minecraft.util.Facing;
 import net.minecraftforge.common.util.BlockSnapshot;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.world.BlockEvent;
@@ -11,7 +12,7 @@ import net.minecraftforge.event.world.ExplosionEvent;
 public final class DysonProtection {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void breakBlock(BlockEvent.BreakEvent event) {
-        if (event.block == DysonNodeBlock.INSTANCE || !DysonProjects.permitsStellarEdit(event.world, event.x, event.y, event.z)) {
+        if (DysonNodeBlock.isStructure(event.block) || !DysonProjects.permitsStellarEdit(event.world, event.x, event.y, event.z)) {
             event.setCanceled(true);
         }
     }
@@ -29,7 +30,7 @@ public final class DysonProtection {
     }
 
     private static boolean allowed(BlockSnapshot snapshot) {
-        return snapshot.getReplacedBlock() != DysonNodeBlock.INSTANCE
+        return !DysonNodeBlock.isStructure(snapshot.getReplacedBlock())
                 && DysonProjects.permitsStellarEdit(snapshot.getWorld(), snapshot.x, snapshot.y, snapshot.z);
     }
 
@@ -38,14 +39,18 @@ public final class DysonProtection {
         if (event.world.isRemote || event.action == PlayerInteractEvent.Action.RIGHT_CLICK_AIR
                 || !DysonLayout.isStellar(event.world)) return;
         if (DysonProjects.permitsStellarEdit(event.world, event.x, event.y, event.z)) return;
-        // The protected floor may be clicked to place equipment inside an open core.
+        // Cabin walls and floor support fittings on the editable side.
         if (event.action == PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK
-                && event.world.getBlock(event.x, event.y, event.z) == DysonNodeBlock.INSTANCE) {
-            if (event.world.getBlockMetadata(event.x, event.y, event.z) == DysonLayout.DOCK) {
+                && DysonNodeBlock.isStructure(event.world.getBlock(event.x, event.y, event.z))) {
+            int kind = event.world.getBlockMetadata(event.x, event.y, event.z);
+            if (kind == DysonLayout.DOCK || kind == DysonLayout.HATCH_CONTROL
+                    || event.world.getBlock(event.x, event.y, event.z) == DysonNodeBlock.TRANSIT) {
                 event.useItem = Event.Result.DENY;
                 return;
             }
-            if (event.face == 1 && DysonProjects.permitsStellarEdit(event.world, event.x, event.y + 1, event.z)) return;
+            if (event.face >= 0 && event.face < 6 && DysonProjects.permitsStellarEdit(event.world,
+                    event.x + Facing.offsetsXForSide[event.face], event.y + Facing.offsetsYForSide[event.face],
+                    event.z + Facing.offsetsZForSide[event.face])) return;
         }
         event.setCanceled(true);
     }
@@ -53,6 +58,6 @@ public final class DysonProtection {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void explosion(ExplosionEvent.Detonate event) {
         if (event.world.isRemote) return;
-        event.getAffectedBlocks().removeIf(pos -> event.world.getBlock(pos.chunkPosX, pos.chunkPosY, pos.chunkPosZ) == DysonNodeBlock.INSTANCE);
+        event.getAffectedBlocks().removeIf(pos -> DysonNodeBlock.isStructure(event.world.getBlock(pos.chunkPosX, pos.chunkPosY, pos.chunkPosZ)));
     }
 }

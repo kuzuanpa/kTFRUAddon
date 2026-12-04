@@ -10,6 +10,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.Facing;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.Teleporter;
 import net.minecraft.world.World;
@@ -49,19 +50,107 @@ public final class DysonDocking {
 
     public static void requestReturn(EntityPlayerMP player, int x, int y, int z) {
         DysonProjects projects = DysonProjects.get();
-        if (projects == null) return;
-        Passage passage = projects.docking().passages.get(player.getUniqueID());
-        if (passage == null || passage.state != State.VISITING || DysonLayout.stellarId(player.worldObj) != passage.star) return;
+        Passage passage = visitor(projects, player);
+        if (passage == null) return;
         DysonConstruction construction = projects.construction(passage.star);
-        DysonConstruction.Node node = construction.nodes.get(passage.index);
-        if (node == null || !node.open()) return;
-        ChunkCoordinates terminal = construction.position(node, 2, 1, 0);
-        if (x != terminal.posX || y != terminal.posY || z != terminal.posZ
-                || player.getDistanceSq(x + 0.5, y + 0.5, z + 0.5) > 36) return;
+        DysonConstruction.Node node = interactionNode(construction, player, x, y, z);
+        if (node == null || !samePosition(construction.terminal(node), x, y, z)) return;
+        scheduleReturn(projects, player, passage, node);
+    }
+
+    private static void scheduleReturn(DysonProjects projects, EntityPlayerMP player, Passage passage, DysonConstruction.Node node) {
+        passage.index = node.index;
         passage.state = State.RETURNING;
         passage.due = projects.clock() + TRAVEL_TICKS;
         projects.markDirty();
         notify(player, "returning");
+    }
+
+    static void requestLink(EntityPlayerMP player, int x, int y, int z, int side) {
+        DysonProjects projects = DysonProjects.get();
+        Passage passage = visitor(projects, player);
+        if (passage == null) return;
+        DysonConstruction construction = projects.construction(passage.star);
+        DysonConstruction.Node node = interactionNode(construction, player, x, y, z);
+        if (node == null) return;
+        DysonSchematic schematic = node.templateVersion > 0 ? construction.template(node) : null;
+        int direction = 0;
+        if (samePosition(construction.terminal(node), x, y, z)) {
+            if (schematic != null && schematic.hasWallLinks()) {
+                scheduleReturn(projects, player, passage, node);
+                return;
+            }
+        } else {
+            if (schematic == null) return;
+            DysonLayout.Cell cell = construction.layout.cell(x, z);
+            direction = schematic.linkDirection(cell.x, y - construction.layout.y, cell.z);
+            if (direction < 0) return;
+        }
+        int dx, dz;
+        if (direction == 0) {
+            if (side < 2 || side > 5) {
+                notify(player, "link_face");
+                return;
+            }
+            dx = construction.layout.localX(Facing.offsetsXForSide[side], Facing.offsetsZForSide[side]);
+            dz = construction.layout.localZ(Facing.offsetsXForSide[side], Facing.offsetsZForSide[side]);
+        } else {
+            dx = Facing.offsetsXForSide[direction];
+            dz = Facing.offsetsZForSide[direction];
+        }
+        int next = DysonConnections.next(projects.sphere(passage.star), node.index, dx, dz);
+        if (next < 0) {
+            notify(player, "link_missing");
+            return;
+        }
+        Anchor arrival = destination(projects, passage.star, next, true);
+        if (arrival == null) {
+            notify(player, "link_closed");
+            return;
+        }
+        passage.index = next;
+        projects.markDirty();
+        transfer(player, arrival, (WorldServer) player.worldObj);
+        notify(player, "link_arrived");
+    }
+
+    static void requestLift(EntityPlayerMP player, int x, int y, int z) {
+        DysonProjects projects = DysonProjects.get();
+        Passage passage = visitor(projects, player);
+        if (passage == null) return;
+        DysonConstruction construction = projects.construction(passage.star);
+        DysonConstruction.Node node = interactionNode(construction, player, x, y, z);
+        if (node == null) return;
+        ChunkCoordinates target = construction.liftDestination(node, x, y, z, player.isSneaking());
+        if (target == null) {
+            notify(player, "lift_end");
+            return;
+        }
+        if (!safe(player.worldObj, target.posX, target.posY, target.posZ)) {
+            notify(player, "lift_blocked");
+            return;
+        }
+        transfer(player, new Anchor(player.dimension, target.posX, target.posY, target.posZ), (WorldServer) player.worldObj);
+    }
+
+    private static Passage visitor(DysonProjects projects, EntityPlayerMP player) {
+        if (projects == null || player.ridingEntity != null || player.riddenByEntity != null
+                || !(player.worldObj instanceof WorldServer)) return null;
+        Passage passage = projects.docking().passages.get(player.getUniqueID());
+        return passage != null && passage.state == State.VISITING && DysonLayout.stellarId(player.worldObj) == passage.star
+                && projects.canLaunch(passage.star, player.getUniqueID()) ? passage : null;
+    }
+
+    private static DysonConstruction.Node interactionNode(DysonConstruction construction, EntityPlayerMP player, int x, int y, int z) {
+        if (construction == null || construction.layout == null || player.dimension != construction.layout.dimension
+                || player.getDistanceSq(x + 0.5, y + 0.5, z + 0.5) > 36) return null;
+        DysonConstruction.Node target = construction.nodeAt(x, z);
+        DysonConstruction.Node current = construction.nodeAt(MathHelper.floor_double(player.posX), MathHelper.floor_double(player.posZ));
+        return target != null && target == current && target.open() ? target : null;
+    }
+
+    private static boolean samePosition(ChunkCoordinates pos, int x, int y, int z) {
+        return pos.posX == x && pos.posY == y && pos.posZ == z;
     }
 
     void tick(DysonProjects projects, EntityPlayerMP player) {
@@ -76,10 +165,18 @@ public final class DysonDocking {
                 passage.state = State.VISITING;
                 projects.markDirty();
             }
+            int x = MathHelper.floor_double(player.posX), y = MathHelper.floor_double(player.posY), z = MathHelper.floor_double(player.posZ);
             boolean valid = admitted && passage.state != State.OUTBOUND && projects.canLaunch(star, id)
-                    && destination(projects, star, passage.index, false) != null
-                    && construction.walkable(MathHelper.floor_double(player.posX), MathHelper.floor_double(player.posY),
-                    MathHelper.floor_double(player.posZ));
+                    && construction.layout != null && construction.layout.dimension == player.dimension
+                    && construction.walkable(x, y, z);
+            if (valid) {
+                int current = construction.nodeAt(x, z).index;
+                valid = destination(projects, star, current, false) != null;
+                if (valid && passage.index != current) {
+                    passage.index = current;
+                    projects.markDirty();
+                }
+            }
             if (!valid || projects.clock() % 20 == 0 && !projects.safeEnvironment(player)) {
                 notify(player, "evacuated");
                 if (!player.capabilities.isCreativeMode && player.getHealth() > 4) player.attackEntityFrom(STELLAR_HEAT, 2);
@@ -114,7 +211,12 @@ public final class DysonDocking {
         transfer(player, destination, net.minecraftforge.common.DimensionManager.getWorld(destination.dimension));
         passage.state = State.VISITING;
         projects.markDirty();
-        notify(player, "arrived");
+        DysonConstruction.Node node = projects.construction(passage.star).nodes.get(passage.index);
+        notify(player, node.templateVersion >= DysonSchematic.WALL_TRANSIT_VERSION ? "arrived_wall_links"
+                : node.templateVersion >= 2 ? "arrived_link" : node.templateVersion == 1 ? "arrived_airlock" : "arrived");
+        if (node.type == 2 && node.templateVersion > 0 && projects.construction(passage.star).template(node).indoorOnly) {
+            notify(player, "maintenance_vacuum");
+        }
     }
 
     private static boolean atDeparture(EntityPlayerMP player, Passage passage) {
@@ -132,13 +234,13 @@ public final class DysonDocking {
         if (node == null || !node.open()) return null;
         WorldServer world = DysonLayout.world(star, construction.layout.dimension, load);
         if (world == null || world.provider.dimensionId != construction.layout.dimension) return null;
-        boolean damaged = load ? !construction.complete(world, node)
-                : construction.platformLoaded(world, node) && !construction.platform(world, node);
+        if (load) construction.loadPlatform(world, node);
+        boolean damaged = (load || construction.platformLoaded(world, node)) && !construction.platform(world, node);
         if (damaged) {
             projects.damageNode(star, node);
             return null;
         }
-        ChunkCoordinates pos = construction.position(node, 0, 1, 0);
+        ChunkCoordinates pos = construction.landing(node);
         return new Anchor(world.provider.dimensionId, pos.posX, pos.posY, pos.posZ);
     }
 
@@ -228,7 +330,8 @@ public final class DysonDocking {
     private enum State {OUTBOUND, VISITING, RETURNING, ARRIVING}
 
     private static final class Passage {
-        final int star, index;
+        final int star;
+        int index;
         final UUID station;
         final Anchor dock, base;
         long due;

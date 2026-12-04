@@ -162,7 +162,7 @@ public class ResearchRecipes {
         recipeMaps.ResearchAssembler.addRecipe1(T, 16, 128, empty, MT.Xe.gas(U, T), NF, IL.Comp_Laser_Gas_Xe.get(1));
         recipeMaps.ResearchAssembler.addRecipe1(T, 16, 128, empty, MT.HeNe.gas(U, T), NF, IL.Comp_Laser_Gas_HeNe.get(1));
         recipeMaps.ResearchAssembler.addRecipe1(T, 16, 128, empty, MT.CO.gas(U, T), NF, IL.Comp_Laser_Gas_CO.get(1));
-        recipeMaps.Assembler.addRecipe1(T, 16, 128, empty, MT.CO2.gas(U, T), NF, IL.Comp_Laser_Gas_CO2.get(1));
+        recipeMaps.ResearchAssembler.addRecipe1(T, 16, 128, empty, MT.CO2.gas(U, T), NF, IL.Comp_Laser_Gas_CO2.get(1));
     }
 
     private static void add(ItemStack aOutput, long aEUt, long aDuration, ItemStack... aInputs) {

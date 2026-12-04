@@ -56,6 +56,7 @@ import cn.kuzuanpa.ktfruaddon.tile.multiblock.miner.OilMiner;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.parts.*;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.research.ElectronMicroscope;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.research.EarlyResearchAssembler;
+import cn.kuzuanpa.ktfruaddon.tile.multiblock.research.EnergyResearchStation;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.research.OpticalMicroscope;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.research.ResearchAssembler;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.research.QuantumStateAnalysisStation;
@@ -97,6 +98,7 @@ import gregtech.tileentity.energy.reactors.MultiTileEntityReactorRodProduct;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Items;
+import net.minecraft.nbt.NBTTagCompound;
 import vazkii.botania.common.lib.LibOreDict;
 
 import static cn.kuzuanpa.ktfruaddon.EnvironmentHelper.*;
@@ -150,8 +152,18 @@ public class tileEntityInit0 {
         aMat = MT.Fe;                  kRegistry0.add("Research Database item"                           , "ktfruaddon: Energy",  9814, 1304, ResearchDatabaseItem.class  , aMat.mToolQuality, 16, tWireBlock , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,  6.5F, NBT_RESISTANCE,  6.5F, NBT_OUTPUT, 512 ,NBT_ENERGY_EMITTED, TD.Energy.EU), "IPI", "IHI", "IPI", 'I', OP.plate.dat(ANY.Iron), 'P', Items.paper, 'H', net.minecraft.init.Blocks.hopper);
         aMat = MT.Fe;                  kRegistry0.add("Research Database online"                         , "ktfruaddon: Energy",  9815, 1304, ResearchDatabaseOnline.class  , aMat.mToolQuality, 16, tWireBlock , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,  6.5F, NBT_RESISTANCE,  6.5F, NBT_OUTPUT, 512 ,NBT_ENERGY_EMITTED, TD.Energy.EU), "IPM", "PDP", "IRI", 'I', OP.plate.dat(ANY.Iron), 'P', Items.paper, 'M', kRegistry0.getItem(9810), 'D', kRegistry0.getItem(9814), 'R', Items.redstone);
 
-        //9900-9999, Reactor Rods
+        kRegistry0.add("Fluid Research Table", "ktfruaddon: Research", ResearchTableFluid.ID, 1304, ResearchTableFluid.class, MT.Bronze.mToolQuality, 16, tWireBlock,
+                UT.NBT.make(NBT_MATERIAL, MT.Bronze, NBT_HARDNESS, 6.5F, NBT_RESISTANCE, 6.5F),
+                "PGP", "TMT", "PRP", 'P', OP.plate.dat(MT.Bronze), 'G', Items.paper, 'T', OP.pipeSmall.dat(MT.Bronze),
+                'M', OP.casingMachine.dat(MT.Bronze), 'R', Items.redstone);
+
+        //9900-9999, Reactor Rods and Attachments
         aMat = MT.StainlessSteel;       kRegistry0.add("Reactor Attachment Neutron Liquid Breeder"       , "ktfruaddon: Energy",  9970, 1304, NuclearAttachmentNeutronLiquidBreeder.class  , aMat.mToolQuality, 16, tWireBlock , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,  6.5F, NBT_RESISTANCE,  6.5F, NBT_OUTPUT, 512 ,NBT_ENERGY_EMITTED, TD.Energy.EU));
+        kRegistry0.add("Reactor Attachment Neutron Converter", "ktfruaddon: Energy", NuclearAttachmentNeutronConverter.ID, 1304,
+                NuclearAttachmentNeutronConverter.class, MT.StainlessSteel.mToolQuality, 16, tWireBlock,
+                UT.NBT.make(NBT_MATERIAL, MT.StainlessSteel, NBT_HARDNESS, 6.5F, NBT_RESISTANCE, 6.5F),
+                "LEL", "SMS", "LCL", 'L', OP.plateDense.dat(MT.Pb), 'E', IL.Emitter_EV, 'S', IL.Sensor_EV,
+                'M', OP.casingMachine.dat(MT.StainlessSteel), 'C', IL.Circuit_Elite);
         aMat = MT.Co;                   kRegistry0.add("Co-60 Breeder Rod"                               , "ktfruaddon: Energy",  9980,  9200, MultiTileEntityReactorRodBreeder.class  , aMat.mToolQuality, 16, aMachine     , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,  10.0F, NBT_RESISTANCE,  10.0F, NBT_MAXDURABILITY,   6400000L, NBT_NUCLEAR_LOSS,  1000, NBT_VALUE, 9990));
         //aMat = MT.U_238;                kRegistry0.add("Uranium-238 Breeder Rod"                                 , "ktfruaddon: Energy",  9981,  9200, MultiTileEntityReactorRodBreeder.class  , aMat.mToolQuality, 16, aMachine     , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,  10.0F, NBT_RESISTANCE,  10.0F, NBT_MAXDURABILITY,  256000000L, NBT_NUCLEAR_LOSS,  2500, NBT_VALUE, 9991)); RM.Canner.addRecipe2(F, 16, 16, OP.bolt.mat(aMat, 4), IL.Reactor_Rod_Empty.get(1), kRegistry0.getItem());
         //aMat = MT.Li;                   kRegistry0.add("Lithium Breeder Rod"                                     , "ktfruaddon: Energy",  9982,  9200, MultiTileEntityReactorRodBreeder.class  , aMat.mToolQuality, 16, aMachine     , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,  10.0F, NBT_RESISTANCE,  10.0F, NBT_MAXDURABILITY,     640000L, NBT_NUCLEAR_LOSS,   250, NBT_VALUE, 9992)); RM.Canner.addRecipe2(F, 16, 16, OP.bolt.mat(aMat, 4), IL.Reactor_Rod_Empty.get(1), kRegistry0.getItem());
@@ -442,6 +454,11 @@ public class tileEntityInit0 {
  }
 
     /** main method is near the JVM bytecode limit. */
+    private static NBTTagCompound researchPart(OreDictMaterial material, int color) {
+        return UT.NBT.make(NBT_MATERIAL, material, NBT_HARDNESS, 6.5F, NBT_RESISTANCE, 8.0F,
+                NBT_TEXTURE, "wall", NBT_DESIGNS, 7, NBT_COLOR, color);
+    }
+
     private static void initMultiBlocks() {
 
         OreDictMaterial aMat;
@@ -583,6 +600,17 @@ public class tileEntityInit0 {
         aMat = MT.TungstenSteel;   kRegistry0.add("Catalytic Reactor (IV)"                       , "kTFRUAddon: Multiblock", 30121, 17200, CatalyticReactor.class, aMat.mToolQuality, 16, aMachine, UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS, 12.0F, NBT_RESISTANCE, 14.0F, NBT_TEXTURE, "mixer", NBT_INPUT, 8192, NBT_INPUT_MIN, 1024, NBT_INPUT_MAX, 16384, NBT_ENERGY_ACCEPTED, TD.Energy.EU, NBT_RECIPEMAP, recipeMaps.CatalyticReactor, NBT_OVERCLOCKING_LOSS, 8, NBT_INV_SIDE_AUTO_IN, SIDE_LEFT, NBT_INV_SIDE_AUTO_OUT, SIDE_RIGHT, NBT_TANK_SIDE_AUTO_IN, SIDE_UP, NBT_TANK_SIDE_AUTO_OUT, SIDE_DOWN));
 
 
+        kRegistry0.add("Basic Energy Research Station", "ktfruaddon: Research", EnergyResearchStation.BASIC_ID, 17200,
+                EnergyResearchStation.class, MT.Bronze.mToolQuality, 16, aMachine,
+                UT.NBT.make(NBT_MATERIAL, MT.Bronze, NBT_HARDNESS, 6.5F, NBT_RESISTANCE, 6.5F),
+                "PGP", "CMC", "PRP", 'P', OP.plate.dat(MT.Bronze), 'G', OP.plate.dat(MT.Glass),
+                'C', OP.wireFine.dat(MT.Cu), 'M', OP.casingMachine.dat(MT.Bronze), 'R', Items.redstone);
+        kRegistry0.add("Advanced Energy Research Station", "ktfruaddon: Research", EnergyResearchStation.ADVANCED_ID, 17200,
+                EnergyResearchStation.class, MT.StainlessSteel.mToolQuality, 16, aMachine,
+                UT.NBT.make(NBT_MATERIAL, MT.StainlessSteel, NBT_HARDNESS, 8.0F, NBT_RESISTANCE, 12.0F),
+                "PCP", "SBS", "PCP", 'P', OP.plate.dat(MT.StainlessSteel), 'C', IL.Circuit_Advanced, 'S', IL.Sensor_HV,
+                'B', kRegistry0.getItem(EnergyResearchStation.BASIC_ID));
+
         //parts
         aMat = MT.Trinaquadalloy;
         kRegistry0.add("Nuclear-Scale Stabilizer", "kTFRUAddon: Multiblock", 30091, 17200, CommonPart.class, aMat.mToolQuality, 16, aMachine, UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS, 22.0F, NBT_RESISTANCE, 24.0F, NBT_TEXTURE, "wall", NBT_DESIGNS, 7, CommonPart.NBT_OVERLAY_TEXTURE, "strong_matter/nuclear_stabilizer"));
@@ -721,6 +749,38 @@ public class tileEntityInit0 {
         kRegistry0.add("Managed Casing", "kTFRUAddon: Multiblock", ExampleManagedStructure.WALL, 17200, ManagedStructurePart.class, aMat.mToolQuality, 64, aMachine, UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS, 5.0F, NBT_RESISTANCE, 10.0F, NBT_TEXTURE, "wall"));
         kRegistry0.add("Managed EU Input Terminal", "kTFRUAddon: Multiblock", ExampleManagedStructure.INPUT, 17200, ManagedStructurePart.class, aMat.mToolQuality, 64, aMachine, UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS, 5.0F, NBT_RESISTANCE, 10.0F, NBT_TEXTURE, "wall", NBT_COLOR, 0x57A9DF));
         kRegistry0.add("Managed EU Output Terminal", "kTFRUAddon: Multiblock", ExampleManagedStructure.OUTPUT, 17200, ManagedStructurePart.class, aMat.mToolQuality, 64, aMachine, UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS, 5.0F, NBT_RESISTANCE, 10.0F, NBT_TEXTURE, "wall", NBT_COLOR, 0xDA9158));
+
+        kRegistry0.add("Bronze Research Casing", "ktfruaddon: Research", EnergyResearchStation.BASIC_CASING, 17200,
+                CommonPart.class, MT.Bronze.mToolQuality, 64, aMachine, researchPart(MT.Bronze, 0xBF8048),
+                "wPP", "hPP", 'P', OP.plate.dat(MT.Bronze));
+        kRegistry0.add("Shielded Research Casing", "ktfruaddon: Research", EnergyResearchStation.ADVANCED_CASING, 17200,
+                CommonPart.class, MT.StainlessSteel.mToolQuality, 64, aMachine, researchPart(MT.StainlessSteel, 0x9099A2),
+                "wPL", "hLP", 'P', OP.plate.dat(MT.StainlessSteel), 'L', OP.plate.dat(MT.Pb));
+        kRegistry0.add("Electrical Research Input (EU)", "ktfruaddon: Research", EnergyResearchStation.EU_PORT, 17200,
+                CommonPart.class, MT.Bronze.mToolQuality, 16, aMachine, researchPart(MT.Bronze, 0xC6813C),
+                "WRW", "WBW", 'W', OP.wireGt01.dat(MT.Cu), 'R', Items.redstone, 'B', kRegistry0.getItem(EnergyResearchStation.BASIC_CASING));
+        kRegistry0.add("Rotational Research Input (RU)", "ktfruaddon: Research", EnergyResearchStation.RU_PORT, 17200,
+                CommonPart.class, MT.Bronze.mToolQuality, 16, aMachine, researchPart(MT.Bronze, 0x95745E),
+                "GSG", "wBh", 'G', OP.gearGtSmall.dat(MT.Bronze), 'S', OP.stickLong.dat(MT.Steel), 'B', kRegistry0.getItem(EnergyResearchStation.BASIC_CASING));
+        kRegistry0.add("Optical Research Input (LU)", "ktfruaddon: Research", EnergyResearchStation.LU_PORT, 17200,
+                CommonPart.class, MT.Bronze.mToolQuality, 16, aMachine, researchPart(MT.Bronze, 0xE9C54A),
+                "FGF", "FBF", 'F', OP.foil.dat(MT.Ag), 'G', OP.plate.dat(MT.Glass), 'B', kRegistry0.getItem(EnergyResearchStation.BASIC_CASING));
+        kRegistry0.add("Magnetic Research Input (MU)", "ktfruaddon: Research", EnergyResearchStation.MU_PORT, 17200,
+                CommonPart.class, MT.StainlessSteel.mToolQuality, 16, aMachine, researchPart(MT.StainlessSteel, 0xC05252),
+                "WCW", "WBW", 'W', OP.wireGt02.dat(MT.Cu), 'C', OP.stickLong.dat(MT.NeodymiumMagnetic), 'B', kRegistry0.getItem(EnergyResearchStation.ADVANCED_CASING));
+        kRegistry0.add("Cooling Research Input (CU)", "ktfruaddon: Research", EnergyResearchStation.CU_PORT, 17200,
+                CommonPart.class, MT.StainlessSteel.mToolQuality, 16, aMachine, researchPart(MT.StainlessSteel, 0x79B5E4),
+                "PTP", "TBT", 'P', OP.plate.dat(MT.Al), 'T', OP.pipeSmall.dat(MT.StainlessSteel), 'B', kRegistry0.getItem(EnergyResearchStation.ADVANCED_CASING));
+        kRegistry0.add("Neutron Research Input (NU)", "ktfruaddon: Research", EnergyResearchStation.NU_PORT, 17200,
+                CommonPart.class, MT.StainlessSteel.mToolQuality, 16, aMachine, researchPart(MT.StainlessSteel, 0x52556C),
+                "PSP", "PBP", 'P', OP.plateDouble.dat(MT.Pb), 'S', IL.Sensor_HV, 'B', kRegistry0.getItem(EnergyResearchStation.ADVANCED_CASING));
+        kRegistry0.add("Quantum Research Input (QU)", "ktfruaddon: Research", EnergyResearchStation.QU_PORT, 17200,
+                CommonPart.class, MT.StainlessSteel.mToolQuality, 16, aMachine, researchPart(MT.StainlessSteel, 0x9057BD),
+                "FEF", "CBC", 'F', OP.foil.dat(MT.Pt), 'E', IL.Emitter_HV, 'C', IL.Circuit_Advanced, 'B', kRegistry0.getItem(EnergyResearchStation.ADVANCED_CASING));
+        kRegistry0.add("Time Research Input (TU)", "ktfruaddon: Research", EnergyResearchStation.TU_PORT, 17200,
+                CommonPart.class, MT.StainlessSteel.mToolQuality, 16, aMachine, researchPart(MT.StainlessSteel, 0xCD713E),
+                "QCQ", "PBP", 'Q', OP.gem.dat(MT.NetherQuartz), 'C', Items.clock, 'P', OP.plate.dat(MT.W),
+                'B', kRegistry0.getItem(EnergyResearchStation.ADVANCED_CASING));
 
         aMat = MT.StainlessSteel; kRegistry0.add("Dust Storage Cell", "kTFRUAddon: Multiblock", 31209, 17200, aClass, aMat.mToolQuality, 64, aMachine, UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS, 6.0F, NBT_RESISTANCE, 6.0F, NBT_TEXTURE, "wall", NBT_DESIGNS, 7), "PHP", "CMC", "PwP", 'P', OP.plate.dat(aMat), 'H', net.minecraft.init.Blocks.hopper, 'C', OD_CIRCUITS[1], 'M', OP.casingMachine.dat(aMat));
 

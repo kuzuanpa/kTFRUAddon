@@ -20,7 +20,7 @@ public final class StrongMatterTheory {
     public static void init() {
         recipeMaps.SubquantumInterferometry.addRecipeX(F, 8192, 2400,
                 ST.array(OP.foil.mat(matList.EtchedGold.mat, 1),
-                        ItemList.Proton.get(8),
+                        prefixList.AnalyticalPureDust.mat(MT.U_238, 8),
                         ItemList.Neutron.get(8),
                         prefixList.AbsolutelyPureDust.mat(MT.Nq_522, 4)),
                 ItemList.NuclearBindingResponseData.get(4));

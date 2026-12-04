@@ -77,9 +77,9 @@ public class Fusion {
                 FL.array(MT.D.gas(4 * U, T)), FL.array(MT.He.gas(U100, F)), ItemList.DenseGraphenePrecursor.get(1)).setSpecialNumber(150000000L);
 
         // R04: 900M LU stays below the industrial chamber's 983,040,000 LU
-        // peak while remaining exclusive to that chamber. The alpha particle is
-        // a non-recoverable trigger, not a source of energy or common matter.
-        recipeMaps.LaserFusion.addRecipeX(F, 32768, 1, ST.array(ItemList.LaserTargetBismuth.get(1), ItemList.Alpha_Particle.get(1)),
+        // peak while remaining exclusive to that chamber. Seed the target with
+        // neutrons recovered from the industrial chamber's D-T shots.
+        recipeMaps.LaserFusion.addRecipeX(F, 32768, 1, ST.array(ItemList.LaserTargetBismuth.get(1), ItemList.Neutron.get(4)),
                 FL.array(MT.D.gas(8 * U, T)), FL.array(MT.He.gas(U100, F)), ItemList.SuperheavyNuclidePrecursor.get(1)).setSpecialNumber(900000000L);
 
         // R03/R04 refinement loop. Each fusion product has an explicit, limited
@@ -91,13 +91,13 @@ public class Fusion {
                 FL.array(MT.SolderingAlloy.liquid(U4, F)), ZL_FS, ItemList.QuantumControlElement.get(1));
         recipeMaps.CVD.addRecipeX(F, 8192, 1200, ST.array(ItemList.DenseGraphenePrecursor.get(1)),
                 FL.array(MT.H.gas(4 * U, T)), ZL_FS, OP.foil.mat(MT.Graphene, 1));
-        recipeMaps.Assembler.addRecipeX(F, 32768, 1200,
+        recipeMaps.Assembler.addRecipeX(F, 8192, 1200,
                 ST.array(ItemList.SuperheavyNuclidePrecursor.get(1), ItemList.NuclearTargetSubstrate.get(1), ItemList.MetastableTantalum.get(1)),
                 FL.array(MT.SolderingAlloy.liquid(U8, F)), ZL_FS, ItemList.NaquadriaPrecursor.get(1));
         // The final refinement is deliberately expensive but yields a full dust,
         // so this route stays competitive with the native Naquadria source while
         // still being gated by the whole precursor chain.
-        recipeMaps.HeatMixer.addRecipeX(F, 32768, 2400,
+        recipeMaps.HeatMixer.addRecipeX(F, 8192, 2400,
                 ST.array(ItemList.NaquadriaPrecursor.get(1), ItemList.QuantumControlElement.get(1)),
                 FL.array(MT.He.gas(4 * U, T)), ZL_FS, OP.dust.mat(MT.Nq_522, 1));
 
@@ -134,7 +134,7 @@ public class Fusion {
                 FL.array(MT.SolderingAlloy.liquid(U4, F)), ZL_FS, GTTileEntityRegistry.ktfruaddon.getItem(31060));
         recipeMaps.Assembler.addRecipeX(F, 8192, 600, ST.array(OP.casingMachine.mat(MT.Ti, 2), OP.pipeSmall.mat(MT.Ti, 4), OP.plate.mat(MT.Ta, 2)),
                 FL.array(MT.SolderingAlloy.liquid(U4, F)), ZL_FS, GTTileEntityRegistry.ktfruaddon.getItem(31061));
-        recipeMaps.Assembler.addRecipeX(F, 32768, 1200, ST.array(OP.casingMachine.mat(MT.Os, 2), OP.plateDense.mat(MT.Os, 2), OP.wireFine.mat(MT.Pt, 32)),
+        recipeMaps.Assembler.addRecipeX(F, 8192, 1200, ST.array(OP.casingMachine.mat(MT.Os, 2), OP.plateDense.mat(MT.Os, 2), OP.wireFine.mat(MT.Pt, 32)),
                 FL.array(MT.SolderingAlloy.liquid(U8, F)), ZL_FS, GTTileEntityRegistry.ktfruaddon.getItem(31062));
         recipeMaps.Assembler.addRecipeX(F, 8192, 600, ST.array(OP.plateDense.mat(MT.Pb, 4), OP.plate.mat(MT.TungstenSteel, 2), OP.foil.mat(MT.Li, 8)),
                 FL.array(MT.SolderingAlloy.liquid(U4, F)), ZL_FS, GTTileEntityRegistry.ktfruaddon.getItem(31063));
