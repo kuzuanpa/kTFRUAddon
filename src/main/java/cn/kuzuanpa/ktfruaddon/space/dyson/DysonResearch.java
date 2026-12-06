@@ -19,7 +19,7 @@ import static cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects.writeUuid;
 
 public final class DysonResearch {
     public static final int PROBE = 74, TELEMETRY = 75, CLOUD = 76, STRUCTURE = 77, OPERATIONS = 78, RESIDENCE = 79, FIELD_RESEARCH = 80;
-    public static final int MONITOR = 32750, PACKAGER = 32751, LAUNCHER = 32752, RECEIVER = 32753, ASSEMBLER = 32754, DOCK = 32755, CONVERTER = 32756, LIGHT_PORT = 32757, RADIATOR = 32758, TRIAL_CHAMBER = 32759;
+    public static final int CONSOLE = 32750, PACKAGER = 32751, LAUNCHER = 32752, RECEIVER = 32753, DOCK = 32755, CONVERTER = 32756, LIGHT_PORT = 32757, RADIATOR = 32758;
 
     private DysonResearch() {}
 

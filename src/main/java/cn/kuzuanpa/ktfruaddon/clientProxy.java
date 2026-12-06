@@ -16,7 +16,7 @@
 package cn.kuzuanpa.ktfruaddon;
 
 import cn.kuzuanpa.ktfruaddon.api.client.fx.FxRenderBlockOutline;
-import cn.kuzuanpa.ktfruaddon.client.gui.ContainerClientDysonSphereMonitor;
+import cn.kuzuanpa.ktfruaddon.client.gui.ContainerClientDysonSphereConsole;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonMonitorNetwork;
 import cn.kuzuanpa.ktfruaddon.client.gui.ContainerClientDysonLaunch;
 import cn.kuzuanpa.ktfruaddon.client.gui.ContainerClientDysonNodeStation;
@@ -64,7 +64,7 @@ public class clientProxy extends commonProxy {
         super.preInit(event);
         if (DysonMonitorNetwork.isAvailable()) {
             ((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager())
-                    .registerReloadListener(manager -> ContainerClientDysonSphereMonitor.invalidateStarModel());
+                    .registerReloadListener(manager -> ContainerClientDysonSphereConsole.invalidateStarModel());
         }
         PacketUUIDAssignedData.typeMap.put((byte) 2, clientProxy::openResearchTreeGUI);
     }
@@ -87,8 +87,8 @@ public class clientProxy extends commonProxy {
     protected void receiveDysonSnapshot(DysonMonitorNetwork.Snapshot snapshot) {
         Minecraft mc = Minecraft.getMinecraft();
         mc.func_152344_a(() -> {
-            if (mc.currentScreen instanceof ContainerClientDysonSphereMonitor) {
-                ((ContainerClientDysonSphereMonitor) mc.currentScreen).receive(snapshot);
+            if (mc.currentScreen instanceof ContainerClientDysonSphereConsole) {
+                ((ContainerClientDysonSphereConsole) mc.currentScreen).receive(snapshot);
             } else if (mc.currentScreen instanceof ContainerClientDysonLaunch) {
                 ((ContainerClientDysonLaunch) mc.currentScreen).receive(snapshot);
             } else if (mc.currentScreen instanceof ContainerClientDysonNodeStation) {

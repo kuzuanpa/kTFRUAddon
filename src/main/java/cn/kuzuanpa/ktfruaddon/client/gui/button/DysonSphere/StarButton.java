@@ -25,28 +25,29 @@ import org.lwjgl.opengl.GL11;
 import static cn.kuzuanpa.ktfruaddon.ktfruaddon.MOD_ID;
 
 public class StarButton extends CommonGuiButton {
-    ResourceLocation textures=new ResourceLocation(MOD_ID,"textures/gui/DysonSphere/star.png");
-    public int starID;
-    public float[] color;
-    public StarButton(int id, int xPos, int yPos, String displayText,float[] color,int starID) {
-        super(id, xPos, yPos,64,64,displayText);
-        this.color=color;
-        this.starID=starID;
-    }
-    public void drawButton(Minecraft mc, int p_146112_2_, int p_146112_3_) {
-        if (this.visible) {
-            GL11.glPushMatrix();
-            this.drawString(mc.fontRenderer,this.displayString,this.xPosition+8,this.yPosition,0xFFFFFF);
-            GL11.glEnable(GL11.GL_BLEND);
-            mc.getTextureManager().bindTexture(textures);
-            GL11.glColor4f(color[0],color[1],color[2],0.9F);
-            GL11.glTranslatef(width*0.25F,height*0.25F+yPosition,0);
-            GL11.glScalef(0.25F,0.25F,0);
+    public static final int HEIGHT = 44;
+    private static final ResourceLocation TEXTURES = new ResourceLocation(MOD_ID, "textures/gui/DysonSphere/star.png");
+    public final int starID;
+    private final float[] color;
 
-            GL11.glTranslatef(-width,-height-yPosition,0);
-            this.drawTexturedModalRect(xPosition, yPosition, 0, 0, 256, 256);
-            GL11.glDisable(GL11.GL_BLEND);
-            GL11.glPopMatrix();
-        }
+    public StarButton(int id, int x, int y, String name, float[] color, int starID) {
+        super(id, x, y, 64, HEIGHT, name);
+        this.color = color;
+        this.starID = starID;
+    }
+
+    @Override public void drawButton(Minecraft mc, int mouseX, int mouseY) {
+        if (!visible) return;
+        drawCenteredString(mc.fontRenderer, displayString, xPosition + width / 2, yPosition + 2, 0xFFFFFF);
+        GL11.glPushMatrix();
+        GL11.glEnable(GL11.GL_BLEND);
+        mc.getTextureManager().bindTexture(TEXTURES);
+        GL11.glColor4f(color[0], color[1], color[2], 0.9F);
+        GL11.glTranslatef(xPosition + (width - 30) / 2f, yPosition + 12, 0);
+        GL11.glScalef(30f / 256, 30f / 256, 1);
+        drawTexturedModalRect(0, 0, 0, 0, 256, 256);
+        GL11.glDisable(GL11.GL_BLEND);
+        GL11.glPopMatrix();
+        GL11.glColor4f(1, 1, 1, 1);
     }
 }

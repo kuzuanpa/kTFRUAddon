@@ -52,6 +52,12 @@ final class DysonConstruction {
                 * DysonLayout.parts(type).size() / (double) PARTS.size());
     }
 
+    static int batchSize(int type, int templateVersion) {
+        if (templateVersion == 0) return LEGACY_BATCH_SIZE;
+        if (templateVersion < 4 || type == 4) return SCHEMATIC_BATCH_SIZE;
+        return templateVersion == 4 ? ARMORED_BATCH_SIZE : SLIM_HULL_BATCH_SIZE;
+    }
+
     void updateCoverage(DysonSphere sphere) {
         Arrays.fill(coverage, 0);
         Arrays.fill(owners, -1);
@@ -69,6 +75,18 @@ final class DysonConstruction {
     }
 
     int owner(int sector) {return owners[sector];}
+
+    void absorbSails(DysonOrbit orbit, long sailTime) {
+        for (int sector = 0; sector < owners.length; sector++) {
+            if (owners[sector] >= 0) nodes.get(owners[sector]).absorbedSails += orbit.absorb(sector, sailTime);
+        }
+    }
+
+    double absorbedSails() {
+        double total = 0;
+        for (Node node : nodes.values()) total += node.absorbedSails;
+        return total;
+    }
 
     double share(int node) {return coverage[node] / (double) coverage.length;}
     double uncoveredShare() {return (coverage.length - covered) / (double) coverage.length;}
@@ -101,6 +119,16 @@ final class DysonConstruction {
         int height = y - layout.y;
         return node.templateVersion > 0 ? template(node).inCabin(cell.x, height, cell.z)
                 : height > 0 && height <= (node.type == 4 ? 48 : 24) && inCore(cell.x, cell.z, node.type);
+    }
+
+    boolean pressurized(int x, int y, int z) {
+        Node node = nodeAt(x, z);
+        if (node == null || !node.open() || node.templateVersion == 0) return false;
+        Cell cell = layout.cell(x, z);
+        int height = y - layout.y;
+        DysonSchematic schematic = template(node);
+        // The separate lower room of the maintenance node is a vacuum test chamber.
+        return (node.type != 2 || !schematic.indoorOnly || height >= 0) && schematic.inCabin(cell.x, height, cell.z);
     }
 
     boolean editable(int x, int y, int z) {
@@ -394,13 +422,12 @@ final class DysonConstruction {
         final UUID research;
         UUID buildId;
         int type;
-        long maintenanceUntil, trialTicks, trialTick = -1, trialGas;
-        double trialTemperature, fieldPeakTemperature;
+        double absorbedSails, fieldPeakTemperature;
         long fieldEU;
         boolean repairing;
         final DysonThermal thermal = new DysonThermal();
         final DysonResidence residence = new DysonResidence();
-        UUID station, receipt, serviceId;
+        UUID station, receipt;
         int cursor, paid, auditPart;
         boolean accepted, running, healthy;
         int templateVersion;
@@ -417,8 +444,7 @@ final class DysonConstruction {
             this(tag.getInteger("index"), tag.getInteger("level"), readUuid(tag, "station"), readUuid(tag, "research"), readUuid(tag, "buildId"));
             type = tag.getInteger("type");
             templateVersion = tag.hasKey("templateVersion") ? tag.getInteger("templateVersion") : tag.getBoolean("schematic") ? 1 : 0;
-            maintenanceUntil = tag.getLong("maintenanceUntil");
-            trialTicks = tag.getLong("trialTicks"); trialGas = tag.getLong("trialGas"); trialTemperature = tag.getDouble("trialTemperature");
+            absorbedSails = Math.max(0, tag.getDouble("absorbedSails"));
             repairing = tag.getBoolean("repairing");
             thermal.load(tag.getCompoundTag("thermal"));
             residence.load(tag.getCompoundTag("residence"));
@@ -428,13 +454,12 @@ final class DysonConstruction {
             running = tag.getBoolean("running");
             healthy = tag.getBoolean("healthy");
             receipt = readUuid(tag, "receipt");
-            serviceId = readUuid(tag, "serviceId");
         }
 
-        int batchSize() {
-            if (templateVersion == 0) return LEGACY_BATCH_SIZE;
-            if (templateVersion < 4 || type == 4) return SCHEMATIC_BATCH_SIZE;
-            return templateVersion == 4 ? ARMORED_BATCH_SIZE : SLIM_HULL_BATCH_SIZE;
+        int batchSize() {return DysonConstruction.batchSize(type, templateVersion);}
+
+        double lightProduction() {
+            return collecting() ? CORE_LIGHT * level / 2.0 + absorbedSails * DysonOrbit.lightPerSail() : 0;
         }
 
         boolean open() {return accepted && healthy && !repairing;}
@@ -444,8 +469,7 @@ final class DysonConstruction {
             NBTTagCompound tag = new NBTTagCompound();
             tag.setInteger("type", type);
             if (templateVersion > 0) tag.setInteger("templateVersion", templateVersion);
-            tag.setLong("maintenanceUntil", maintenanceUntil);
-            tag.setLong("trialTicks", trialTicks); tag.setLong("trialGas", trialGas); tag.setDouble("trialTemperature", trialTemperature);
+            tag.setDouble("absorbedSails", absorbedSails);
             tag.setBoolean("repairing", repairing);
             tag.setTag("thermal", thermal.save());
             tag.setTag("residence", residence.save());
@@ -460,7 +484,6 @@ final class DysonConstruction {
             writeUuid(tag, "research", research);
             writeUuid(tag, "buildId", buildId);
             if (receipt != null) writeUuid(tag, "receipt", receipt);
-            if (serviceId != null) writeUuid(tag, "serviceId", serviceId);
             return tag;
         }
     }

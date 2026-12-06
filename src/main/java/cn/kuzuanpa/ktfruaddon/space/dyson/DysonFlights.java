@@ -69,9 +69,7 @@ public final class DysonFlights {
 
     public int inTransit() {return arrivals.size();}
     public int pending() {return preparing.size();}
-    public long activeSails(long now) {return Math.round(orbit.active(now));}
     public long deployedSails() {return orbit.deployed();}
-    boolean hasActivity() {return !history.isEmpty() || !handoffs.isEmpty();}
 
     Flight reserve(Handoff batch, long now) {
         Flight flight = new Flight(nextId++, batch.station, batch.operator, batch.research, batch.cargo, batch.count,
@@ -136,18 +134,18 @@ public final class DysonFlights {
         arrivals.remove(flight);
         flight.state = State.RETURNING;
         flight.due = now + Math.max(20, now - flight.launched);
-        if (flight.cargo == SAIL) orbit.resolve(flight.count * SAILS_PER_CRATE, 0, now, now);
+        if (flight.cargo == SAIL) orbit.recordLoss(flight.count * SAILS_PER_CRATE);
         arrivals.add(flight);
         return true;
     }
 
-    Flight settle(long id, long now, boolean targetValid) {
+    Flight settle(long id, long now, long sailTime, boolean targetValid) {
         Flight flight = get(id);
         if (flight == null || (flight.state != State.IN_FLIGHT && flight.state != State.RETURNING) || flight.due > now) return flight;
         arrivals.remove(flight);
         if (flight.state == State.RETURNING || !targetValid) {
             if (flight.state != State.RETURNING && flight.cargo == SAIL) {
-                orbit.resolve(flight.count * SAILS_PER_CRATE, 0, flight.due, now);
+                orbit.recordLoss(flight.count * SAILS_PER_CRATE);
             }
             flight.state = State.RETURNED;
             flight.returnCargo = flight.count;
@@ -158,17 +156,17 @@ public final class DysonFlights {
             if (flight.cargo == MAINTENANCE) maintenancePacks += flight.count;
             if (flight.cargo == SAIL) {
                 int sails = flight.count * SAILS_PER_CRATE;
-                orbit.resolve(sails, sails, flight.due, now, flight.sector);
+                orbit.resolve(sails, sails, sailTime, sailTime, flight.sector);
             }
         }
         indexOutput(flight);
         return flight;
     }
 
-    int tick(long now, boolean targetValid, int budget) {
+    int tick(long now, long sailTime, boolean targetValid, int budget) {
         while (budget > 0 && !arrivals.isEmpty() && arrivals.peek().due <= now) {
             Flight flight = arrivals.peek();
-            settle(flight.id, now, targetValid);
+            settle(flight.id, now, sailTime, targetValid);
             --budget;
         }
         return budget;
@@ -209,13 +207,13 @@ public final class DysonFlights {
         if (flight.returnCargo == 0 && flight.returnFuel == 0) returns.remove(flight.id);
     }
 
-    boolean recordSurvey(UUID research, long now, double light, long eu) {
+    boolean recordSurvey(UUID research, long now, long sailTime, double absorbed, double light, long eu) {
         NBTTagCompound previous = surveys.get(research);
         UUID issued = previous == null ? null : readUuid(previous, "issued");
         if (previous != null && (issued == null || now - previous.getLong("tick") < SURVEY_INTERVAL)) return false;
-        if (eu <= 0 || light <= 0 || orbit.active(now) < 1) return false;
+        if (eu <= 0 || light <= 0 || orbit.active(sailTime) + absorbed < 1) return false;
         NBTTagCompound survey = new NBTTagCompound();
-        orbit.summarize(survey, now);
+        orbit.summarize(survey, now, sailTime, absorbed);
         if (survey.getDouble("lost") <= 0) return false;
         survey.setLong("tick", now);
         survey.setDouble("light", light);
@@ -249,19 +247,6 @@ public final class DysonFlights {
         NBTTagList earlier = survey.getTagList("earlier", NBT.TAG_COMPOUND);
         for (int i = 0; i < earlier.tagCount(); i++) if (batch.equals(readUuid(earlier.getCompoundTagAt(i), "issued"))) return true;
         return false;
-    }
-
-    void summarize(NBTTagCompound tag, long now) {
-        orbit.summarize(tag, now);
-        tag.setInteger("pending", pending());
-        tag.setInteger("transit", inTransit());
-        tag.setInteger("returns", returns.size());
-        NBTTagList orders = new NBTTagList();
-        for (Flight flight : history.descendingMap().values()) {
-            if (orders.tagCount() >= 6) break;
-            orders.appendTag(flight.summary());
-        }
-        tag.setTag("orders", orders);
     }
 
     NBTTagCompound save() {

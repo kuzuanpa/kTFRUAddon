@@ -18,15 +18,13 @@ public final class DysonRecipes {
     private DysonRecipes() {}
 
     public static void init() {
-        machine(DysonResearch.MONITOR, MT.StainlessSteel, 600, IL.Sensor_EV.get(2), IL.Emitter_EV.get(2), IL.Circuit_Elite.get(2));
+        machine(DysonResearch.CONSOLE, MT.StainlessSteel, 600, IL.Sensor_EV.get(2), IL.Emitter_EV.get(2), IL.Circuit_Elite.get(2));
         machine(DysonResearch.PACKAGER, MT.StainlessSteel, 800, IL.Robot_Arm_EV.get(2), IL.Electric_Piston_EV.get(2), IL.Circuit_Elite.get(2));
         machine(DysonResearch.LAUNCHER, MT.Titanium, 1200, IL.Sensor_EV.get(2), IL.Emitter_EV.get(2),
                 IL.Circuit_Elite.get(4), IL.Electric_Pump_EV.get(4), OP.plate.mat(MT.TungstenSteel, 8));
         machine(DysonResearch.RECEIVER, MT.Titanium, 1200, IL.Sensor_EV.get(4), IL.Emitter_EV.get(4),
                 ItemList.DysonGuidance.get(2), OP.lens.mat(MT.Glass, 4), IL.Circuit_Elite.get(4));
 
-        machine(DysonResearch.ASSEMBLER, MT.Titanium, 1400, IL.Robot_Arm_EV.get(4), IL.Sensor_EV.get(2),
-                IL.Electric_Piston_EV.get(2), IL.Circuit_Elite.get(4));
         machine(DysonResearch.DOCK, MT.Titanium, 1000, IL.Emitter_EV.get(2), ItemList.DysonGuidance.get(4),
                 IL.Circuit_Elite.get(2), OP.plate.mat(MT.TungstenSteel, 8));
 

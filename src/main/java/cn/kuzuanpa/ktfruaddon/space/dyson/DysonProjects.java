@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
+import java.util.function.LongSupplier;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
@@ -36,7 +37,7 @@ public final class DysonProjects extends WorldSavedData {
     private static final int FORMAT = 1;
     public static final byte FIRST_SIZE = 0;
 
-    public enum Operation {SELECT, CREATE, SET_NODE, CLEAR_NODE, ARM_RETIRE, RETIRE, BIND, QUEUE, CANCEL, COLLECT, CONFIGURE, RESUME_ASSEMBLY, TOGGLE_NODE, DEPART, MAINTAIN, REPAIR}
+    public enum Operation {SELECT, CREATE, SET_NODE, CLEAR_NODE, ARM_RETIRE, RETIRE, BIND, QUEUE, CANCEL, COLLECT, CONFIGURE, RESUME_ASSEMBLY, TOGGLE_NODE, DEPART, REPAIR}
     public enum Result {OK, NO_STAR, NO_RESEARCH, NO_PERMISSION, STALE, INVALID, HAS_CONSTRUCTION, CONFIRM, CAPACITY, BUSY, NO_CARGO, NO_FUEL, NO_OUTPUT, HANDOFF, NO_LANDING, NO_ENERGY}
 
     private final Map<Integer, Project> projects = new TreeMap<>();
@@ -45,10 +46,16 @@ public final class DysonProjects extends WorldSavedData {
     private final Set<Integer> changedBlueprints = new HashSet<>();
     private final Map<UUID, Integer> telemetryTargets = new HashMap<>();
     private final DysonDocking docking = new DysonDocking();
+    private final LongSupplier sailClock;
     private long clock;
     private boolean initialized;
 
-    public DysonProjects(String name) {super(name);}
+    public DysonProjects(String name) {this(name, System::currentTimeMillis);}
+
+    DysonProjects(String name, LongSupplier sailClock) {
+        super(name);
+        this.sailClock = sailClock;
+    }
 
     public static DysonProjects get() {
         MinecraftServer server = MinecraftServer.getServer();
@@ -69,6 +76,7 @@ public final class DysonProjects extends WorldSavedData {
         DysonNodeBlock.register();
         DysonWorkChunks.register();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new DysonProtection());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new DysonLifeSupport());
     }
 
     public static void unregisterStellarDimensions() {DysonLayout.unregisterDimensions();}
@@ -82,6 +90,10 @@ public final class DysonProjects extends WorldSavedData {
 
     public boolean isReady() {return initialized;}
     public long clock() {return clock;}
+    public long activeSails(int star) {
+        Project project = projects.get(star);
+        return project == null ? 0 : Math.round(project.flights.orbit.active(sailClock.getAsLong()) + project.construction.absorbedSails());
+    }
     public long revision(int starId) {
         Project project = projects.get(starId);
         return project == null ? 0 : project.revision;
@@ -284,7 +296,8 @@ public final class DysonProjects extends WorldSavedData {
 
     public void recordSurvey(int starId, double light, long receivedEu) {
         Project project = projects.get(starId);
-        if (project != null && project.owner != null && project.flights.recordSurvey(project.owner, clock, light, receivedEu)) changed(project);
+        if (project != null && project.owner != null && project.flights.recordSurvey(project.owner, clock, sailClock.getAsLong(),
+                project.construction.absorbedSails(), light, receivedEu)) changed(project);
     }
 
     public boolean hasSurvey(int starId, UUID batch) {
@@ -298,9 +311,10 @@ public final class DysonProjects extends WorldSavedData {
         double link = DysonOrbit.linkEfficiency(distance);
         if (link <= 0) return 0;
         Project project = projects.get(starId);
-        return project.light.remote(clock, flights.orbit, project.construction, receivedCapacity, distance);
+        return project.light.remote(clock, sailClock.getAsLong(), flights.orbit, project.construction, receivedCapacity, distance);
     }
 
+    public static long sailLifetimeMillis() {return DysonOrbit.sailLifetimeMillis();}
     public static double conversionEfficiency() {return DysonOrbit.conversion();}
     public static double receiverLightLimit(int distance) {return DysonOrbit.directCapacity() * DysonOrbit.linkEfficiency(distance);}
 
@@ -310,15 +324,23 @@ public final class DysonProjects extends WorldSavedData {
         if (project != null) {
             updateAbsorbedSails(project);
             if (project.sphere != null) tag.setTag("sphere", project.sphere.writeToNBT());
-            DysonCloud cloud = displayCloud(project);
+            long sailTime = sailClock.getAsLong();
+            DysonCloud cloud = displayCloud(project, sailTime);
             if (cloud != null) tag.setTag("cloud", cloud.writeToNBT());
-            if (project.flights.hasActivity()) project.flights.summarize(tag, clock);
             if (project.sphere != null || project.flights.structureParts > 0 || project.flights.prefabs > 0) summarizeConstruction(project, tag);
-            if (project.sphere != null) {
-                project.light.summarize(tag);
-                tag.setDouble("conversionLU", project.conversionTick >= clock - 1 ? project.conversionLU : 0);
-                tag.setLong("generatedEU", project.conversionTick >= clock - 1 ? project.generatedEU : 0);
-                tag.setDouble("wasteHeat", project.conversionTick >= clock - 1 ? project.wasteHeat : 0);
+            if (project.sphere != null && project.sphere.size == FIRST_SIZE) {
+                tag.setTag("nodeTypes", nodeTypes(project.construction.spacing()));
+            }
+            if (project.sphere != null || project.flights.deployedSails() > 0) {
+                double light = project.flights.orbit.active(sailTime) * DysonOrbit.lightPerSail(), storedHeat = 0;
+                for (DysonConstruction.Node node : project.construction.nodes.values()) {
+                    light += node.lightProduction();
+                    storedHeat += node.thermal.stored();
+                }
+                tag.setDouble("totalLight", light);
+                tag.setDouble("storedHeat", storedHeat);
+                project.summarizePower(clock, tag);
+                project.light.summarize(clock, tag);
             }
         }
         return tag;
@@ -383,10 +405,10 @@ public final class DysonProjects extends WorldSavedData {
         ++clock;
         if (!projects.isEmpty()) markDirty();
         DimensionManager dimensions = DimensionManager.getInstance();
-        boolean sailsArrived = tickFlights(dimensions);
+        long sailTime = sailClock.getAsLong();
+        boolean sailsArrived = tickFlights(dimensions, sailTime);
         for (Project project : projects.values()) {
             project.construction.expireWorkChunks(clock);
-            maintainOrbit(project);
             for (DysonConstruction.Node node : project.construction.nodes.values()) {
                 node.thermal.settleNode(clock, node.level, node.type, node.collecting());
             }
@@ -417,7 +439,7 @@ public final class DysonProjects extends WorldSavedData {
             boolean newStarObject = publishedStars.put(id, star) != star;
             if (newStarObject && !projects.containsKey(id)) importBlueprint(star);
             Project project = projects.get(id);
-            boolean cloudChanged = project != null && project.flights.orbit.publish(clock);
+            boolean cloudChanged = project != null && project.flights.orbit.publish(sailTime);
             if (project != null) updateAbsorbedSails(project);
             boolean sailsChanged = project != null && project.sphere != null && (star.dysonSphere == null
                     || !Arrays.deepEquals(project.sphere.nodesAbsorbedSails, star.dysonSphere.nodesAbsorbedSails));
@@ -425,7 +447,7 @@ public final class DysonProjects extends WorldSavedData {
             boolean hadSnapshot = star.dysonSphere != null || star.dysonCloud != null;
             star.dysonSphere = project == null || project.sphere == null
                     ? null : new DysonSphere().readFromNBT(project.sphere.writeToNBT());
-            star.dysonCloud = project == null ? null : displayCloud(project);
+            star.dysonCloud = project == null ? null : displayCloud(project, sailTime);
             if (hadSnapshot || star.dysonSphere != null || star.dysonCloud != null) {
                 PacketHandler.sendToAll(new PacketStellarInfo(id, star));
             }
@@ -433,7 +455,7 @@ public final class DysonProjects extends WorldSavedData {
         changedBlueprints.clear();
     }
 
-    private boolean tickFlights(DimensionManager dimensions) {
+    private boolean tickFlights(DimensionManager dimensions, long sailTime) {
         if (projects.isEmpty()) return false;
         List<Integer> keys = new ArrayList<>(projects.keySet());
         int start = Collections.binarySearch(keys, lastFlightStar);
@@ -444,8 +466,11 @@ public final class DysonProjects extends WorldSavedData {
             int id = keys.get((start + offset) % keys.size());
             Project project = projects.get(id);
             long deployed = project.flights.deployedSails();
-            int remaining = project.flights.tick(clock, dimensions.getStar(id) != null, budget);
-            sailsArrived |= deployed != project.flights.deployedSails();
+            int remaining = project.flights.tick(clock, sailTime, dimensions.getStar(id) != null, budget);
+            if (deployed != project.flights.deployedSails()) {
+                project.construction.absorbSails(project.flights.orbit, sailTime);
+                sailsArrived = true;
+            }
             if (remaining != budget) changed(project);
             budget = remaining;
             lastFlightStar = id;
@@ -459,26 +484,15 @@ public final class DysonProjects extends WorldSavedData {
     private void updateAbsorbedSails(Project project) {
         DysonSphere sphere = project.sphere;
         if (sphere == null) return;
-        int width = DysonSphere.lengthXFromSize[sphere.size], height = DysonSphere.lengthYFromSize[sphere.size];
-        double[] absorbed = new double[width * height];
-        for (int sector = 0; sector < DysonOrbit.SECTORS; sector++) {
-            int owner = project.construction.owner(sector);
-            DysonConstruction.Node node = project.construction.nodes.get(owner);
-            if (node != null && node.collecting() && owner >= 0 && owner < absorbed.length) absorbed[owner] += project.flights.orbit.sectorActive(sector, clock);
-        }
+        int width = DysonSphere.lengthXFromSize[sphere.size];
         for (int y = 0; y < sphere.nodesAbsorbedSails.length; y++) for (int x = 0; x < sphere.nodesAbsorbedSails[y].length; x++) {
-            sphere.setAbsorbedSails(x, y, Math.round(absorbed[y * width + x]));
+            DysonConstruction.Node node = project.construction.nodes.get(y * width + x);
+            sphere.setAbsorbedSails(x, y, node == null ? 0 : Math.round(node.absorbedSails));
         }
     }
 
-    private DysonCloud displayCloud(Project project) {
-        double independent = 0;
-        for (int sector = 0; sector < DysonOrbit.SECTORS; sector++) {
-            int owner = project.construction.owner(sector);
-            DysonConstruction.Node node = project.construction.nodes.get(owner);
-            if (node == null || !node.collecting()) independent += project.flights.orbit.sectorActive(sector, clock);
-        }
-        long active = Math.round(independent);
+    private DysonCloud displayCloud(Project project, long sailTime) {
+        long active = Math.round(project.flights.orbit.active(sailTime));
         if (active == 0 && project.cloud == null) return null;
         DysonCloud cloud = new DysonCloud();
         cloud.count = active;
@@ -545,6 +559,7 @@ public final class DysonProjects extends WorldSavedData {
             project.flights.load(entry.getCompoundTag("flights"));
             project.construction.load(entry.getCompoundTag("construction"));
             project.construction.updateCoverage(project.sphere);
+            project.construction.absorbSails(project.flights.orbit, sailClock.getAsLong());
             projects.put(entry.getInteger("star"), project);
         }
     }
@@ -615,24 +630,53 @@ public final class DysonProjects extends WorldSavedData {
         return node != null && station != null && station.equals(node.station) ? node.cursor : -1;
     }
 
-    public NBTTagCompound constructionView(int star, UUID assemblyStation) {
+    public NBTTagCompound constructionView(int star) {
         NBTTagCompound tag = new NBTTagCompound();
         Project project = projects.get(star);
-        if (project != null) {
-            summarizeConstruction(project, tag);
-            DysonConstruction construction = project.construction;
-            DysonConstruction.Node building = construction.building;
-            if (assemblyStation != null) {
-                if (building != null) {
-                    tag.setInteger("assemblyNode", building.index);
-                    tag.setBoolean("canResume", !assemblyStation.equals(building.station));
-                } else {
-                    int next = construction.nextNode(project.sphere);
-                    if (next >= 0) tag.setInteger("assemblyNode", next);
-                }
+        if (project != null) summarizeConstruction(project, tag);
+        return tag;
+    }
+
+    public void writeAssemblyStatus(int star, UUID assemblyStation, NBTTagCompound tag) {
+        Project project = projects.get(star);
+        if (project == null) return;
+        DysonConstruction construction = project.construction;
+        DysonConstruction.Node building = construction.building;
+        if (building != null) {
+            tag.setInteger("x", building.index % nodeWidth());
+            tag.setInteger("y", building.index / nodeWidth());
+            tag.setInteger("progress", building.cursor);
+            tag.setInteger("total", construction.parts(building).size());
+            tag.setBoolean("canResume", assemblyStation != null && !assemblyStation.equals(building.station));
+        } else {
+            int next = construction.nextNode(project.sphere);
+            if (next >= 0) {
+                int x = next % nodeWidth(), y = next / nodeWidth();
+                tag.setInteger("x", x);
+                tag.setInteger("y", y);
+                tag.setInteger("nextCost", DysonConstruction.cost(project.sphere.getNodeLevel(x, y), project.sphere.getNodeType(x, y)));
             }
         }
-        return tag;
+    }
+
+    private static NBTTagList nodeTypes(int spacing) {
+        NBTTagList types = new NBTTagList();
+        int version = DysonSchematic.CURRENT_VERSION;
+        for (int type = 0; type < DysonSphere.NODE_TYPE_COUNT; type++) {
+            NBTTagCompound spec = new NBTTagCompound();
+            int blocks = DysonSchematic.forType(type, version, spacing).parts.size();
+            int batch = DysonConstruction.batchSize(type, version);
+            int[] costs = new int[6];
+            for (int level = 1; level <= costs.length; level++) costs[level - 1] = DysonConstruction.cost(level, type);
+            spec.setIntArray("structureCosts", costs);
+            spec.setInteger("blocks", blocks);
+            spec.setLong("buildEU", (long) ((blocks + batch - 1) / batch) * DysonConstruction.EU_PER_BATCH);
+            spec.setDouble("lightPerLevel", DysonConstruction.CORE_LIGHT / 2.0);
+            spec.setDouble("coolingPerLevel", DysonThermal.ratedCooling(type));
+            if (type == 1) spec.setDouble("relayPerLevel", DysonLightBudget.relayCapacityPerLevel());
+            types.appendTag(spec);
+        }
+        return types;
     }
 
     private void summarizeConstruction(Project project, NBTTagCompound tag) {
@@ -659,15 +703,10 @@ public final class DysonProjects extends WorldSavedData {
                         view.setBoolean("open", node.open());
                         view.setBoolean("running", node.collecting());
                         view.setBoolean("accepted", node.accepted);
+                        view.setBoolean("repairing", node.repairing);
                         view.setInteger("progress", node.cursor);
-                        double sails = 0;
-                        for (int sector = 0; sector < DysonOrbit.SECTORS; sector++) {
-                            if (project.construction.owner(sector) == index) sails += project.flights.orbit.sectorActive(sector, clock);
-                        }
-                        view.setDouble("sails", sails);
-                        view.setDouble("productionLU", node.collecting() ? DysonConstruction.CORE_LIGHT * node.level / 2.0 + sails * DysonOrbit.lightPerSail() : 0);
-                        view.setLong("maintenanceUntil", node.maintenanceUntil);
-                        view.setLong("maintenanceLeft", Math.max(0, node.maintenanceUntil - clock));
+                        view.setDouble("sails", node.absorbedSails);
+                        view.setDouble("productionLU", node.lightProduction());
                         view.setDouble("temperature", node.thermal.temperature(node.level));
                         view.setDouble("heat", node.thermal.stored());
                         view.setDouble("cooling", node.thermal.cooling(node.level, clock));
@@ -677,9 +716,6 @@ public final class DysonProjects extends WorldSavedData {
                         view.setDouble("measuredHeat", node.residence.waste);
                         view.setInteger("pressure", node.residence.pressure);
                         view.setBoolean("residenceReady", node.residence.ready());
-                        view.setLong("trialTicks", node.trialTicks);
-                        view.setLong("trialGas", node.trialGas);
-                        view.setDouble("trialTemperature", node.trialTemperature);
                     }
                     list.appendTag(view);
                 }
@@ -787,7 +823,7 @@ public final class DysonProjects extends WorldSavedData {
         }
         construction.releaseWorkChunks();
         construction.updateCoverage(project.sphere);
-        maintainOrbit(project);
+        construction.absorbSails(project.flights.orbit, sailClock.getAsLong());
         markDirty();
         changedBlueprints.add(star);
         changed(project);
@@ -810,7 +846,7 @@ public final class DysonProjects extends WorldSavedData {
             node.healthy = node.running = true;
         } else node.running = false;
         construction.updateCoverage(project.sphere);
-        maintainOrbit(project);
+        construction.absorbSails(project.flights.orbit, sailClock.getAsLong());
         changed(project);
         return Result.OK;
     }
@@ -820,55 +856,7 @@ public final class DysonProjects extends WorldSavedData {
         if (!node.healthy) return;
         node.healthy = false;
         project.construction.updateCoverage(project.sphere);
-        maintainOrbit(project);
         changed(project);
-    }
-
-    private void maintainOrbit(Project project) {
-        DysonConstruction construction = project.construction;
-        Map<Integer, Double> remaining = new HashMap<>();
-        double engineering = 0;
-        for (DysonConstruction.Node node : construction.nodes.values()) {
-            if (node.collecting() && node.type == 2 && node.maintenanceUntil > clock) engineering += 2048.0 * node.level;
-        }
-        for (DysonConstruction.Node node : construction.nodes.values()) {
-            if (node.collecting() && node.maintenanceUntil > clock) remaining.put(node.index, 512.0 * node.level + engineering / Math.max(1, construction.nodes.size()));
-        }
-        for (int sector = 0; sector < DysonOrbit.SECTORS; sector++) {
-            int owner = construction.owner(sector);
-            double available = remaining.getOrDefault(owner, 0.0);
-            double managed = Math.min(available, project.flights.orbit.sectorActive(sector, clock));
-            remaining.put(owner, available - managed);
-            DysonConstruction.Node node = construction.nodes.get(owner);
-            project.flights.orbit.maintenance(sector, clock, managed, node == null ? clock : node.maintenanceUntil);
-        }
-    }
-
-    /** Supplies are already delivered and EU is paid by the loaded dispatch station. */
-    public Result maintain(int star, int x, int y, UUID player, java.util.function.Function<UUID, Boolean> pay) {
-        Project project = projects.get(star);
-        if (!canPlan(star, player)) return Result.NO_PERMISSION;
-        DysonConstruction.Node node = node(project, x, y);
-        if (node == null || !node.collecting()) return Result.INVALID;
-        if (node.maintenanceUntil > clock) return Result.BUSY;
-        if (project.flights.maintenancePacks < 1) return Result.NO_CARGO;
-        if (node.serviceId == null) {
-            node.serviceId = UUID.randomUUID();
-        }
-        if (!checkpoint()) return Result.HANDOFF;
-        if (!pay.apply(node.serviceId)) return Result.NO_ENERGY;
-        UUID intent = node.serviceId;
-        long before = node.maintenanceUntil;
-        project.flights.maintenancePacks--;
-        node.maintenanceUntil = clock + 1200;
-        node.serviceId = null;
-        if (!checkpoint()) {
-            project.flights.maintenancePacks++; node.maintenanceUntil = before; node.serviceId = intent;
-            return Result.HANDOFF;
-        }
-        maintainOrbit(project);
-        changed(project);
-        return Result.OK;
     }
 
     public Result repair(int star, int x, int y, UUID player, UUID station) {
@@ -913,14 +901,14 @@ public final class DysonProjects extends WorldSavedData {
         DysonConstruction.Node node = core(world, x, y, z);
         if (node == null) return 0;
         Project project = projects.get(DysonLayout.stellarId(world));
-        return project.light.local(clock, project.flights.orbit, project.construction, node.index, capacity, commit);
+        return project.light.local(clock, sailClock.getAsLong(), project.flights.orbit, project.construction, node.index, capacity, commit);
     }
 
     public long emitLocalLight(World world, int x, int y, int z, long size, long packets, java.util.function.LongUnaryOperator sink) {
         DysonConstruction.Node node = core(world, x, y, z);
         if (node == null || size <= 0 || packets <= 0) return 0;
         Project project = projects.get(DysonLayout.stellarId(world));
-        return project.light.deliverLocal(clock, project.flights.orbit, project.construction, node.index, size, packets, sink);
+        return project.light.deliverLocal(clock, sailClock.getAsLong(), project.flights.orbit, project.construction, node.index, size, packets, sink);
     }
 
     public double conversionLimit(World world, int x, int y, int z, double light, boolean emergency) {
@@ -937,11 +925,12 @@ public final class DysonProjects extends WorldSavedData {
             if (node.type == 2) node.residence.waste = Math.min(DysonResidence.REQUIRED_HEAT, node.residence.waste + light * (1 - DysonOrbit.conversion()));
             markDirty();
         }
-        Project project = projects.get(sourceStar);
-        if (project != null) {
-            if (project.conversionTick != clock) {project.conversionTick = clock; project.generatedEU = 0; project.conversionLU = project.wasteHeat = 0;}
-            project.generatedEU += eu; project.conversionLU += light; project.wasteHeat += light * (1 - DysonOrbit.conversion());
-        }
+        recordPower(sourceStar, eu, light * (1 - DysonOrbit.conversion()));
+    }
+
+    void recordPower(int star, long eu, double wasteHeat) {
+        Project project = projects.get(star);
+        if (project != null) project.recordPower(clock, eu, wasteHeat);
     }
 
     /** Retained for old machine IDs; cooling is owned by the node, never by placed devices. */
@@ -957,9 +946,6 @@ public final class DysonProjects extends WorldSavedData {
         }
         return tag;
     }
-
-    /** Legacy trial rigs cannot issue residence evidence. */
-    public boolean recordTrial(World world, int x, int y, int z, long gas) {return false;}
 
     boolean safeEnvironment(EntityPlayerMP player) {
         if (player.capabilities.isCreativeMode) return true;
@@ -982,13 +968,12 @@ public final class DysonProjects extends WorldSavedData {
         DysonConstruction.Node node = construction.nodeAt(x, z);
         if (node == null || node.type != 2 || !node.collecting() || node.thermal.stopped()
                 || node.templateVersion == 0 && !construction.open(x, y, z)) return;
-        AtmosphereHandler handler =
-                AtmosphereHandler.getOxygenHandler(player.dimension);
-        if (handler == null || !zmaster587.advancedRocketry.api.Configuration.enableOxygen) return;
-        IAtmosphere atmosphere = handler.getAtmosphereType(player);
-        int pressure = handler.getAtmospherePressure(player);
-        boolean sealed = atmosphere.isBreathable() && pressure > 0;
-        boolean suited = !atmosphere.isBreathable() && DysonResearch.hasSuit(player, atmosphere);
+        boolean sealed = construction.pressurized(x, MathHelper.ceiling_double_int(player.posY), z);
+        AtmosphereHandler handler = AtmosphereHandler.getOxygenHandler(player.dimension);
+        IAtmosphere atmosphere = handler == null ? AtmosphereTypes.VACUUM : handler.getAtmosphereType(player);
+        int pressure = sealed ? DysonLifeSupport.CABIN_PRESSURE : handler == null ? -1 : handler.getAtmospherePressure(player);
+        sealed |= atmosphere.isBreathable() && pressure > 0;
+        boolean suited = !sealed && !atmosphere.isBreathable() && DysonResearch.hasSuit(player, atmosphere);
         node.residence.sample(clock, suited, sealed, pressure, node.thermal.temperature(node.level), DysonConstruction.CORE_LIGHT * node.level / 2.0);
         markDirty();
     }
@@ -1060,7 +1045,7 @@ public final class DysonProjects extends WorldSavedData {
         Project project = projects.get(star);
         int engineering = 0;
         if (project != null) for (DysonConstruction.Node node : project.construction.nodes.values()) {
-            if (node.collecting() && node.type == 2 && node.maintenanceUntil > clock) engineering += node.level;
+            if (node.collecting() && node.type == 2) engineering += node.level;
         }
         return Math.max(1, 10 / (1 + engineering));
     }
@@ -1114,8 +1099,10 @@ public final class DysonProjects extends WorldSavedData {
     }
 
     private static final class Project {
-        private long revision, conversionTick = -1, generatedEU;
-        private double conversionLU, wasteHeat;
+        private static final int POWER_WINDOW_TICKS = 20;
+        private final long[] powerTicks = new long[POWER_WINDOW_TICKS], generatedEU = new long[POWER_WINDOW_TICKS];
+        private final double[] wasteHeat = new double[POWER_WINDOW_TICKS];
+        private long revision;
         private UUID owner;
         private final Set<UUID> planners = new HashSet<>();
         private final Set<UUID> launchers = new HashSet<>();
@@ -1124,5 +1111,27 @@ public final class DysonProjects extends WorldSavedData {
         private final DysonLightBudget light = new DysonLightBudget();
         private DysonSphere sphere;
         private DysonCloud cloud;
+
+        private void recordPower(long tick, long eu, double heat) {
+            int index = (int) (tick % POWER_WINDOW_TICKS);
+            if (powerTicks[index] != tick) {
+                powerTicks[index] = tick;
+                generatedEU[index] = 0;
+                wasteHeat[index] = 0;
+            }
+            generatedEU[index] += eu;
+            wasteHeat[index] += heat;
+        }
+
+        private void summarizePower(long tick, NBTTagCompound tag) {
+            double eu = 0, heat = 0;
+            for (int index = 0; index < POWER_WINDOW_TICKS; index++) {
+                if (powerTicks[index] <= tick - POWER_WINDOW_TICKS) continue;
+                eu += generatedEU[index];
+                heat += wasteHeat[index];
+            }
+            tag.setDouble("generatedEU", eu / POWER_WINDOW_TICKS);
+            tag.setDouble("wasteHeat", heat / POWER_WINDOW_TICKS);
+        }
     }
 }

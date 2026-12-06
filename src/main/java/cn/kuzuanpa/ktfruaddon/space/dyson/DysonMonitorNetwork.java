@@ -1,6 +1,6 @@
 package cn.kuzuanpa.ktfruaddon.space.dyson;
 
-import cn.kuzuanpa.ktfruaddon.client.gui.ContainerCommonDysonSphereMonitor;
+import cn.kuzuanpa.ktfruaddon.client.gui.ContainerCommonDysonSphereConsole;
 import cn.kuzuanpa.ktfruaddon.client.gui.ContainerCommonDysonLaunch;
 import cn.kuzuanpa.ktfruaddon.client.gui.ContainerCommonDysonNodeStation;
 import cpw.mods.fml.common.network.ByteBufUtils;
@@ -34,8 +34,8 @@ public final class DysonMonitorNetwork {
                 if (!connection.netManager.isChannelOpen() || connection.playerEntity != player) return;
                 Container menu = player.openContainer;
                 if (menu.windowId != request.window) return;
-                if (menu instanceof ContainerCommonDysonSphereMonitor) {
-                    ((ContainerCommonDysonSphereMonitor) menu).handle(player, request);
+                if (menu instanceof ContainerCommonDysonSphereConsole) {
+                    ((ContainerCommonDysonSphereConsole) menu).handle(player, request);
                 } else if (menu instanceof ContainerCommonDysonLaunch) {
                     ((ContainerCommonDysonLaunch) menu).handle(player, request);
                 } else if (menu instanceof ContainerCommonDysonNodeStation) {

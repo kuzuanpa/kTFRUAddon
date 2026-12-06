@@ -134,6 +134,6 @@ public class itemCompact extends MultiItemRandom {
         ItemList.DysonGuidance.set(addItem(2513, "Near-Star Guidance Module", ""));
         ItemList.DysonStructureCrate.set(addItem(2514, "Dyson Structural Crate (32 parts)", ""));
         ItemList.DysonConstructionKit.set(addItem(2515, "Prefabricated Dyson Construction Kit", ""));
-        ItemList.DysonMaintenance.set(addItem(2516, "Dyson Maintenance Supply Crate", ""));
+        ItemList.DysonMaintenance.set(addItem(2516, "Dyson Node Repair Kit", ""));
     }
 }

@@ -19,46 +19,37 @@ package cn.kuzuanpa.ktfruaddon.client.gui.button.DysonSphere;
 
 import cn.kuzuanpa.ktfruaddon.client.gui.button.CommonGuiButton;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
 import static cn.kuzuanpa.ktfruaddon.ktfruaddon.MOD_ID;
 
 public class DysonNodeButton extends CommonGuiButton {
-    public int  nodeX,nodeY,nodeLevel,nodeType,nodeBuildingProgress,screenWidth,screenHeight;
-    ResourceLocation textures=new ResourceLocation(MOD_ID,"textures/gui/DysonSphere/nodes.png");
-    public DysonNodeButton(int id, int xPos, int yPos,int nodeX,int nodeY,int nodeLevel,int nodeType,int nodeBuildingProgress,int screenWidth,int screenHeight){
-        super(id, xPos, yPos,8,8,"");
-        this.nodeX=nodeX;
-        this.nodeY=nodeY;
-        this.nodeLevel=nodeLevel;
-        this.nodeType=nodeType;
-        this.nodeBuildingProgress=nodeBuildingProgress;
-        this.screenHeight=screenHeight;
-        this.screenWidth=screenWidth;
+    private static final ResourceLocation TEXTURES = new ResourceLocation(MOD_ID, "textures/gui/DysonSphere/nodes.png");
+    public final int nodeX, nodeY, nodeLevel, nodeType;
+    private final boolean selected;
+
+    public DysonNodeButton(int id, int x, int y, int nodeX, int nodeY, int level, int type, boolean selected) {
+        super(id, x, y, 8, 8, "");
+        this.nodeX = nodeX;
+        this.nodeY = nodeY;
+        this.nodeLevel = level;
+        this.nodeType = type;
+        this.selected = selected;
     }
-    public void drawButton(Minecraft mc, int p_146112_2_, int p_146112_3_) {
-        if (this.visible) {
-            GL11.glPushMatrix();
-            GL11.glEnable(GL11.GL_BLEND);
-            GL11.glEnable(GL11.GL_SCISSOR_TEST);
-            mc.getTextureManager().bindTexture(textures);
-            GL11.glTranslatef(width*0.25F+xPosition,height*0.25F+yPosition,0);
-            GL11.glScalef(0.25F,0.25F,1);
-            GL11.glTranslatef(-width-xPosition,-height-yPosition,0);
 
-            ScaledResolution resolution = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
-            // compute window size from scaled width & height
-            int windowWidth = (int) (screenWidth / (resolution.getScaledWidth() * 1.0) * mc.displayWidth);
-            int windowHeight = (int) (screenHeight / (resolution.getScaledHeight() * 1.0) * mc.displayHeight);
-            GL11.glScissor((int) (windowWidth*0.6), (int) (windowHeight*0.26), (int) windowWidth,windowHeight);
-
-            GL11.glColor4f(1.0F, 1.0F, 1.0F, 0.8F);
-            this.drawTexturedModalRect(xPosition, yPosition, nodeLevel*32 ,nodeType*32, 32, 32);
-            GL11.glDisable(GL11.GL_SCISSOR_TEST);
-            GL11.glDisable(GL11.GL_BLEND);
-            GL11.glPopMatrix();
-        }
+    @Override public void drawButton(Minecraft mc, int mouseX, int mouseY) {
+        if (!visible) return;
+        if (selected) drawRect(xPosition, yPosition, xPosition + width, yPosition + height, 0xFF6C788C);
+        GL11.glPushMatrix();
+        GL11.glEnable(GL11.GL_BLEND);
+        mc.getTextureManager().bindTexture(TEXTURES);
+        GL11.glTranslatef(xPosition, yPosition, 0);
+        GL11.glScalef(0.25F, 0.25F, 1);
+        GL11.glColor4f(1, 1, 1, selected ? 1 : 0.8F);
+        drawTexturedModalRect(0, 0, nodeLevel * 32, nodeType * 32, 32, 32);
+        GL11.glDisable(GL11.GL_BLEND);
+        GL11.glPopMatrix();
+        GL11.glColor4f(1, 1, 1, 1);
     }
 }

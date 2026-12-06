@@ -64,15 +64,13 @@ import cn.kuzuanpa.ktfruaddon.tile.multiblock.research.ResearchReactor;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.research.SubquantumStructureAnalysisStation;
 import cn.kuzuanpa.ktfruaddon.tile.random.rustBronzeCasing;
 import cn.kuzuanpa.ktfruaddon.tile.research.*;
-import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.dysonSphereMonitor;
+import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonSphereConsole;
 import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonLaunchStation;
-import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonAssemblyStation;
 import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonDockingStation;
 import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonLightReceiver;
 import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonLightConverter;
 import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonLightPort;
 import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonRadiator;
-import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonTrialChamber;
 import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonPayloadPackager;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
 import cn.kuzuanpa.ktfruaddon.tile.tank.CompressedGasTank;
@@ -833,7 +831,8 @@ public class tileEntityInit0 {
         aMat = MT.Trinaquadalloy;  kRegistry0.add("Local Quantum Compute Part (T4)", "kTFRUAddon: Multiblock", 32043, 17200, aClass, aMat.mToolQuality, 16, aMachine, UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS, 16.0F, NBT_RESISTANCE, 18.0F, NBT_TEXTURE, "quantum/local_t4", kTileNBT.COMPUTE_POWER_TYPE, ComputePower.Quantum.ordinal(), kTileNBT.COMPUTE_POWER_MAX_PROVIDED, 16777216L, kTileNBT.COMPUTE_POWER_LOSS_RATE, 63F));
         recipeMaps.Assembler.addRecipeX(F, 524288, 4800, ST.array(OP.plate.mat(aMat, 1), kRegistry0.getItem(31076), kRegistry0.getItem(31116), IL.Circuit_Ultimate.get(8)), FL.array(MT.SolderingAlloy.liquid(U32, F)), ZL_FS, kRegistry0.getItem());
 
-        aMat = MT.StainlessSteel;              kRegistry0.add("Dyson Sphere Monitor"     , "kTFRUAddon: Multiblock", 32750, 17200, dysonSphereMonitor.class , aMat.mToolQuality, 16, aMachine   , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,   6.0F, NBT_RESISTANCE,   6.0F, NBT_TEXTURE, "computercluster", NBT_INPUT, 3072, NBT_INPUT_MIN,    2048, NBT_INPUT_MAX,   4096  ,NBT_RECIPEMAP, recipeMaps.DysonMonitor, NBT_OVERCLOCKING_LOSS, 6 , NBT_ENERGY_ACCEPTED, TD.Energy.EU));
+        kRegistry0.add("Dyson Sphere Main Console", "kTFRUAddon: Machines", DysonResearch.CONSOLE, 17200, DysonSphereConsole.class,
+                MT.StainlessSteel.mToolQuality, 16, aMachine, UT.NBT.make(NBT_MATERIAL, MT.StainlessSteel, NBT_HARDNESS, 6.0F, NBT_RESISTANCE, 6.0F));
         kRegistry0.add("Orbital Payload Packager", "kTFRUAddon: Machines", DysonResearch.PACKAGER, 17200, DysonPayloadPackager.class, MT.StainlessSteel.mToolQuality, 16, aMachine,
                 UT.NBT.make(NBT_MATERIAL, MT.StainlessSteel, NBT_HARDNESS, 6.0F, NBT_RESISTANCE, 6.0F, NBT_TEXTURE, "computercluster",
                         NBT_INPUT, 512, NBT_ENERGY_ACCEPTED, TD.Energy.EU, NBT_RECIPEMAP, recipeMaps.DysonPackaging,
@@ -842,8 +841,6 @@ public class tileEntityInit0 {
                 UT.NBT.make(NBT_MATERIAL, MT.Titanium, NBT_HARDNESS, 8.0F, NBT_RESISTANCE, 10.0F));
         kRegistry0.add("Directional Light Receiver", "kTFRUAddon: Machines", DysonResearch.RECEIVER, 17200, DysonLightReceiver.class, MT.Titanium.mToolQuality, 16, aMachine,
                 UT.NBT.make(NBT_MATERIAL, MT.Titanium, NBT_HARDNESS, 8.0F, NBT_RESISTANCE, 10.0F));
-        kRegistry0.add("Orbital Assembly Station", "kTFRUAddon: Machines", DysonResearch.ASSEMBLER, 17200, DysonAssemblyStation.class,
-                MT.Titanium.mToolQuality, 16, aMachine, UT.NBT.make(NBT_MATERIAL, MT.Titanium, NBT_HARDNESS, 6.0F, NBT_RESISTANCE, 6.0F));
         kRegistry0.add("Dyson Docking Station", "kTFRUAddon: Machines", DysonResearch.DOCK, 17200, DysonDockingStation.class,
                 MT.Titanium.mToolQuality, 16, aMachine, UT.NBT.make(NBT_MATERIAL, MT.Titanium, NBT_HARDNESS, 6.0F, NBT_RESISTANCE, 6.0F));
 
@@ -852,8 +849,6 @@ public class tileEntityInit0 {
         kRegistry0.add("Dyson Core LU Port", "kTFRUAddon: Machines", DysonResearch.LIGHT_PORT, 17200, DysonLightPort.class,
                 MT.Titanium.mToolQuality, 16, aMachine, UT.NBT.make(NBT_MATERIAL, MT.Titanium, NBT_HARDNESS, 8.0F, NBT_RESISTANCE, 10.0F));
         kRegistry0.add("Dyson Core Radiator", "kTFRUAddon: Machines", DysonResearch.RADIATOR, 17200, DysonRadiator.class,
-                MT.Titanium.mToolQuality, 16, aMachine, UT.NBT.make(NBT_HIDDEN, T, NBT_MATERIAL, MT.Titanium, NBT_HARDNESS, 8.0F, NBT_RESISTANCE, 10.0F));
-        kRegistry0.add("Dyson Stored-Gas Trial Chamber", "kTFRUAddon: Machines", DysonResearch.TRIAL_CHAMBER, 17200, DysonTrialChamber.class,
                 MT.Titanium.mToolQuality, 16, aMachine, UT.NBT.make(NBT_HIDDEN, T, NBT_MATERIAL, MT.Titanium, NBT_HARDNESS, 8.0F, NBT_RESISTANCE, 10.0F));
 
         aMat = MT.StainlessSteel;              kRegistry0.add("Code Util Machine"     , "kTFRUAddon: Multiblock", 32760, 17200, MachineCodeUtil.class , aMat.mToolQuality, 16, aMachine   , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,   6.0F, NBT_RESISTANCE,   6.0F, NBT_TEXTURE, "computercluster", NBT_INPUT, 3072, NBT_INPUT_MIN,    2048, NBT_INPUT_MAX,   4096  ,NBT_RECIPEMAP, recipeMaps.Code, NBT_OVERCLOCKING_LOSS, 6 , NBT_ENERGY_ACCEPTED, TD.Energy.EU, "ktfru.circuits", ICircuitChangeableTileEntity.addCircuit(2,2,3,3,4,1), kTileNBT.COMPUTE_POWER_REQUIRED, ICircuitChangeableTileEntity.addRequiredCompute(ComputePower.Normal, 4000L), kTileNBT.COMPUTE_POWER_ACTIVE, T));

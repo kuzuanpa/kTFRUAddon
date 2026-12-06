@@ -15,7 +15,6 @@ import java.util.Locale;
 import static cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects.Operation.*;
 
 public final class ContainerClientDysonNodeStation extends ContainerClient {
-    private final boolean assembly;
     private DysonMonitorNetwork.Snapshot snapshot;
     private DysonProjects.Result result = DysonProjects.Result.OK;
     private NBTTagList nodes = new NBTTagList();
@@ -23,9 +22,8 @@ public final class ContainerClientDysonNodeStation extends ContainerClient {
 
     public ContainerClientDysonNodeStation(InventoryPlayer inventory, DysonNodeStation station, int id) {
         super(new ContainerCommonDysonNodeStation(inventory, station, id), "gregtech:textures/gui/chests/3.png");
-        assembly = station.isAssembly();
         xSize = 256;
-        ySize = 188;
+        ySize = 138;
     }
 
     public void receive(DysonMonitorNetwork.Snapshot message) {
@@ -38,7 +36,7 @@ public final class ContainerClientDysonNodeStation extends ContainerClient {
         boolean selected = false;
         for (int i = 0; i < all.tagCount(); i++) {
             NBTTagCompound node = all.getCompoundTagAt(i);
-            if (assembly ? !node.getBoolean("accepted") : !node.getBoolean("open")) continue;
+            if (!node.getBoolean("open")) continue;
             nodes.appendTag(node);
             int key = key(node);
             if (first < 0) first = key;
@@ -53,12 +51,7 @@ public final class ContainerClientDysonNodeStation extends ContainerClient {
         button(0, 8, 112, 54, label("launch.bind"));
         button(1, 71, 34, 22, "<");
         button(2, 163, 34, 22, ">");
-        button(3, 67, 112, 81, label(assembly ? "assembly.resume" : "dock.depart"));
-        if (assembly) {
-            button(4, 153, 112, 95, label("assembly.toggle"));
-            button(5, 8, 140, 112, label("assembly.maintain"));
-            button(6, 128, 140, 120, label("assembly.repair"));
-        }
+        button(3, 67, 112, 81, label("dock.depart"));
         updateButtons();
     }
 
@@ -75,13 +68,7 @@ public final class ContainerClientDysonNodeStation extends ContainerClient {
                 case 0: button.enabled = allowed; break;
                 case 1:
                 case 2: button.enabled = nodes.tagCount() > 1; break;
-                case 3:
-                    button.visible = !assembly || bound && snapshot.project.getBoolean("canResume");
-                    button.enabled = bound && button.visible && (assembly || selection >= 0);
-                    break;
-                case 5:
-                case 6: button.enabled = bound && selection >= 0 && snapshot.project.getBoolean("operations"); break;
-                case 4: button.enabled = bound && selection >= 0; break;
+                case 3: button.enabled = bound && selection >= 0; break;
                 default: break;
             }
         }
@@ -106,8 +93,8 @@ public final class ContainerClientDysonNodeStation extends ContainerClient {
             updateButtons();
             return;
         }
-        DysonProjects.Operation operation = button.id == 0 ? BIND : button.id == 4 ? TOGGLE_NODE : button.id == 5 ? MAINTAIN : button.id == 6 ? REPAIR : assembly ? RESUME_ASSEMBLY : DEPART;
-        NBTTagCompound node = operation == TOGGLE_NODE || operation == DEPART || operation == MAINTAIN || operation == REPAIR ? selectedNode() : new NBTTagCompound();
+        DysonProjects.Operation operation = button.id == 0 ? BIND : DEPART;
+        NBTTagCompound node = selectedNode();
         DysonMonitorNetwork.request(new DysonMonitorNetwork.Request(mContainer.windowId, snapshot.session, snapshot.starId,
                 snapshot.revision, operation, node.getInteger("x"), node.getInteger("y"), 0, 0, 0));
     }
@@ -117,48 +104,18 @@ public final class ContainerClientDysonNodeStation extends ContainerClient {
     }
 
     @Override protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
-        line(label(assembly ? "assembly.title" : "dock.title"), 8, 8);
+        line(label("dock.title"), 8, 8);
         if (snapshot == null) {
             line(label("syncing"), 8, 22);
             return;
         }
         line(label("star_id", snapshot.starId), 8, 22);
         NBTTagCompound node = selectedNode();
-        String state;
-        if (selection < 0) state = assembly ? "" : label("dock.no_platforms");
-        else {
-            line(label("node", node.getInteger("x"), node.getInteger("y")), 99, 39);
-            String key = node.getBoolean("running") ? "online" : node.getBoolean("open") ? "offline" : "damaged";
-            state = label("assembly." + key) + " · " + label("assembly.collected", node.getDouble("sails"));
-        }
-        line(state, 8, 58);
-        if (assembly && selection >= 0) line(label("assembly.thermal", node.getDouble("temperature"), node.getLong("maintenanceLeft") / 20), 8, 170);
-        if (assembly) {
-            NBTTagCompound project = snapshot.project;
-            line(assemblyStatus(project), 8, 70);
-            line(label("assembly.stock", project.getLong("structureParts"), project.getLong("prefabs"), project.getLong("maintenancePacks")), 8, 80);
-            line(label("assembly.energy", project.getLong("energy")), 8, 90);
-        }
+        if (selection < 0) line(label("dock.no_platforms"), 8, 58);
+        else line(label("node", node.getInteger("x"), node.getInteger("y")), 99, 39);
         if (result != DysonProjects.Result.OK) {
             line(label("result." + result.name().toLowerCase(Locale.ROOT)), 8, 99);
         }
-    }
-
-    private String assemblyStatus(NBTTagCompound project) {
-        if (!project.getBoolean("bound")) return label("launch.unbound");
-        if (!project.hasKey("assemblyNode")) return label("assembly.no_pending");
-        int index = project.getInteger("assemblyNode");
-        NBTTagList blueprints = project.getTagList("nodes", 10);
-        for (int i = 0; i < blueprints.tagCount(); i++) {
-            NBTTagCompound node = blueprints.getCompoundTagAt(i);
-            if (key(node) != index) continue;
-            String position = label("node", node.getInteger("x"), node.getInteger("y"));
-            if (node.hasKey("progress")) {
-                return position + " · " + label("assembly.progress", node.getInteger("progress"), node.getInteger("total"));
-            }
-            return position + " · " + label("assembly.cost", node.getInteger("cost"));
-        }
-        return label("assembly.no_pending");
     }
 
     private void line(String value, int x, int y) {

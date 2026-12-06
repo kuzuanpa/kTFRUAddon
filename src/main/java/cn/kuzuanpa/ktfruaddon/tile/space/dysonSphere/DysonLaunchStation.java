@@ -295,7 +295,7 @@ public final class DysonLaunchStation extends DysonMachine implements ITileEntit
             tag.setTag("activeFlights", flights.activeForStation(station));
             tag.setInteger("pending", flights.pending());
             tag.setInteger("transit", flights.inTransit());
-            tag.setLong("activeSails", flights.activeSails(projects.clock()));
+            tag.setLong("activeSails", projects.activeSails(star));
             tag.setLong("deployedSails", flights.deployedSails());
         }
         return tag;

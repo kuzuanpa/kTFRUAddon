@@ -30,9 +30,12 @@ final class DysonThermal {
         if (tripped && temperature(level) <= resume) tripped = false;
     }
 
+    static double ratedCooling(int type) {return passive + activeCooling(type);}
+    private static double activeCooling(int type) {return type == 3 ? enhancedRadiator : radiator;}
+
     void settleNode(long now, int level, int type, boolean active) {
         settle(now, level);
-        nodeCooling = active ? level * (type == 3 ? enhancedRadiator : radiator) : 0;
+        nodeCooling = active ? level * activeCooling(type) : 0;
     }
 
     double temperature(int level) {return baseline + heat / (heatCapacity * level);}

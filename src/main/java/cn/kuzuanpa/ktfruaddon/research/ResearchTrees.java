@@ -547,7 +547,7 @@ public class ResearchTrees {
                     ResearchProject dysonProbe = new DysonResearch.ProbeEquipment(tree)
                             .setPos(2180, 230)
                             .addPrerequisite(rocketBasics, universeRadio)
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.MONITOR)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.CONSOLE)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.PACKAGER)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.LAUNCHER)))
                             .addUnlockItem(new ItemType(ItemList.DysonProbe.get(1)))
@@ -577,7 +577,6 @@ public class ResearchTrees {
                             .addTask(new DysonResearch.SurveyTask(tree))
                             .addUnlockItem(new ItemType(ItemList.DysonStructureCrate.get(1)))
                             .addUnlockItem(new ItemType(ItemList.DysonConstructionKit.get(1)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.ASSEMBLER)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.DOCK)));
 
                     ResearchProject dysonOperations = new ResearchProject(tree, DysonResearch.OPERATIONS_NAME, "提交目标恒星首节点的正式验收数据、散热试样和检修组件，开放工程、回传及散热节点和就地取电。", Items.paper, 0, DysonResearch.OPERATIONS)

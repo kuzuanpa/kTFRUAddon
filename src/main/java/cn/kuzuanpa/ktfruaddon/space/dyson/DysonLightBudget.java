@@ -20,27 +20,27 @@ final class DysonLightBudget {
         relayEfficiency = config.get("dysonCloud", "relayEfficiency", 0.995, "Applied once, including one-hop forwarding.", 0.01, 1).getDouble();
     }
 
-    private void begin(long now, DysonOrbit orbit, DysonConstruction construction) {
+    static double relayCapacityPerLevel() {return relayCapacity / 2.0;}
+
+    private void begin(long now, long sailTime, DysonOrbit orbit, DysonConstruction construction) {
         if (tick == now) return;
         tick = now;
         sources.clear(); relays.clear();
         local = remote = loss = 0;
         for (int sector = 0; sector < DysonOrbit.SECTORS; sector++) {
-            double light = orbit.sectorActive(sector, now) * DysonOrbit.lightPerSail();
-            int owner = construction == null ? -1 : construction.owner(sector);
-            int source = owner < 0 ? -1 - sector : owner;
-            if (light > 0) sources.computeIfAbsent(source, key -> new Source()).remaining += light;
+            double light = orbit.sectorActive(sector, sailTime) * DysonOrbit.lightPerSail();
+            if (light > 0) sources.computeIfAbsent(-1 - sector, key -> new Source()).remaining = light;
         }
         if (construction == null) return;
         for (DysonConstruction.Node node : construction.nodes.values()) {
             if (!node.collecting()) continue;
-            sources.computeIfAbsent(node.index, key -> new Source()).remaining += DysonConstruction.CORE_LIGHT * node.level / 2.0;
-            if (node.type == 1) relays.put(node.index, relayCapacity * node.level / 2.0);
+            sources.computeIfAbsent(node.index, key -> new Source()).remaining = node.lightProduction();
+            if (node.type == 1) relays.put(node.index, relayCapacityPerLevel() * node.level);
         }
     }
 
-    double local(long now, DysonOrbit orbit, DysonConstruction construction, int node, double capacity, boolean commit) {
-        begin(now, orbit, construction);
+    double local(long now, long sailTime, DysonOrbit orbit, DysonConstruction construction, int node, double capacity, boolean commit) {
+        begin(now, sailTime, orbit, construction);
         DysonConstruction.Node target = construction.nodes.get(node);
         Source source = sources.get(node);
         if (target == null || !target.collecting() || source == null || !Double.isFinite(capacity) || capacity <= 0) return 0;
@@ -49,9 +49,9 @@ final class DysonLightBudget {
         return taken;
     }
 
-    long deliverLocal(long now, DysonOrbit orbit, DysonConstruction construction, int node, long size, long packets,
+    long deliverLocal(long now, long sailTime, DysonOrbit orbit, DysonConstruction construction, int node, long size, long packets,
                       java.util.function.LongUnaryOperator sink) {
-        long offered = Math.min(packets, (long) local(now, orbit, construction, node, size * (double) packets, false) / size);
+        long offered = Math.min(packets, (long) local(now, sailTime, orbit, construction, node, size * (double) packets, false) / size);
         if (offered <= 0) return 0;
         Source source = sources.get(node);
         source.remaining -= offered * size;
@@ -61,8 +61,8 @@ final class DysonLightBudget {
         return accepted;
     }
 
-    double remote(long now, DysonOrbit orbit, DysonConstruction construction, double capacity, int distance) {
-        begin(now, orbit, construction);
+    double remote(long now, long sailTime, DysonOrbit orbit, DysonConstruction construction, double capacity, int distance) {
+        begin(now, sailTime, orbit, construction);
         if (!Double.isFinite(capacity) || capacity <= 0) return 0;
         double received = 0;
         for (Map.Entry<Integer, Source> entry : sources.entrySet()) {
@@ -121,8 +121,11 @@ final class DysonLightBudget {
         return compact;
     }
 
-    void summarize(NBTTagCompound tag) {
-        tag.setDouble("localLU", local); tag.setDouble("remoteLU", remote); tag.setDouble("linkLoss", loss);
+    void summarize(long now, NBTTagCompound tag) {
+        if (tick < 0 || tick < now - 1) return;
+        tag.setDouble("localLU", local);
+        tag.setDouble("remoteLU", remote);
+        tag.setDouble("linkLoss", loss);
     }
 
     private static final class Source {double remaining, direct = DysonOrbit.directCapacity();}

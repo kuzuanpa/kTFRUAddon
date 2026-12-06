@@ -70,13 +70,9 @@ public abstract class DysonNodeStation extends DysonMachine {
             return OK;
         }
         if (station == null || star != target) return NO_RESEARCH;
-        if ((request.operation == DysonProjects.Operation.MAINTAIN || request.operation == DysonProjects.Operation.REPAIR)
-                && !IResearchDatabase.isResearchUnlockedAdjacent(this, DysonResearch.OPERATIONS)) return NO_RESEARCH;
         switch (request.operation) {
-            case MAINTAIN:
-                if (isAssembly() && getStateOnOff()) return projects.maintain(star, request.x, request.y, actor, this::payService);
-                break;
             case REPAIR:
+                if (!IResearchDatabase.isResearchUnlockedAdjacent(this, DysonResearch.OPERATIONS)) return NO_RESEARCH;
                 if (isAssembly() && getStateOnOff()) return projects.repair(star, request.x, request.y, actor, station);
                 break;
             case RESUME_ASSEMBLY:
@@ -96,8 +92,6 @@ public abstract class DysonNodeStation extends DysonMachine {
         return INVALID;
     }
 
-    protected boolean payService(UUID service) {return false;}
-
     protected int rotation() {
         switch (mFacing) {
             case 3: return 2;
@@ -110,10 +104,8 @@ public abstract class DysonNodeStation extends DysonMachine {
     public NBTTagCompound view(DysonProjects projects) {
         int target = localStar();
         boolean bound = station != null && star == target;
-        NBTTagCompound tag = projects.constructionView(target, isAssembly() && bound ? station : null);
+        NBTTagCompound tag = projects.constructionView(target);
         tag.setBoolean("bound", bound);
-        tag.setBoolean("operations", IResearchDatabase.isResearchUnlockedAdjacent(this, DysonResearch.OPERATIONS));
-        tag.setLong("energy", energy);
         return tag;
     }
 }
