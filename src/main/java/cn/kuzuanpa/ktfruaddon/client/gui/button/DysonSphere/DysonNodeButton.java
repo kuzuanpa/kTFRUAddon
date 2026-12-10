@@ -40,16 +40,17 @@ public class DysonNodeButton extends CommonGuiButton {
 
     @Override public void drawButton(Minecraft mc, int mouseX, int mouseY) {
         if (!visible) return;
-        if (selected) drawRect(xPosition, yPosition, xPosition + width, yPosition + height, 0xFF6C788C);
-        GL11.glPushMatrix();
+        if (selected) drawRect(xPosition, yPosition, xPosition + width, yPosition + height, 0x80A0A0A0);
+        drawIcon(mc, xPosition, yPosition, width, nodeLevel, nodeType, 1.0F, selected ? 1.0F : 0.8F);
+    }
+
+    public static void drawIcon(Minecraft mc, int x, int y, int size, int level, int type, float shade, float alpha) {
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT);
         GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         mc.getTextureManager().bindTexture(TEXTURES);
-        GL11.glTranslatef(xPosition, yPosition, 0);
-        GL11.glScalef(0.25F, 0.25F, 1);
-        GL11.glColor4f(1, 1, 1, selected ? 1 : 0.8F);
-        drawTexturedModalRect(0, 0, nodeLevel * 32, nodeType * 32, 32, 32);
-        GL11.glDisable(GL11.GL_BLEND);
-        GL11.glPopMatrix();
-        GL11.glColor4f(1, 1, 1, 1);
+        GL11.glColor4f(shade, shade, shade, alpha);
+        func_152125_a(x, y, level * 32, type * 32, 32, 32, size, size, 256, 256);
+        GL11.glPopAttrib();
     }
 }
