@@ -20,7 +20,11 @@ import gregapi.data.LH;
 import gregapi.item.CreativeTab;
 import gregapi.item.multiitem.MultiItemRandom;
 
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import static cn.kuzuanpa.ktfruaddon.ktfruaddon.MOD_ID;
@@ -30,6 +34,18 @@ public class itemIT extends MultiItemRandom {
         super(MOD_ID, "ktfru.item.it");
         setCreativeTab(new CreativeTab(getUnlocalizedName(), "kTFRUAddon: IT", this, (short) 9701));
 
+    }
+
+    // Also shown when hovering the reusable mask in NEI.
+    @Override
+    public void addAdditionalToolTips(List<String> lines, EntityPlayer player, ItemStack stack, boolean debug) {
+        super.addAdditionalToolTips(lines, player, stack, debug);
+        int id = stack.getItemDamage();
+        if (id == 9906 || id == 30006 || id == 20500)
+            lines.add(LH.Chat.CYAN + LH.get("ktfru.tooltip.multiblock.maskaligner.2.3"));
+        if ((id >= 9900 && id <= 9907) || (id >= 30000 && id <= 30007) || (id >= 20100 && id <= 20103)
+                || id == 20500 || id == 20501 || id == 20600 || id == 20601)
+            lines.add(LH.Chat.CYAN + LH.get("ktfru.tooltip.multiblock.maskaligner.3.3"));
     }
 
     @Override
@@ -64,6 +80,7 @@ public class itemIT extends MultiItemRandom {
         ItemList.MoO2PlateSoftBakedT1.set(addItem(9842, "MoO2PlateSoftBakedT1", "Next Step:"+ LH.Chat._CYAN+"Photo Align"));
         ItemList.MoO2PlateSoftBakedT2.set(addItem(9843, "MoO2PlateSoftBakedT2", "Next Step:"+ LH.Chat._CYAN+"Photo Align"));
 
+        ItemList.ReflectiveMaskBlank.set(addItem(9899, "Mo/Si Reflective Mask Blank", "For EUV photomasks in the EDA machine"));
         ItemList.CPUPhotomaskT1.set(addItem(9900, "CPU Photo Mask (200um)", "A plate with complex images, used to craft CPUs"));
         ItemList.CPUPhotomaskT2.set(addItem(9901, "CPU Photo Mask (72um)", "A plate with complex images, used to craft CPUs"));
         ItemList.CPUPhotomaskT3.set(addItem(9902, "CPU Photo Mask (28um)", "A plate with complex images, used to craft CPUs"));

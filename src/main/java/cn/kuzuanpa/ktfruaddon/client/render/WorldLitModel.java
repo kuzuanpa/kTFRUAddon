@@ -1,6 +1,7 @@
 package cn.kuzuanpa.ktfruaddon.client.render;
 
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.util.IIcon;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.model.obj.Face;
 import net.minecraftforge.client.model.obj.GroupObject;
@@ -18,6 +19,11 @@ final class WorldLitModel {
     void renderAll(WorldRenderContext context) {renderPart(context, null, false);}
 
     void renderPart(WorldRenderContext context, String name, boolean emissive) {
+        renderPart(context, name, emissive, null);
+    }
+
+    /** Map local 0..1 UVs into the current block atlas sprite, including after a resource reload. */
+    void renderPart(WorldRenderContext context, String name, boolean emissive, IIcon sprite) {
         context.beginPart();
         Tessellator tessellator = Tessellator.instance;
         for (GroupObject group : model.groupObjects) {
@@ -28,8 +34,12 @@ final class WorldLitModel {
                 for (int i = 0; i < face.vertices.length; i++) {
                     Vertex vertex = face.vertices[i];
                     TextureCoordinate uv = face.textureCoordinates == null ? null : face.textureCoordinates[i];
-                    context.vertex(tessellator, vertex.x, vertex.y, vertex.z, n.x, n.y, n.z,
-                            uv == null ? 0 : uv.u, uv == null ? 0 : uv.v, emissive);
+                    float u = uv == null ? 0 : uv.u, v = uv == null ? 0 : uv.v;
+                    if (sprite != null) {
+                        u = sprite.getInterpolatedU(u * 16);
+                        v = sprite.getInterpolatedV(v * 16);
+                    }
+                    context.vertex(tessellator, vertex.x, vertex.y, vertex.z, n.x, n.y, n.z, u, v, emissive);
                 }
             }
             tessellator.draw();

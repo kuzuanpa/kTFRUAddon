@@ -16,7 +16,8 @@ import static org.lwjgl.opengl.GL11.*;
 final class WorldRenderContext {
     static final int FULL_BRIGHT = 0x00F000F0;
     private final FloatBuffer matrixBuffer = BufferUtils.createFloatBuffer(16);
-    private final FloatBuffer colorBuffer = BufferUtils.createFloatBuffer(4);
+    // LWJGL 2 checks for 16 floats on every glGetFloat call, even for RGBA.
+    private final FloatBuffer colorBuffer = BufferUtils.createFloatBuffer(16);
     private final Matrix4f inverseView = new Matrix4f(), model = new Matrix4f(), normal = new Matrix4f();
     private final Vector4f position = new Vector4f(), direction = new Vector4f();
     private World world;

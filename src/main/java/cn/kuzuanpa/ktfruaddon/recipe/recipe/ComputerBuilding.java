@@ -24,6 +24,7 @@ import gregapi.block.multitileentity.MultiTileEntityRegistry;
 import gregapi.data.*;
 import gregapi.util.CR;
 import gregapi.util.ST;
+import net.minecraft.item.ItemStack;
 
 import static gregapi.data.CS.*;
 
@@ -40,6 +41,7 @@ public class ComputerBuilding {
         initMicrogravity();
         initResearchData();
         initWafer();
+        initAlignerParts();
         initMaskAlign();
         initDevelop();
         initHardBake();
@@ -112,11 +114,11 @@ public class ComputerBuilding {
         recipeMaps.EDA.addRecipeX(T,16,28800, ST.array(ItemList.ComputerGT3699v2.get(0),ItemList.TechResearchData40.get(0), gRegistry.getItem(10102,0),gRegistry.getItem(10112,0),OP.paneGlass.mat(MT.Black,1)), FL.array(MT.HF.gas(U100,F)),ZL_FS,ItemList.CPUPhotomaskT7.get(1));
         recipeMaps.EDA.addRecipeX(T,16,21600, ST.array(ItemList.ComputerGT3699v2.get(0),ItemList.TechResearchData40.get(0),gRegistry.getItem(6007,0),OP.paneGlass.mat(MT.Black,1)), FL.array(MT.HF.gas(U100,F)),ZL_FS,ItemList.RAMPhotomaskT7.get(1));
 
-        recipeMaps.EDA.addRecipeX(T,16,28800, ST.array(ItemList.ComputerGT3699v3.get(0),ItemList.TechResearchData43.get(0), gRegistry.getItem(10102,0),gRegistry.getItem(10112,0),ItemList.TechResearchData40.get(0), OP.paneGlass.mat(MT.Black,1)), FL.array(MT.HF.gas(U100,F)),ZL_FS,ItemList.CPUPhotomaskT8.get(1));
-        recipeMaps.EDA.addRecipeX(T,16,21600, ST.array(ItemList.ComputerGT3699v3.get(0),ItemList.TechResearchData43.get(0),gRegistry.getItem(6007,0), OP.paneGlass.mat(MT.Black,1)), FL.array(MT.HF.gas(U100,F)),ZL_FS,ItemList.RAMPhotomaskT8.get(1));
+        recipeMaps.EDA.addRecipeX(T,16,28800, ST.array(ItemList.ComputerGT3699v3.get(0),ItemList.TechResearchData43.get(0), gRegistry.getItem(10102,0),gRegistry.getItem(10112,0),ItemList.TechResearchData40.get(0), ItemList.ReflectiveMaskBlank.get(1)), FL.array(MT.HF.gas(U100,F)),ZL_FS,ItemList.CPUPhotomaskT8.get(1));
+        recipeMaps.EDA.addRecipeX(T,16,21600, ST.array(ItemList.ComputerGT3699v3.get(0),ItemList.TechResearchData43.get(0),gRegistry.getItem(6007,0), ItemList.ReflectiveMaskBlank.get(1)), FL.array(MT.HF.gas(U100,F)),ZL_FS,ItemList.RAMPhotomaskT8.get(1));
 
         recipeMaps.EDA.addRecipeX(T,16,28800, ST.array(ItemList.ComputerGT3699v3.get(0), ItemList.TechResearchData40.get(0),OP.wireFine.mat(MT.Pt,0),  OP.paneGlass.mat(MT.Black,1)), FL.array(MT.HF.gas(U100,F)),ZL_FS,ItemList.InterLayerPhotomaskT1.get(1));
-        recipeMaps.EDA.addRecipeX(T,16,21600, ST.array(ItemList.ComputerGT3699v4.get(0), ItemList.TechResearchData43.get(0),OP.wireFine.mat(MT.Pt,0), OP.paneGlass.mat(MT.Black,1)), FL.array(MT.HF.gas(U100,F)),ZL_FS,ItemList.InterLayerPhotomaskT2.get(1));
+        recipeMaps.EDA.addRecipeX(T,16,21600, ST.array(ItemList.ComputerGT3699v4.get(0), ItemList.TechResearchData43.get(0),OP.wireFine.mat(MT.Pt,0), ItemList.ReflectiveMaskBlank.get(1)), FL.array(MT.HF.gas(U100,F)),ZL_FS,ItemList.InterLayerPhotomaskT2.get(1));
  }
     public static void initPurify(){
 //Purify Silicon
@@ -208,6 +210,31 @@ public class ComputerBuilding {
         RM.Drying.addRecipeX(T,16,600, ST.array(ItemList.MoO2PlateCoatedT1.get(1)),FL.array(ZL_FS),FL.array(ZL_FS), ItemList.MoO2PlateSoftBakedT1.get(1));
         RM.Drying.addRecipeX(T,16,600, ST.array(ItemList.MoO2PlateCoatedT2.get(1)),FL.array(ZL_FS),FL.array(ZL_FS), ItemList.MoO2PlateSoftBakedT2.get(1));
     }
+    private static void assembleOptics(ItemStack output, int lu, int ticks, ItemStack... inputs) {
+        recipeMaps.Assembler.addRecipeX(T, lu, ticks, inputs, FL.array(MT.SolderingAlloy.liquid(U8, F)), ZL_FS, output);
+    }
+
+    private static void initAlignerParts() {
+        assembleOptics(kRegistry.getItem(31055, 2), 128, 200, OP.plate.mat(MT.StainlessSteel, 4), OP.plate.mat(MT.Glass, 2), OP.plate.mat(MT.Rubber, 1));
+        assembleOptics(kRegistry.getItem(31210), 1024, 600, kRegistry.getItem(31005, 2), OP.stickLong.mat(MT.Cr, 2), OP.wireGt01.mat(MT.Au, 4), IL.Circuit_Master.get(1));
+        assembleOptics(kRegistry.getItem(31211), 512, 400, IL.Comp_Laser_Gas_HeNe.get(1), OP.lens.mat(MT.Glass, 2), OP.wireGt01.mat(MT.Ag, 2), IL.Sensor_HV.get(1));
+
+        assembleOptics(kRegistry.getItem(31012), 2048, 800, IL.Comp_Laser_Gas_Ar.get(2), OP.plate.mat(MT.CaF2, 2), OP.casingMachine.mat(MT.Cr, 1), OP.wireGt01.mat(MT.Au, 4));
+        assembleOptics(kRegistry.getItem(31212), 2048, 800, OP.plate.mat(MT.CaF2, 4), OP.lens.mat(MT.Glass, 4), OP.plate.mat(MT.Cr, 2));
+        assembleOptics(kRegistry.getItem(31217), 2048, 600, kRegistry.getItem(31055), OP.pipeSmall.mat(MT.StainlessSteel, 2), OP.plate.mat(MT.PTFE, 2), IL.Electric_Pump_EV.get(1), IL.Sensor_HV.get(1));
+        assembleOptics(kRegistry.getItem(31022), 1024, 400, kRegistry.getItem(31021), OP.plate.mat(MT.Cr, 2), IL.CONVEYERS[4].get(1));
+        assembleOptics(kRegistry.getItem(31502), 2048, 600, kRegistry.getItem(31501), OP.casingMachine.mat(MT.Cr, 1), OP.wireGt01.mat(MT.Au, 4));
+
+        assembleOptics(kRegistry.getItem(31013), 4096, 1200, IL.Comp_Laser_Gas_CO2.get(4), OP.casingMachine.mat(MT.TungstenSteel, 1), OP.wireGt01.mat(MT.Au, 4), IL.Circuit_Ultimate.get(1));
+        assembleOptics(kRegistry.getItem(31213, 2), 2048, 400, kRegistry.getItem(31055, 2), OP.plate.mat(MT.TungstenSteel, 2), OP.plate.mat(MT.PTFE, 1));
+        assembleOptics(kRegistry.getItem(31215), 4096, 1200, OP.foil.mat(MT.Mo, 16), OP.foil.mat(MT.Si, 16), OP.plate.mat(MT.Glass, 2), OP.plate.mat(MT.Cr, 2));
+        assembleOptics(kRegistry.getItem(31214), 4096, 1200, kRegistry.getItem(31213), OP.plate.mat(MT.W, 2), OP.pipeSmall.mat(MT.StainlessSteel, 2), kRegistry.getItem(31215), gRegistry.getItem(10004));
+        assembleOptics(kRegistry.getItem(31216), 4096, 1000, OP.casingMachine.mat(MT.TungstenSteel, 1), OP.rotor.mat(MT.TungstenSteel, 1), IL.Electric_Motor_IV.get(2), OP.plate.mat(MT.PTFE, 2));
+        assembleOptics(kRegistry.getItem(31023), 2048, 600, kRegistry.getItem(31022), kRegistry.getItem(31213), IL.Electric_Piston_EV.get(1));
+        assembleOptics(kRegistry.getItem(31503), 4096, 800, kRegistry.getItem(31502), OP.casingMachine.mat(MT.TungstenSteel, 1), OP.wireGt01.mat(MT.Pt, 4));
+        assembleOptics(ItemList.ReflectiveMaskBlank.get(1), 4096, 800, OP.paneGlass.mat(MT.Black, 1), OP.foil.mat(MT.Mo, 8), OP.foil.mat(MT.Si, 8));
+    }
+
     public static void initMaskAlign(){
 //MaskAlign 光刻 EU+LU
         recipeMaps.MaskAligner.addRecipeX(T,  128, 3000, ST.array(ItemList.SiliconPlateCoatedT1   .get(1),ItemList.CPUPhotomaskT1.get(0)), FL.array(ZL_FS), FL.array(ZL_FS), ItemList.CPUWaferT1.get(1));

@@ -1801,7 +1801,7 @@ ktfru.multitileentity.27024=化学气相沉积仪 (IV)
 ktfru.multitileentity.30000=测试大浸洗器
 ktfru.multitileentity.30008=模型测试大浸洗器
 ktfru.multitileentity.31022=光刻机物流模块 (DUV)
-ktfru.multitileentity.31023=光刻机物流模块 (EUV)
+ktfru.multitileentity.31023=光刻机气闸模块 (EUV)
 ktfru.multitileentity.31502=光刻机能源模块 (DUV)
 ktfru.multitileentity.31503=光刻机能源模块 (EUV)
 
@@ -2791,3 +2791,27 @@ ktfru.dyson.converter.emergency=应急模式：%s（上限 8,192 LU/t，可使�
 ktfru.dyson.field.tooltip=现场材料验证：在目标恒星投运研究节点内，接 EU 32–8,192/包、上限 8,192 EU/t，并接原有算力网络。
 ktfru.dyson.field.blocked=现场实验须在遥测目标恒星的投运研究节点内进行，核心温度须允许工业负载。
 ktfru.dyson.field.report=现场实验：%s 个节点，实耗 %s EU
+
+# DUV / EUV
+ktfru.multitileentity.31055=光刻机外壳
+ktfru.multitileentity.31210=同步掩模台
+ktfru.multitileentity.31211=对准测量头
+ktfru.multitileentity.31212=缩小投影物镜
+ktfru.multitileentity.31213=真空光路壳
+ktfru.multitileentity.31214=锡滴发生与集光舱
+ktfru.multitileentity.31215=钼硅多层镜组
+ktfru.multitileentity.31216=高真空泵组
+ktfru.multitileentity.31217=浸没供回水模块
+ktfru.tooltip.multiblock.maskaligner.2.1=5 × 3 × 4。正面左下进基片和掩模，右下出片。
+ktfru.tooltip.multiblock.maskaligner.2.2=顶部双光口合计 1024–4096 LU/t，背面底部另供 3072 EU/工作刻。
+ktfru.tooltip.multiblock.maskaligner.2.3=DUV 配方功率超过 2048 LU/t 时需右侧浸没头，蒸馏水 1 L/120 工作刻。
+ktfru.tooltip.multiblock.maskaligner.2.4=将右侧盖板换成浸没模块并接水。缺水暂停，干式配方不耗水。
+ktfru.tooltip.multiblock.maskaligner.2.dry=右侧仍为干式盖板
+ktfru.tooltip.multiblock.maskaligner.2.water=浸没头缺蒸馏水
+ktfru.tooltip.multiblock.maskaligner.3.1=7 × 4 × 5。右侧气闸上口进基片和掩模，下口出片。
+ktfru.tooltip.multiblock.maskaligner.3.2=左舱顶部合计 4096–16384 LU/t，背面底部另供 12288 EU/工作刻。
+ktfru.tooltip.multiblock.maskaligner.3.3=EUV 所有配方均需左舱供锡，锡箔 1 张/12000 工作刻，无需供水。
+ktfru.tooltip.multiblock.maskaligner.3.4=首次启动前先放锡箔，余锡可跨订单使用，耗尽后暂停。
+ktfru.tooltip.multiblock.maskaligner.3.tin=锡源舱缺锡箔
+ktfru.item.it.9899=钼硅反射掩模坯
+ktfru.item.it.9899.tooltip=用于在 EDA 机器中制作 EUV 反射掩模

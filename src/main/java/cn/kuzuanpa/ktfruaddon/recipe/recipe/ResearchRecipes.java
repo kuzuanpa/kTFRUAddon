@@ -96,7 +96,7 @@ public class ResearchRecipes {
         add(ktfru.getItem(30077),  512,  600, OP.lens.mat(MT.Glass, 4), IL.Circuit_Advanced.get(1), OP.wireFine.mat(MT.W, 16), OP.casingMachine.mat(MT.Al, 1), OP.plate.mat(MT.Si, 6));
         add(ktfru.getItem(30009), 2048,  800, OP.stickLong.mat(MT.StainlessSteel, 2), IL.Comp_Laser_Gas_Ar.get(1), OP.wireGt04.mat(MT.Cu, 2), ore("ktfruBasicComputer", 2), OP.casingMachine.mat(MT.StainlessSteel, 1));
         add(ktfru.getItem(30010), 8192, 1200, OP.stickLong.mat(MT.Cr, 2), IL.Comp_Laser_Gas_Ar.get(2), OP.wireGt04.mat(MT.Au, 4), IL.Circuit_Master.get(2), OP.casingMachine.mat(MT.Cr, 1));
-        add(ktfru.getItem(30011),32768, 1800, OP.stickLong.mat(MT.TungstenSteel, 4), IL.Comp_Laser_Gas_Ar.get(4), OP.wireGt08.mat(MT.Au, 4), IL.Circuit_Ultimate.get(2), OP.casingMachine.mat(MT.W, 1));
+        add(ktfru.getItem(30011),32768, 1800, OP.stickLong.mat(MT.TungstenSteel, 4), IL.Comp_Laser_Gas_CO2.get(4), OP.wireGt08.mat(MT.Au, 4), IL.Circuit_Ultimate.get(2), OP.casingMachine.mat(MT.W, 1));
         add(ktfru.getItem(30078), 2048,  800, OP.lens.mat(MT.Glass, 8), IL.Circuit_Elite.get(1), OP.wireFine.mat(MT.W, 32), OP.casingMachine.mat(MT.StainlessSteel, 2), OP.plate.mat(MT.Si, 12));
         add(ktfru.getItem(30012),  512,  600, OP.dust.mat(ANY.Glowstone, 2), OP.plate.mat(MT.Glass, 1), OP.wireFine.mat(MT.Ag, 2), OP.casingMachine.mat(MT.Al, 1), ore("ktfruBasicComputer", 1));
         add(ktfru.getItem(30020), 4096,  800, OP.blockPlate.mat(MT.Magnalium, 4), gt.getItem(18022), ItemList.VibrateDetector.get(1), IL.Circuit_Elite.get(2));

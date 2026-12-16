@@ -40,6 +40,7 @@ public enum ItemList implements IItemContainer{
     SiliconPlateOxidizedT1,SiliconPlateOxidizedT2, MoO2PlateOxidizedT1,MoO2PlateOxidizedT2,
     SiliconPlateCoatedT1,SiliconPlateCoatedT2, MoO2PlateCoatedT1,MoO2PlateCoatedT2,
     SiliconPlateSoftBakedT1,SiliconPlateSoftBakedT2, MoO2PlateSoftBakedT1,MoO2PlateSoftBakedT2,
+    ReflectiveMaskBlank,
     CPUPhotomaskT1, CPUPhotomaskT2, CPUPhotomaskT3, CPUPhotomaskT4, CPUPhotomaskT5, CPUPhotomaskT6, CPUPhotomaskT7, CPUPhotomaskT8,
     CPUWaferT1, CPUWaferT2, CPUWaferT3, CPUWaferT4, CPUWaferT5, CPUWaferT6, CPUWaferT7, CPUWaferT8,
     CPUWaferT1Developed, CPUWaferT2Developed, CPUWaferT3Developed, CPUWaferT4Developed, CPUWaferT5Developed, CPUWaferT6Developed, CPUWaferT7Developed, CPUWaferT8Developed,

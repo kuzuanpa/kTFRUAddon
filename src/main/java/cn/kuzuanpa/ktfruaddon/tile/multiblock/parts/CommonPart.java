@@ -26,18 +26,23 @@ import static gregapi.data.CS.*;
 
 public class CommonPart extends MultiTileEntityMultiBlockPart {
     public static final String NBT_OVERLAY_TEXTURE = NBT_TEXTURE + ".overlay";
+    public static final String NBT_OVERLAY_TOP = NBT_OVERLAY_TEXTURE + ".top";
+    public static final String NBT_OVERLAY_SIDE = NBT_OVERLAY_TEXTURE + ".side";
     public boolean isOpaque = T;
 
     public void readFromNBT2(NBTTagCompound aNBT) {
         super.readFromNBT2(aNBT);
         if (aNBT.hasKey(NBT_OPAQUE)) isOpaque = aNBT.getBoolean(NBT_OPAQUE);
-        if (CODE_CLIENT && GT_API.sBlockIcons == null && aNBT.hasKey(NBT_OVERLAY_TEXTURE)) {
+        if (!CODE_CLIENT || GT_API.sBlockIcons != null || !aNBT.hasKey(NBT_TEXTURE)) return;
+        if (aNBT.hasKey(NBT_OVERLAY_TEXTURE)) {
             // Replace the normal face artwork while retaining the casing and its alternate designs.
             String path = "machines/multiblockparts/" + aNBT.getString(NBT_OVERLAY_TEXTURE) + "/overlay/";
             mTextures[0][3] = new Textures.BlockIcons.CustomIcon(path + "bottom");
             mTextures[0][4] = new Textures.BlockIcons.CustomIcon(path + "top");
             mTextures[0][5] = new Textures.BlockIcons.CustomIcon(path + "side");
         }
+        if (aNBT.hasKey(NBT_OVERLAY_TOP)) mTextures[0][4] = new Textures.BlockIcons.CustomIcon(aNBT.getString(NBT_OVERLAY_TOP));
+        if (aNBT.hasKey(NBT_OVERLAY_SIDE)) mTextures[0][5] = new Textures.BlockIcons.CustomIcon(aNBT.getString(NBT_OVERLAY_SIDE));
     }
     @Override
     public int getLightOpacity(){
