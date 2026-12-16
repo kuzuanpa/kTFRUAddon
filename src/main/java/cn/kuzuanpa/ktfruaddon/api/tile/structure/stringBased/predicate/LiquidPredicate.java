@@ -18,21 +18,21 @@ import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.snapshot.StructureStatus;
 import cn.kuzuanpa.ktfruaddon.client.kTFRUAddonARProjectorCompact;
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockLiquid;
 import net.minecraft.init.Blocks;
 import zmaster587.libVulpes.block.BlockMeta;
 
 public class LiquidPredicate implements IStructurePredicate {
+    private static boolean isLiquid(Block block) {return block != null && block.getMaterial().isLiquid();}
+
     @Override public boolean supportsAsync() {return true;}
     @Override public boolean checkAsync(StructureContext ctx, int x, int y, int z) {
         int status = ctx.view.statusAt(x, y, z);
-        if (status == StructureStatus.UNLOADED || status == StructureStatus.NO_DATA) {ctx.defer(); return false;}
-        return Block.getBlockById(status) instanceof BlockLiquid;
+        if (StructureStatus.isUnknown(status)) {ctx.defer(); return false;}
+        return StructureStatus.isKnown(status) && isLiquid(Block.getBlockById(status));
     }
     @Override
     public boolean check(StructureContext ctx, int x, int y, int z) {
-        Block block = ctx.world.getBlock(x,y, z);
-        return block instanceof BlockLiquid;
+        return isLiquid(ctx.world.getBlock(x, y, z));
     }
     @Override
     public boolean set(StructureContext ctx, int x, int y, int z) {
@@ -46,7 +46,7 @@ public class LiquidPredicate implements IStructurePredicate {
 
     @Override
     public boolean project(StructureContext ctx, int x, int y, int z) {
-        if(!(ctx.world.getBlock(x,y,z) instanceof BlockLiquid))kTFRUAddonARProjectorCompact.projectBlock(ctx.world, x,y,z,  new BlockMeta(Blocks.water, 0, "ktfru.part.liquid"));
+        if (!check(ctx, x, y, z)) kTFRUAddonARProjectorCompact.projectBlock(ctx.world, x, y, z, new BlockMeta(Blocks.water, 0, "ktfru.part.liquid"));
         return true;
     }
 }

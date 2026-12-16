@@ -74,7 +74,8 @@ public final class MachineStatusReport {
         if (isSwitchedOff(aTileEntity)) return of(MachineStatus.SWITCHED_OFF, tDetail);
         if (!isStructureOkay(aTileEntity)) return of(MachineStatus.STRUCTURE_NOT_FORMED, tDetail);
         if (!isRoomRegistered(aTileEntity)) return of(MachineStatus.ROOM_INVALID, tDetail);
-        if (aTileEntity instanceof TileEntityBaseControlledMachine && !((TileEntityBaseControlledMachine) aTileEntity).isControllerAllValid()) return of(MachineStatus.CONDITION_PART_INVALID, tDetail);
+        if (aTileEntity instanceof TileEntityBaseControlledMachine && !isProcessing(aTileEntity) && isRunningPossible(aTileEntity)
+                && !((TileEntityBaseControlledMachine) aTileEntity).isControllerAllValid()) return of(MachineStatus.CONDITION_PART_INVALID, tDetail);
 
         MachineStatus tCompute = computeStatus(aTileEntity);
         if (tCompute != null) return of(tCompute, tDetail);

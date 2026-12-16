@@ -19,10 +19,12 @@ package cn.kuzuanpa.ktfruaddon.api.tile.base;
 import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.part.IConditionParts;
+import cn.kuzuanpa.ktfruaddon.api.tile.part.IMultiBlockPart;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import gregapi.tileentity.multiblocks.TileEntityBase10MultiBlockMachine;
 import gregapi.util.WD;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChunkCoordinates;
 
 import java.util.ArrayList;
@@ -35,14 +37,42 @@ public abstract class TileEntityBaseControlledMachine extends TileEntityBase10Mu
         this.ConditionPartsPos.add(p);
     }
 
-    public boolean isControllerAllValid(){
-        return ConditionPartsPos.isEmpty()|| ConditionPartsPos.stream().allMatch(pos-> WD.te(getWorld(),pos,true) instanceof IConditionParts && ((IConditionParts) WD.te(getWorld(),pos,true)).canMachineRun());
+    private IConditionParts getConditionPart(ChunkCoordinates aPos) {
+        TileEntity tPart = WD.te(getWorld(), aPos, false);
+        if (tPart instanceof IMultiBlockPart && ((IMultiBlockPart) tPart).getTarget(false) != this) return null;
+        return tPart instanceof IConditionParts ? (IConditionParts) tPart : null;
+    }
+
+    public boolean isControllerAllValid() {
+        for (ChunkCoordinates tPos : ConditionPartsPos) {
+            IConditionParts tPart = getConditionPart(tPos);
+            if (tPart == null || !tPart.canMachineRun()) return false;
+        }
+        return true;
     }
 
     @Override
-    public void onTick2(long aTimer, boolean aIsServerSide) {
-        super.onTick2(aTimer, aIsServerSide);
-        if(isServerSide())setStateOnOff(isControllerAllValid());
+    public void doWork(long aTimer) {
+        if (!checkStructure(false) || !getStateOnOff() || !isControllerAllValid()) {
+            // Keep GT's idle recipe probe alive so an automatic switch can restart the machine.
+            if (mStructureOkay && mMaxProgress <= 0 && (mRunning || mIgnited > 0 || mInventoryChanged || aTimer % 1200 == 5)) {
+                checkRecipe(false, true);
+            }
+            mActive = mRunning = mSuccessful = false;
+            if (mIgnited > 0) mIgnited--;
+            return;
+        }
+        super.doWork(aTimer);
+    }
+
+    @Override
+    public boolean doActive(long aTimer, long aEnergy) {
+        if (!super.doActive(aTimer, aEnergy)) return false;
+        for (ChunkCoordinates tPos : ConditionPartsPos) {
+            IConditionParts tPart = getConditionPart(tPos);
+            if (tPart != null) tPart.onMachineWork();
+        }
+        return true;
     }
 
     @Override public void onMagnifyingGlass(List<String> aChatReturn) {

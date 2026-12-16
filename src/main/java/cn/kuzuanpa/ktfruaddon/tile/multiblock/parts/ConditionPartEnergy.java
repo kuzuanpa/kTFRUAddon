@@ -16,6 +16,7 @@
 
 package cn.kuzuanpa.ktfruaddon.tile.multiblock.parts;
 
+import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.part.IConditionParts;
 import cn.kuzuanpa.ktfruaddon.api.tile.part.IMultiBlockPart;
 import gregapi.GT_API;
@@ -44,7 +45,6 @@ import java.util.List;
 import static gregapi.data.CS.*;
 
 public class ConditionPartEnergy extends TileEntityBase09FacingSingle implements ITileEntityEnergy, IConditionParts, IMultiBlockPart {
-    boolean isEnergyEnough;
     long mInputMin=-1,mInput =-1, mInputMax=-1,mEnergy=0;
     TagData mEnergyTypeAccepted;
     public byte mEnergyInputs = 127;
@@ -68,17 +68,16 @@ public class ConditionPartEnergy extends TileEntityBase09FacingSingle implements
 
     @Override
     public long doInject(TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject) {
+        if (aSize == 0 || aAmount <= 0 || !isEnergyAcceptingFrom(aEnergyType, aSide, false)) return 0;
         aSize = Math.abs(aSize);
         if (aSize > getEnergySizeInputMax(aEnergyType, aSide)) {
             if (aDoInject) overcharge(aSize, aEnergyType);
             return aAmount;
         }
-        if (aEnergyType == mEnergyTypeAccepted) {
-            long tInput = Math.min(mInputMax - mEnergy, aSize * aAmount), tConsumed = Math.min(aAmount, (tInput/aSize) + (tInput%aSize!=0?1:0));
-            if (aDoInject) mEnergy += tConsumed * aSize;
-            return tConsumed;
-        }
-        return 0;
+        if (mEnergy >= mInputMax) return 0;
+        long tConsumed = Math.min(aAmount, UT.Code.divup(mInputMax - mEnergy, aSize));
+        if (aDoInject) mEnergy += tConsumed * aSize;
+        return tConsumed;
     }
 
     @Override
@@ -156,22 +155,25 @@ public class ConditionPartEnergy extends TileEntityBase09FacingSingle implements
     }
 
     @Override
-    public void onTick2(long aTimer, boolean aIsServerSide) {
-        if (!aIsServerSide || mEnergy < mInput) {
-            isEnergyEnough=false;
-            return;
-        }
-        mEnergy-=mInput;
-        isEnergyEnough=true;
+    public ITexture getTexture2(Block aBlock, int aRenderPass, byte aSide, boolean[] aShouldSideBeRendered) {
+        if (!aShouldSideBeRendered[aSide]) return null;
+        int tSide = FACING_ROTATIONS[mFacing][aSide];
+        boolean tActive = worldObj != null && getStateRunningActively();
+        return BlockTextureMulti.get(BlockTextureDefault.get(mTexturesMaterial[tSide], mRGBa),
+                BlockTextureDefault.get((tActive || worldObj == null ? mTexturesActive : mTexturesInactive)[tSide]),
+                tActive ? BlockTextureDefault.get(mTexturesActiveGlow[tSide], true) : null);
     }
 
-    @Override public ITexture getTexture2(Block aBlock, int aRenderPass, byte aSide, boolean[] aShouldSideBeRendered) {return aShouldSideBeRendered[aSide] ? BlockTextureMulti.get(BlockTextureDefault.get(mTexturesMaterial[FACING_ROTATIONS[mFacing][aSide]], mRGBa), BlockTextureDefault.get( (isEnergyEnough||worldObj==null?mTexturesActive:mTexturesInactive) [FACING_ROTATIONS[mFacing][aSide]]), (isEnergyEnough) ? BlockTextureDefault.get( mTexturesActiveGlow[FACING_ROTATIONS[mFacing][aSide]],true) : null ) : null;}
+    @Override public boolean canMachineRun() {return mInput > 0 && mEnergy >= mInput;}
+    @Override public void onMachineWork() {mEnergy -= mInput;}
 
     @Override
-    public boolean canMachineRun() {
-        return isEnergyEnough;
+    public boolean isEnergyAcceptingFrom(TagData aEnergyType, byte aSide, boolean aTheoretical) {
+        if (aEnergyType != mEnergyTypeAccepted) return false;
+        if (aTheoretical) return true;
+        MachineControl tControl = MachineControl.of(getTarget(true));
+        return tControl.getStateOnOff() && tControl.isRunningPossible();
     }
-    public boolean isEnergyAcceptingFrom(TagData aEnergyType, byte aSide, boolean aTheoretical) {return aEnergyType.equals(mEnergyTypeAccepted);}
     @Override public long getEnergySizeInputMin             (TagData aEnergyType, byte aSide) {return mInputMin;}
     @Override public long getEnergySizeInputRecommended     (TagData aEnergyType, byte aSide) {return mInput;}
     @Override public long getEnergySizeInputMax             (TagData aEnergyType, byte aSide) {return mInputMax;}

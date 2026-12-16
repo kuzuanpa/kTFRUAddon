@@ -102,6 +102,11 @@ public final class MachineApiRegression {
 
     private static void familyCapabilities() {
         String[] families = {
+            "tile.multiblock.machine.MaskAlignerUV",
+            "tile.multiblock.machine.MaskAlignerUVPlus",
+            "tile.multiblock.machine.maskAlignerDUV",
+            "tile.multiblock.machine.maskAlignerEUV",
+            "tile.multiblock.energy.generator.TidalWaveGenerater",
             "tile.multiblock.machine.FusionReactorTokamakExp",
             "tile.multiblock.machine.laser.LaserFusionIndustrial",
             "tile.multiblock.energy.generator.MantleHeater",

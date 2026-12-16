@@ -62,17 +62,17 @@ public class PlatinumGroupProcess {
         recipeMaps.HeatMixer.addRecipe0(F,180,16 , FL.array(flList.DinhexylSulfide.make(1000), flList.AcidPlatinumGroupSolutionUp.make(500)),FL.array(flList.DinhexylSulfidePlatinumGroupSolution.make(1000), MT.ChloroplatinicAcid.liquid(U*9, false)), OP.dust.mat(MT.Pt, 1));
         recipeMaps.HeatMixer.addRecipe0(F,180,16 , FL.array(flList.DinhexylSulfidePlatinumGroupSolution.make(1000), MT.NH3.gas(4*U, true)),FL.array(flList.DinhexylSulfide.make(1000)), OP.dust.mat(matList.AmmoniumHexachloropalladate.mat, 4));
     //post
-        recipeMaps.HeatMixer.addRecipe1(F,780,2000 ,OP.dust.mat(MT.Rh,2), FL.array(FL.Oxygen.make(3000)),FL.array(), matList.Rhodiumoxide.getDust(9));
-        recipeMaps.HeatMixer.addRecipe1(F,200,1200 ,OP.dust.mat(MT.Pd,1), FL.array(FL.Oxygen.make(1000)),FL.array(), matList.Palladiumoxide.getDust(3));
-        recipeMaps.HeatMixer.addRecipe1(F,420, 800 ,OP.dust.mat(MT.Ir,1), FL.array(FL.Oxygen.make(2000)),FL.array(), matList.Iridiumoxide.getDust(5));
+        recipeMaps.HeatMixer.addRecipe1(F,780,2000 ,OP.dust.mat(MT.Rh,2), FL.array(FL.Oxygen.make(3000)),FL.array(), matList.Rhodiumoxide.getDust(6));
+        recipeMaps.HeatMixer.addRecipe1(F,200,1200 ,OP.dust.mat(MT.Pd,1), FL.array(FL.Oxygen.make(1000)),FL.array(), matList.Palladiumoxide.getDustSmall(6));
+        recipeMaps.HeatMixer.addRecipe1(F,420, 800 ,OP.dust.mat(MT.Ir,1), FL.array(FL.Oxygen.make(2000)),FL.array(), matList.Iridiumoxide.getDustSmall(10));
         recipeMaps.HeatMixer.addRecipe1(F,820,200 ,matList.Rhodiumoxide.getDust(3), FL.array(FL.Hydrogen.make(4000)),FL.array(), OP.dust.mat(MT.Rh,1));
         recipeMaps.HeatMixer.addRecipe1(F,700,200 ,matList.Palladiumoxide.getDust(3), FL.array(FL.Hydrogen.make(4000)),FL.array(), OP.dust.mat(MT.Pd,2));
         recipeMaps.HeatMixer.addRecipe1(F,730,200 ,matList.Iridiumoxide.getDust(5), FL.array(FL.Hydrogen.make(8000)),FL.array(), OP.dust.mat(MT.Ir,2));
         recipeMaps.HeatMixer.addRecipe1(F,730,200 ,matList.OsmiumTetraoxide.getDust(1), FL.array(FL.Hydrogen.make(3000)),FL.array(), OP.dustSmall.mat(MT.Os,6));
 
         recipeMaps.HeatMixer.addRecipe1(F,630,600 ,matList.AmmoniumHexachlororhodate.getDust(2), FL.array(FL.Oxygen.make(4000)),FL.array(), matList.Rhodiumoxide.getDust(1), matList.AmmoniumChloride.getDust(1));
-        recipeMaps.HeatMixer.addRecipe1(F,430,600 ,matList.AmmoniumHexachloroiridate.getDust(7), FL.array(FL.Oxygen.make(12000)),FL.array(), matList.Palladiumoxide.getDust(3), matList.AmmoniumChloride.getDust(4));
-        recipeMaps.HeatMixer.addRecipe1(F,510,600 ,matList.AmmoniumHexachloropalladate.getDust(4), FL.array(FL.Oxygen.make(12000)),FL.array(),matList.Iridiumoxide.getDust(5), matList.AmmoniumChloride.getDust(5));
+        recipeMaps.HeatMixer.addRecipe1(F,430,600 ,matList.AmmoniumHexachloroiridate.getDust(7), FL.array(FL.Oxygen.make(12000)),FL.array(), matList.Iridiumoxide.getDust(5), matList.AmmoniumChloride.getDust(4));
+        recipeMaps.HeatMixer.addRecipe1(F,510,600 ,matList.AmmoniumHexachloropalladate.getDust(4), FL.array(FL.Oxygen.make(12000)),FL.array(), matList.Palladiumoxide.getDust(3), matList.AmmoniumChloride.getDust(5));
     }
 }
  

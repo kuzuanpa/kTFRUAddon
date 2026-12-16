@@ -136,8 +136,8 @@ public interface IMultiBlockPart extends IHasWorldAndCoords, IWailaTile, ITileEn
 
     default NBTTagCompound getWailaNBT(TileEntity te, NBTTagCompound aNBT) {
         if (getTargetPos() != null) {
-            ITileEntityMultiBlockController tTileEntity = getTarget(F);
-            if(!tTileEntity.checkStructure(F))return aNBT;
+            ITileEntityMultiBlockController tTileEntity = getTarget(T);
+            if (tTileEntity == null) return aNBT;
 
             UT.NBT.setBoolean(aNBT, "part."+NBT_TARGET, T);
             UT.NBT.setNumber (aNBT, "part."+NBT_TARGET_X, getTargetPos().posX);

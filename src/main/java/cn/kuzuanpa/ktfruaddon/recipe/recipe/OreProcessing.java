@@ -95,6 +95,10 @@ public class OreProcessing {
 
         RM.Mixer.addRecipe0(F,128,20,FL.array(flList.UranylCarbonateSolution.make(1000),flList.UraniumExtractant.make(1000)),FL.array(flList.ExtractedUranium.make(1000),MT.H2S.gas(U,false)),ZL_IS);
         RM.Mixer.addRecipe0(F,128,20,FL.array(flList.ExtractedUranium.make(1000),flList.TributylPhosphate.make(1000)),FL.array(flList.UsedUraniumExtractant.make(1000),flList.ExtractedUranium2.make(1000)),ZL_IS);
+        RM.Centrifuge.addRecipe0(F,128,80,flList.UsedUraniumExtractant.make(1000),flList.UraniumExtractant.make(1000),ZL_IS);
+
+        recipeMaps.HeatMixer.addRecipe0(F,128,80, FL.array(flList.UsedUraniumExtractant.make(1000),FL.Hydrogen.make(200)), FL.array(flList.UraniumExtractant.make(1000),FL.Water.make(100)),matList.MolybdenumOxide.getDustTiny(1));
+        
         RM.Mixer.addRecipe0(F,128,20,FL.array(flList.ExtractedUranium2.make(1000),MT.AquaRegia.liquid(2*U,false)),ZL_FS,matList.UraniumNitrateHexahydrate.getDust(3),OP.dust.mat(MT.NaCl,2));
 
         recipeMaps.HeatMixer.addRecipe1(F,1428,20,matList.UraniumNitrateHexahydrate.getDust(1),FL.array(MT.HF.gas(4*U,false)),ZL_FS,OP.dust.mat(MT.UF4,1));

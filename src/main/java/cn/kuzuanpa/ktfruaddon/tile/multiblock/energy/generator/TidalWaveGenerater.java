@@ -111,8 +111,8 @@ public class TidalWaveGenerater extends TileEntityBase10MultiBlockBase implement
                     "OOLLLLLL"
             )
             .where('A', new AirPredicate())
-            .where('B', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31045)))
-            .where('W', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18002)))
+            .where('B', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31045)).allowShare())
+            .where('W', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18002)).allowShare())
             .where('O', new OpaqueCubePredicate())
             .where('L', new LiquidPredicate())
             .setOffset(-2,-3,-1);

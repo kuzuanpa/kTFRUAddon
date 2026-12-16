@@ -32,4 +32,7 @@ package cn.kuzuanpa.ktfruaddon.api.tile.part;
 
 public interface IConditionParts {
     boolean canMachineRun();
+
+    /** Called by the controller once per active processing tick, including the final tick. */
+    default void onMachineWork() {}
 }
