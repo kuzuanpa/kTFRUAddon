@@ -13,6 +13,7 @@ import gregapi.data.FL;
 import gregapi.data.IL;
 import gregapi.data.MT;
 import gregapi.data.OP;
+import gregapi.data.RM;
 import gregapi.data.CS;
 import gregapi.util.ST;
 
@@ -58,6 +59,13 @@ public final class QuantumEntry {
                         OP.nugget.mat(matList.Ij.mat, 16),
                         OP.ingot.mat(matList.MirrorGold.mat, 1)),
                 CS.ZL_FS, CS.ZL_FS, OP.plate.mat(matList.MirrorGold.mat, 2));
+
+        // Mirror Gold plates still require the high-purity synthesis above.
+        RM.RollingMill.addRecipe1(CS.F, 16, 128, OP.ingot.mat(matList.Ij.mat, 1), OP.plate.mat(matList.Ij.mat, 1));
+        RM.RollingMill.addRecipe1(CS.F, 16, 128, OP.ingot.mat(matList.QuantumSilver.mat, 1), OP.plate.mat(matList.QuantumSilver.mat, 1));
+        RM.RollingMill.addRecipe1(CS.F, 16, 128, OP.ingot.mat(matList.EtchedGold.mat, 1), OP.plate.mat(matList.EtchedGold.mat, 1));
+        RM.ClusterMill.addRecipe1(CS.F, 16, 128, OP.plate.mat(matList.MirrorGold.mat, 1), OP.foil.mat(matList.MirrorGold.mat, 4));
+        RM.ClusterMill.addRecipe1(CS.F, 16, 128, OP.plate.mat(matList.QuantumSilver.mat, 1), OP.foil.mat(matList.QuantumSilver.mat, 4));
 
         // Q1-R04: analytical purity is sufficient for a first substrate; the
         // absolute-purity Ij core is reserved for the coherence-critical parts.

@@ -136,8 +136,13 @@ def dysonProjectRegression = tasks.register('dysonProjectRegression', JavaExec) 
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjectRegression'
 }
+def scannerMotionRegression = tasks.register('scannerMotionRegression', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.kuzuanpa.ktfruaddon.client.render.ScannerMotionRegression'
+}
 tasks.named('check') {
-    dependsOn stringLayoutProcessorRegression, dysonProjectRegression
+    dependsOn stringLayoutProcessorRegression, dysonProjectRegression, scannerMotionRegression
 }
 
 // This task creates a .jar file containing the source code of this mod.

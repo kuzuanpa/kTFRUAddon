@@ -20,6 +20,7 @@ import cn.kuzuanpa.ktfruaddon.api.material.prefix.prefixList;
 import cn.kuzuanpa.ktfruaddon.api.recipe.recipeMaps;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.item.items.random.itemIT;
+import cn.kuzuanpa.ktfruaddon.item.items.random.itemWirelessComputeNode;
 import gregapi.block.multitileentity.MultiTileEntityRegistry;
 import gregapi.data.*;
 import gregapi.oredict.OreDictManager;
@@ -106,6 +107,7 @@ public class ResearchRecipes {
         add(ktfru.getItem(30058), 4096,  800, OP.plate.mat(MT.StainlessSteel, 4), IL.Sensor_EV.get(2), IL.Circuit_Elite.get(1), ktfru.getItem(32006), OP.wireFine.mat(MT.Graphene, 2));
         add(ktfru.getItem(30059),16384, 1200, OP.plate.mat(MT.StainlessSteel, 4), IL.Sensor_IV.get(2), IL.Emitter_IV.get(1), IL.Circuit_Master.get(2), ktfru.getItem(32005), OP.wireFine.mat(MT.Graphene, 2));
         add(ktfru.getItem(30060),65536, 1600, OP.plateDouble.mat(MT.StainlessSteel, 2), IL.Sensor_LuV.get(4), IL.Emitter_LuV.get(2), IL.Circuit_Ultimate.get(4), ktfru.getItem(32005), OP.wireFine.mat(MT.Nq_522, 2));
+        add(ktfru.getItem(30119), 8192, 1200, ktfru.getItem(23004), OP.plateDouble.mat(MT.TungstenSteel, 4), IL.ROBOT_ARMS[5].get(2), IL.Circuit_Master.get(2), OP.wireFine.mat(MT.Pt, 8));
         add(ktfru.getItem(30120), 8192, 1200, OP.plateDouble.mat(MT.StainlessSteel, 4), ktfru.getItem(31200), IL.Circuit_Elite.get(3), IL.MOTORS[3].get(1));
         add(ktfru.getItem(30121),32768, 1800, OP.plateDouble.mat(MT.TungstenSteel, 4), ktfru.getItem(31200), IL.Circuit_Master.get(6), IL.MOTORS[4].get(1));
         add(ktfru.getItem(30065),32768, 2400, IL.Sensor_IV.get(2), IL.Circuit_Master.get(1), OP.plate.mat(MT.Nq_522, 2), ktfru.getItem(31066), OP.wireFine.mat(MT.Graphene, 2));
@@ -115,6 +117,7 @@ public class ResearchRecipes {
         add(ktfru.getItem(30069),131072,2400, IL.Sensor_LuV.get(8), OP.plateDouble.mat(MT.Nq_522, 2), IL.Circuit_Ultimate.get(8), ktfru.getItem(31083), OP.wireFine.mat(MT.Nq_522, 2));
         add(ktfru.getItem(30070),131072,2400, IL.Sensor_LuV.get(16), IL.Emitter_LuV.get(8), IL.Circuit_Ultimate.get(16), OP.plateDouble.mat(MT.Trinaquadalloy, 2), ktfru.getItem(31087), OP.wireFine.mat(MT.Nq_522, 2));
         add(ktfru.getItem(30104),32768, 1600, OP.plateDouble.mat(MT.TungstenSteel, 4), IL.Circuit_Ultimate.get(3), OP.casingMachine.mat(MT.TungstenSteel, 1), IL.SENSORS[3].get(1));
+        add(ktfru.getItem(30105),32768, 1600, OP.plateDouble.mat(MT.TungstenSteel, 4), IL.Circuit_Ultimate.get(3), OP.casingMachine.mat(MT.TungstenSteel, 1), IL.ROBOT_ARMS[5].get(2));
         add(ktfru.getItem(30079),131072,2400, IL.Sensor_LuV.get(2), OP.plateDouble.mat(MT.Trinaquadalloy, 2), IL.Circuit_Ultimate.get(6), ktfru.getItem(32005), OP.wireFine.mat(MT.Nq_522, 2));
         add(ktfru.getItem(30073),32768, 1600, IL.Emitter_LuV.get(4), OP.plate.mat(matList.Ij.mat, 1), IL.Circuit_Ultimate.get(2), OP.casingMachine.mat(MT.Ir, 1));
         add(ktfru.getItem(30074),32768, 1600, IL.Emitter_LuV.get(4), prefixList.AbsolutelyPureDust.mat(matList.Ij.mat, 1), IL.Circuit_Ultimate.get(2), OP.casingMachine.mat(MT.Ir, 1));
@@ -147,9 +150,10 @@ public class ResearchRecipes {
         initAssembling();
     }
 
-    /**A wireless compute node is one industrial control computer, one field generator and a pair of circuits.**/
+    // Selector circuits 1–4 distinguish normal, biology, quantum and spacetime nodes within each tier.
     private static void registerWirelessComputeNode(ItemStack aOutput, int aGeneratorTier, ItemStack aCircuit, long aEUt) {
-        recipeMaps.ResearchAssembler.addRecipeX(F, aEUt, 400, ST.array(ItemList.IndustryControlComputer.get(1), IL.FIELD_GENERATORS[aGeneratorTier].get(1), aCircuit), ZL_FS, ZL_FS, aOutput);
+        int selector = itemWirelessComputeNode.getTypeFromID(ST.meta_(aOutput)).ordinal() + 1;
+        recipeMaps.ResearchAssembler.addRecipeX(F, aEUt, 400, ST.array(ST.tag(selector), ItemList.IndustryControlComputer.get(1), IL.FIELD_GENERATORS[aGeneratorTier].get(1), aCircuit), ZL_FS, ZL_FS, aOutput);
     }
 
     /** GT6 cannot reference this addon's recipe maps directly, so mirror its locked Canner recipes explicitly. */

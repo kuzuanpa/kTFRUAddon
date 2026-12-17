@@ -145,21 +145,29 @@ public class Fusion {
 
         // Tokamak controllers and their dedicated structural parts follow the
         // same assembly pattern as the laser-fusion chambers above.
+        recipeMaps.Assembler.addRecipeX(F, 16384, 1200, ST.array(OP.casingMachine.mat(MT.Os, 1), OP.rotor.mat(MT.TungstenSteel, 2), IL.MOTORS[5].get(2), IL.Circuit_Elite.get(1)),
+                FL.array(MT.SolderingAlloy.liquid(U4, F)), ZL_FS, GTTileEntityRegistry.ktfruaddon.getItem(31015));
         recipeMaps.Assembler.addRecipeX(F, 16384, 1200, ST.array(OP.plateDense.mat(MT.Ti, 4), OP.wireGt04.mat(MT.Cu, 8), OP.plate.mat(MT.StainlessSteel, 2), IL.Circuit_Elite.get(1)),
                 FL.array(MT.SolderingAlloy.liquid(U4, F)), ZL_FS, GTTileEntityRegistry.ktfruaddon.getItem(31016, 2));
         recipeMaps.Assembler.addRecipeX(F, 32768, 1600, ST.array(OP.wireGt08.mat(MT.Cu, 16), OP.plateDense.mat(MT.StainlessSteel, 4), OP.plate.mat(matList.PEEK.mat, 2), IL.Circuit_Elite.get(1)),
                 FL.array(MT.SolderingAlloy.liquid(U8, F)), ZL_FS, GTTileEntityRegistry.ktfruaddon.getItem(31017));
         recipeMaps.Assembler.addRecipeX(F, 32768, 1600, ST.array(OP.plateDense.mat(MT.StainlessSteel, 4), OP.plate.mat(MT.Ti, 4), OP.plate.mat(matList.PEEK.mat, 2), IL.Circuit_Elite.get(1)),
                 FL.array(MT.SolderingAlloy.liquid(U8, F)), ZL_FS, GTTileEntityRegistry.ktfruaddon.getItem(31018, 2));
+        recipeMaps.Assembler.addRecipeX(F, 8192, 800, ST.array(OP.pipeSmall.mat(MT.Cr, 4), OP.plate.mat(MT.W, 2), OP.wireFine.mat(MT.Cu, 8)),
+                FL.array(MT.SolderingAlloy.liquid(U4, F)), ZL_FS, GTTileEntityRegistry.ktfruaddon.getItem(31019, 2));
+        recipeMaps.Assembler.addRecipeX(F, 16384, 1200, ST.array(OP.casingMachine.mat(MT.Os, 1), OP.pipeSmall.mat(MT.Ti, 4), IL.PUMPS[5].get(2), IL.Circuit_Elite.get(1)),
+                FL.array(MT.SolderingAlloy.liquid(U4, F)), ZL_FS, GTTileEntityRegistry.ktfruaddon.getItem(31024));
         recipeMaps.ResearchAssembler.addRecipeX(F, 65536, 3200, ST.array(OP.casingMachineDouble.mat(MT.StainlessSteel, 1), GTTileEntityRegistry.ktfruaddon.getItem(31016, 8), GTTileEntityRegistry.ktfruaddon.getItem(31017, 4), GTTileEntityRegistry.ktfruaddon.getItem(31018, 4), IL.Circuit_Elite.get(2), IL.SENSORS[4].get(2), ItemList.ComputerGT3660.get(1)),
                 FL.array(MT.SolderingAlloy.liquid(U16, F)), ZL_FS, GTTileEntityRegistry.ktfruaddon.getItem(30014));
 
         recipeMaps.Assembler.addRecipeX(F, 65536, 1800, ST.array(OP.plateDense.mat(MT.TungstenSteel, 4), OP.wireGt04.mat(MT.Graphene, 8), OP.plate.mat(matList.PEEK.mat, 2), IL.Circuit_Master.get(1)),
                 FL.array(MT.SolderingAlloy.liquid(U8, F)), ZL_FS, GTTileEntityRegistry.ktfruaddon.getItem(31025, 2));
-        recipeMaps.Assembler.addRecipeX(F, 131072, 2400, ST.array(OP.wireGt08.mat(MT.Graphene, 16), OP.plateDense.mat(MT.TungstenSteel, 4), OP.plate.mat(matList.PEEK.mat, 4), IL.Circuit_Master.get(1)),
+        recipeMaps.Assembler.addRecipeX(F, 65536, 2400, ST.array(OP.wireGt08.mat(MT.Graphene, 16), OP.plateDense.mat(MT.TungstenSteel, 4), OP.plate.mat(matList.PEEK.mat, 4), IL.Circuit_Master.get(1)),
                 FL.array(MT.SolderingAlloy.liquid(U16, F)), ZL_FS, GTTileEntityRegistry.ktfruaddon.getItem(31026));
-        recipeMaps.Assembler.addRecipeX(F, 131072, 2400, ST.array(OP.plateDense.mat(MT.TungstenSteel, 4), OP.plate.mat(MT.Trinaquadalloy, 4), OP.plate.mat(matList.PEEK.mat, 4), IL.Circuit_Master.get(1)),
+        recipeMaps.Assembler.addRecipeX(F, 65536, 2400, ST.array(OP.plateDense.mat(MT.TungstenSteel, 4), OP.plate.mat(MT.Trinaquadalloy, 4), OP.plate.mat(matList.PEEK.mat, 4), IL.Circuit_Master.get(1)),
                 FL.array(MT.SolderingAlloy.liquid(U16, F)), ZL_FS, GTTileEntityRegistry.ktfruaddon.getItem(31027, 2));
+        recipeMaps.Assembler.addRecipeX(F, 16384, 2400, ST.array(OP.casingMachine.mat(MT.TungstenSteel, 1), OP.plate.mat(MT.Ni, 4), OP.wireFine.mat(MT.W, 32), IL.Emitter_IV.get(2), IL.Circuit_Master.get(1)),
+                FL.array(MT.SolderingAlloy.liquid(U8, F)), ZL_FS, GTTileEntityRegistry.ktfruaddon.getItem(31028));
         recipeMaps.ResearchAssembler.addRecipeX(F, 262144, 4800, ST.array(OP.casingMachineDouble.mat(MT.TungstenSteel, 1), GTTileEntityRegistry.ktfruaddon.getItem(31025, 16), GTTileEntityRegistry.ktfruaddon.getItem(31026, 8), GTTileEntityRegistry.ktfruaddon.getItem(31027, 8), IL.Circuit_Master.get(4), IL.SENSORS[5].get(2), ItemList.ComputerGT3699.get(2)),
                 FL.array(MT.SolderingAlloy.liquid(U32, F)), ZL_FS, GTTileEntityRegistry.ktfruaddon.getItem(30015));
 
