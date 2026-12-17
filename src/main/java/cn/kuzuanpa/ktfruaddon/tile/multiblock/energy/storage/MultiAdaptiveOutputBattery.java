@@ -16,6 +16,7 @@
 
 package cn.kuzuanpa.ktfruaddon.tile.multiblock.energy.storage;
 
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import cn.kuzuanpa.ktfruaddon.api.tile.IMeterDetectable;
 import gregapi.code.TagData;
 import gregapi.data.LH;
@@ -34,8 +35,8 @@ public abstract class MultiAdaptiveOutputBattery extends MultiBatteryBase {
     public long mOutputMin, mCurrentOutput, mOutputMax ,mOutputVoltageLast=0,mOutputAmpereLast=0;
 
     public void addEnergyToolTips(List<String> aList, ItemStack aStack, boolean aF3_H){
-        aList.add(LH.Chat.GREEN + LH.get(LH.ENERGY_INPUT)  + ": " + LH.Chat.WHITE + mInputMin  + " - " +mInputMax  + mEnergyType.getLocalisedChatNameShort() + LH.Chat.WHITE + "/A * max " + LH.Chat.CYAN + mMaxAmpere + "A/t");
-        aList.add(LH.Chat.RED   + LH.get(LH.ENERGY_OUTPUT) + ": " + LH.Chat.WHITE + mOutputMin + " - " +mOutputMax + mEnergyType.getLocalisedChatNameShort() + LH.Chat.WHITE + "/A * max " + LH.Chat.CYAN + mMaxAmpere + "A/t");
+        IWailaTile.addEnergyLimit(aList, false, mEnergyType, mInputMin, mInputMax, mMaxAmpere);
+        IWailaTile.addEnergyLimit(aList, true, mEnergyType, mOutputMin, mOutputMax, mMaxAmpere);
     }
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {

@@ -22,6 +22,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import gregapi.data.MT;
 import gregapi.data.OP;
 import gregapi.util.ST;
+import net.minecraft.item.ItemStack;
 
 import static gregapi.data.CS.F;
 
@@ -44,12 +45,13 @@ public final class SubquantumStructure {
                         prefixList.AbsolutelyPureDust.mat(MT.Nq_522, 8)),
                 ItemList.SubquantumInterferenceData.get(16));
 
-        registerQuarkEvidence(MT.H, ItemList.QuarkEvidenceUp);
-        registerQuarkEvidence(MT.He, ItemList.QuarkEvidenceDown);
-        registerQuarkEvidence(MT.Li, ItemList.QuarkEvidenceStrange);
-        registerQuarkEvidence(MT.Be, ItemList.QuarkEvidenceCharm);
-        registerQuarkEvidence(MT.B, ItemList.QuarkEvidenceBottom);
-        registerQuarkEvidence(MT.C, ItemList.QuarkEvidenceTop);
+        // GT has no ordinary dust for hydrogen or helium. Use the frozen gas products.
+        registerQuarkEvidence(prefixList.CommercialPureDust.mat(MT.H, 8), ItemList.QuarkEvidenceUp);
+        registerQuarkEvidence(prefixList.CommercialPureDust.mat(MT.He, 8), ItemList.QuarkEvidenceDown);
+        registerQuarkEvidence(OP.dust.mat(MT.Li, 8), ItemList.QuarkEvidenceStrange);
+        registerQuarkEvidence(OP.dust.mat(MT.Be, 8), ItemList.QuarkEvidenceCharm);
+        registerQuarkEvidence(OP.dust.mat(MT.B, 8), ItemList.QuarkEvidenceBottom);
+        registerQuarkEvidence(OP.dust.mat(MT.C, 8), ItemList.QuarkEvidenceTop);
 
         registerEtchedGoldProperties();
     }
@@ -87,13 +89,14 @@ public final class SubquantumStructure {
                 ItemList.EtchedGoldIsolationData.get(1));
     }
 
-    private static void registerQuarkEvidence(gregapi.oredict.OreDictMaterial aCalibrationMaterial,
-                                               ItemList aEvidence) {
+    private static void registerQuarkEvidence(ItemStack aCalibrationDust, ItemList aEvidence) {
+        // GT drops null inputs, which would let this recipe match every other calibration.
+        if (!ST.valid(aCalibrationDust)) throw new IllegalStateException("Missing calibration dust for " + aEvidence);
         recipeMaps.SubquantumInterferometry.addRecipeX(F, 8192, 2400,
                 ST.array(ItemList.SubquantumInterferenceData.get(1),
                         ItemList.QuantumControlElement.get(1),
                         prefixList.AbsolutelyPureDust.mat(matList.Ij.mat, 4),
-                        OP.dust.mat(aCalibrationMaterial, 8)),
+                        aCalibrationDust),
                 aEvidence.get(8));
     }
 }

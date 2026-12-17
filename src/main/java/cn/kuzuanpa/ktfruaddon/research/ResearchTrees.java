@@ -156,7 +156,8 @@ public class ResearchTrees {
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(23001)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(23002)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(23003)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(23004)));
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(23004)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30119)));
 
                     ResearchProject bouleMaking = new ResearchProject(tree, "单晶硅制造", "研究如何制作原子排列规整的单晶硅", Items.paper, 0, 13)
                             .setPos(780, 70)
@@ -369,6 +370,7 @@ public class ResearchTrees {
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32005)))
                             .addUnlockItem(new ItemType(ItemList.ComputerGT1000.get(1)))
                             .addUnlockItem(new ItemType(ItemList.ComputerGT1090.get(1)))
+                            .addUnlockItem(new ItemType(ItemList.ComputerAdvancedCircuits.get(1)))
                             .addUnlockItem(new ItemType(ItemList.IndustryControlComputer.get(1)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeNormalT1.get(1)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeNormalT2.get(1)))
@@ -429,7 +431,8 @@ public class ResearchTrees {
                             .addUnlockItem(new ItemType(ItemList.ComputerGT2090.get(1)))
                             .addUnlockItem(new ItemType(ItemList.ComputerGT3660.get(1)))
                             .addUnlockItem(new ItemType(ItemList.ComputerGT3680.get(1)))
-                            .addUnlockItem(new ItemType(ItemList.ComputerGT3699.get(1)));
+                            .addUnlockItem(new ItemType(ItemList.ComputerGT3699.get(1)))
+                            .addUnlockItem(new ItemType(ItemList.ComputerEliteCircuits.get(1)));
 
                     //CurrentControl:节点与交换调度; Fill:机柜/冷却/配电布局; 计算节点+PC机架+Au互联+Glass光纤
                     ResearchProject computerCluster = new ResearchProject(tree, "计算集群", "将计算节点，存储节点，交换设备，冷却与高压配电组装成一整座数据中心，让算力第一次成为可以扩建的生产资料", Items.paper, 0, 44)
@@ -444,7 +447,11 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskScope(OP.wireFine.mat(MT.Au,64)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30058)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30059)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30060)));
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30060)))
+                            .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeBiologyT1.get(1)))
+                            .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeBiologyT2.get(1)))
+                            .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeBiologyT3.get(1)))
+                            .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeBiologyT4.get(1)));
 
                     //Fill:模型离散化; Identify:用实验校正模型; 自此算力与能源取代物质成为科研主要开销
                     ResearchProject researchWithModel = new ResearchProject(tree, "数字建模研究", "科研方式本身发生了改变：不再是实验得到结果，而是建模，计算，预测，再用实验修正模型。分子，材料，流体，核反应都可以先在集群中跑一遍，超级计算自此成为科研设备", Items.paper, 0, 46)
@@ -477,6 +484,7 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskEScope(OP.foil.mat(MT.PTFE,8)))
                             .addTask(new ItemConsumeTaskEScope(OP.dust.mat(matList.Difluorobenzophenone.mat,1)))
                             .addTask(new ItemConsumeTaskEScope(OP.dust.mat(matList.Hydroquinone.mat,4)))
+                            .addUnlockItem(new ItemType(ItemList.PolycondensationCatalystCluster.get(1)))
                             .addUnlockItem(new ItemType(OP.dust.mat(matList.PEEK.mat,1)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30121)));
 
@@ -506,7 +514,8 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskEScope(OP.dust.mat(MT.Si,32)))
                             .addUnlockItem(new ItemType(ItemList.ComputerGT3660v2.get(1)))
                             .addUnlockItem(new ItemType(ItemList.ComputerGT3680v2.get(1)))
-                            .addUnlockItem(new ItemType(ItemList.ComputerGT3699v2.get(1)));
+                            .addUnlockItem(new ItemType(ItemList.ComputerGT3699v2.get(1)))
+                            .addUnlockItem(new ItemType(ItemList.ComputerMasterCircuits.get(1)));
 
                     //Fill+CurrentControl:空间站布局+系统控制; Ti结构+不锈钢壳体+Ti齿轮
                     ResearchProject spaceStationTheory = new ResearchProject(tree, "空间站理论", "研究如何构建稳定运行的空间站", Items.paper, 0, 37)
@@ -529,7 +538,8 @@ public class ResearchTrees {
                             .addTask(new MiniGameFillTask(96))
                             .addTask(new ItemConsumeTaskEScope(OP.plate.mat(MT.Titanium,16)))
                             .addTask(new ItemConsumeTaskEScope(OP.foil.mat(MT.Al,32)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30104)));
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30104)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30105)));
 
                     //Identify:辨别辐射信号; Pb屏蔽+钨钢结构+U放射源
                     ResearchProject universeRadio = new ResearchProject(tree, "宇宙辐射研究", "研究宇宙辐射和其对物体可能的用途", Items.paper, 0, 39)
@@ -620,7 +630,8 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskEScope(OP.plate.mat(MT.PTFE,16)))
                             .addUnlockItem(new ItemType(ItemList.ComputerGT3660v3.get(1)))
                             .addUnlockItem(new ItemType(ItemList.ComputerGT3680v3.get(1)))
-                            .addUnlockItem(new ItemType(ItemList.ComputerGT3699v3.get(1)));
+                            .addUnlockItem(new ItemType(ItemList.ComputerGT3699v3.get(1)))
+                            .addUnlockItem(new ItemType(ItemList.ComputerUltimateCircuits.get(1)));
 
                     //CurrentControl:等离子体位形与破裂抑制; MU:磁笼; CU:超导磁体冷却; 氘氚点火验证
                     ResearchProject fusionTokamakExp = new ResearchProject(tree, "实验托卡马克", "第一次把上亿度的等离子体关进磁笼。实验堆点火时间很短，能量收支勉强打平，但它证明了恒星的燃烧方式可以被搬进厂房里", Items.paper, 0, 45)
@@ -807,7 +818,11 @@ public class ResearchTrees {
                             .addTask(new MiniGameIdentifyTask(512))
                             .addTask(new ItemConsumeTaskEScope(OP.nugget.mat(matList.Ij.mat,32)))
                             .addTask(new ItemConsumeTaskSimple(ItemList.TechResearchData53.get(8)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30065)));
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30065)))
+                            .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeQuantumT1.get(1)))
+                            .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeQuantumT2.get(1)))
+                            .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeQuantumT3.get(1)))
+                            .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeQuantumT4.get(1)));
 
                     //Biology算力:分子装配的构型搜索; 从原子出发装配分子, 制造精度降到原子级
                     ResearchProject todo006 = new ResearchProject(tree, "量子有机生产", "传统路线是矿物到材料再到产品，现在你从原子出发装配分子，再把分子摆进指定的结构。高级聚合物、生物材料、特殊药物与自定义有机材料都可以按设计生产，制造精度第一次下降到原子级", Items.paper, 0, 57)
@@ -911,7 +926,11 @@ public class ResearchTrees {
                             .addTask(new EnergyTask(TD.Energy.QU, 2147483648L, 65536))
                             .addTask(new ComputeTask(ComputePower.Quantum, 16777216))
                             .addTask(new MiniGameCurrentControlTask(1024))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30069)));
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30069)))
+                            .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeSpacetimeT1.get(1)))
+                            .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeSpacetimeT2.get(1)))
+                            .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeSpacetimeT3.get(1)))
+                            .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeSpacetimeT4.get(1)));
 
                     //刻金性质的可选支线，不作为时空计算或强力物质主线的前置
                     ResearchProject todo012 = new ResearchProject(tree, "微型量子计算", "初代量子计算机巨大、脆弱且昂贵。经过集成化、模块化、微型化与工程化，你得到量子处理芯片、量子控制器、集成量子模块与小型量子计算机——量子计算从科研设备变成工业基础设施", Items.paper, 0, 60)

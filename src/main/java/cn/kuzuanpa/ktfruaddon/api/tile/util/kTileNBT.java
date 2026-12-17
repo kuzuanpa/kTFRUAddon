@@ -23,6 +23,7 @@ public final class kTileNBT {
     public static final String TIME_REMAINING = "ktfru.nbt.energy.timeremaining";
     public static final String WORKING_MODE = "ktfru.nbt.energy.working_mode";
     public static final String LOSS_PERCENT ="ktfru.nbt.lossRate";
+    /** GT 配方机器在最高输入电压下每刻可接收的电流数，默认 1。 */
     public static final String MAX_AMPERE="ktfru.nbt.maxAmpere";
     public static final String CRUCIBLE_MODEL_TIMER ="ktfru.nbt.machine.cruciblemodel.timer";
     public static final String MAX_RANGE ="ktfru.nbt.machine.range";

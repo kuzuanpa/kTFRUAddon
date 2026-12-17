@@ -163,8 +163,8 @@ public abstract class BatteryBase extends TileEntityBase09FacingSingle implement
     }
 
     public void addEnergyToolTips(List<String> aList, ItemStack aStack, boolean aF3_H){
-        aList.add(LH.Chat.GREEN + LH.get(LH.ENERGY_INPUT)  + ": " + LH.Chat.WHITE + mInputMin  + " - " +mInputMax  + mEnergyType.getLocalisedChatNameShort() + LH.Chat.WHITE + "/A * max " + LH.Chat.CYAN + mMaxAmpere + "A/t");
-        aList.add(LH.Chat.RED   + LH.get(LH.ENERGY_OUTPUT) + ": " + LH.Chat.WHITE + mOutput + mEnergyType.getLocalisedChatNameShort() + LH.Chat.WHITE + "/A * max " + LH.Chat.CYAN + mMaxAmpere + "A/t");
+        IWailaTile.addEnergyLimit(aList, false, mEnergyType, mInputMin, mInputMax, mMaxAmpere);
+        IWailaTile.addEnergyLimit(aList, true, mEnergyType, mOutput, mOutput, mMaxAmpere);
     }
 
     @Override public Object getGUIClient2(int aGUIID, EntityPlayer aPlayer) {return new ContainerClientDefault(aPlayer.inventory, this, aGUIID);}

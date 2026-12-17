@@ -169,29 +169,31 @@ public interface IWailaTile {
     }
 
     public static List<String> addEnergyFlowDesc(List<String> current, String prefix, TagData energyType, long voltage, long ampere, String suffix) {
-        String content;
-        if (ampere == 1) content = prefix + LH.Chat.WHITE + voltage + energyType.getLocalisedChatNameShort() + LH.Chat.WHITE + "/A" + LH.Chat.WHITE;
-        else content = prefix + LH.Chat.WHITE + voltage + energyType.getLocalisedChatNameShort() + LH.Chat.WHITE + "/A * " + LH.Chat.CYAN + ampere + "A/t" + LH.Chat.WHITE;
+        return addEnergyFlowDesc(current, prefix, energyType, voltage, voltage, ampere, suffix);
+    }
 
-        for (int i = 0; i < current.size(); i++) if(current.get(i).startsWith(content)) {
-            current.set(i, current.get(i).concat(suffix));
+    /** Show the current multiplier only for multiple packets per tick. */
+    public static List<String> addEnergyFlowDesc(List<String> current, String prefix, TagData energyType, long voltageMin, long voltageMax, long ampere, String suffix) {
+        String content = energyFlowText(prefix, energyType, voltageMin, voltageMax, ampere);
+        for (int i = 0; i < current.size(); i++) {
+            String line = current.get(i);
+            if (line == null || !line.startsWith(content)) continue;
+            if (!line.endsWith(suffix)) current.set(i, line + suffix);
             return current;
         }
-        current.add(content+suffix);
+        current.add(content + suffix);
         return current;
     }
 
-    public static List<String> addEnergyFlowDesc(List<String> current, String prefix, TagData energyType, long voltageMin, long voltageMax, long ampere, String suffix) {
-        String content;
-        if (ampere == 1) content = prefix + LH.Chat.WHITE + voltageMin + " - " + voltageMax + energyType.getLocalisedChatNameShort() + LH.Chat.WHITE + "/A" + LH.Chat.WHITE;
-        else content = prefix + LH.Chat.WHITE + voltageMin + " - " + voltageMax + energyType.getLocalisedChatNameShort() + LH.Chat.WHITE + "/A * " + LH.Chat.CYAN + ampere + "A/t" + LH.Chat.WHITE;
+    static String energyFlowText(String prefix, TagData type, long min, long max, long maxAmpere) {
+        String voltage = min == max ? Long.toString(min) : min + " - " + max;
+        return prefix + LH.Chat.WHITE + voltage + type.getLocalisedChatNameShort() + LH.Chat.WHITE + "/A"
+                + (maxAmpere > 1 ? " * max " + LH.Chat.CYAN + maxAmpere + "A/t" : "") + LH.Chat.WHITE;
+    }
 
-        for (int i = 0; i < current.size(); i++) if(current.get(i).startsWith(content)) {
-            current.set(i, current.get(i).concat(suffix));
-            return current;
-        }
-        current.add(content+suffix);
-        return current;
+    static void addEnergyLimit(List<String> tips, boolean output, TagData type, long min, long max, long maxAmpere) {
+        String prefix = output ? LH.Chat.RED + LH.get(LH.ENERGY_OUTPUT) : LH.Chat.GREEN + LH.get(LH.ENERGY_INPUT);
+        tips.add(energyFlowText(prefix + ": ", type, min, max, maxAmpere));
     }
 
     public static List<String> addEnergyAmountDesc(List<String> current, String prefix, TagData energyType, long amount, String suffix) {
@@ -240,7 +242,7 @@ public interface IWailaTile {
             return currentTip;
         }
     }
-    /**display energy IO infos in range, using ITileEntityEnergy, note this only displays Voltage information **/
+    /**display energy IO infos in range, using ITileEntityEnergy, uses the packet size when no amperage is available **/
     public static final InfoEnergyIORange instanceInfoEnergyIORange = new InfoEnergyIORange();
     public class InfoEnergyIORange implements IWailaInfoProvider {
         @Override public NBTTagCompound getWailaNBT(TileEntity tile, NBTTagCompound nbt) {
@@ -279,6 +281,11 @@ public interface IWailaTile {
                     range.setBoolean("output", output);
                     range.setLong("min", min);
                     range.setLong("max", max);
+                    if (!output && !recommended && max > 0 && tile instanceof MultiTileEntityBasicMachine) {
+                        MultiTileEntityBasicMachine machine = (MultiTileEntityBasicMachine)tile;
+                        if (machine.mEnergyTypeAccepted == type && machine.mInputMax > max)
+                            range.setLong("amps", 1 + (machine.mInputMax - 1) / max);
+                    }
                     ranges.appendTag(range);
                 }
             }
@@ -294,8 +301,7 @@ public interface IWailaTile {
             String prefix = LH.get(range.getBoolean("output") ? LH.ENERGY_OUTPUT : LH.ENERGY_INPUT) + " ";
             TagData type = TagData.createTagData(range.getString("type"));
             long min = range.getLong("min"), max = range.getLong("max");
-            if (min == max) addEnergyFlowDesc(tip, prefix, type, min, 1, "");
-            else addEnergyFlowDesc(tip, prefix, type, min, max, 1, "");
+            addEnergyFlowDesc(tip, prefix, type, min, max, range.getLong("amps"), "");
         }
         return tip;
     }

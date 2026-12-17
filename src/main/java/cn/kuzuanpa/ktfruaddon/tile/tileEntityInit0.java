@@ -57,6 +57,7 @@ import cn.kuzuanpa.ktfruaddon.tile.multiblock.parts.*;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.research.ElectronMicroscope;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.research.EarlyResearchAssembler;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.research.EnergyResearchStation;
+import cn.kuzuanpa.ktfruaddon.tile.multiblock.research.LocalResearchComputer;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.research.OpticalMicroscope;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.research.ResearchAssembler;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.research.QuantumStateAnalysisStation;
@@ -96,6 +97,7 @@ import gregtech.tileentity.energy.reactors.MultiTileEntityReactorRodProduct;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import vazkii.botania.common.lib.LibOreDict;
 
@@ -376,14 +378,10 @@ public class tileEntityInit0 {
         aMat = MT.DATA.Electric_T[4];   kRegistry0.add("Heat Mixer ("+VN[4]+")"          , "kTFRUAddon: Machines" , 27003, 20001, aClass, aMat.mToolQuality, 16, aMachine     , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,   4.0F, NBT_RESISTANCE,   4.0F, NBT_COLOR, UT.Code.getRGBInt(aMat.fRGBaSolid), NBT_INPUT, 2048, NBT_TEXTURE, "heatmixer", NBT_ENERGY_ACCEPTED, TD.Energy.EU, NBT_RECIPEMAP, recipeMaps.HeatMixer, NBT_OVERCLOCKING_LOSS, 8        , NBT_INV_SIDE_IN, SBIT_L|SBIT_U, NBT_INV_SIDE_AUTO_IN, SIDE_LEFT, NBT_INV_SIDE_OUT, SBIT_R|SBIT_B, NBT_INV_SIDE_AUTO_OUT, SIDE_RIGHT, NBT_TANK_SIDE_IN, SBIT_L|SBIT_U, NBT_TANK_SIDE_AUTO_IN, SIDE_UP, NBT_TANK_SIDE_OUT, SBIT_R|SBIT_B, NBT_TANK_SIDE_AUTO_OUT, SIDE_BACK, NBT_ENERGY_ACCEPTED_SIDES, SBIT_D, NBT_USE_OUTPUT_TANK, T), "PMP", "XRX", "hSw", 'M', OP.casingMachine.dat(aMat), 'S', IL.MOTORS[4], 'R', OP.rotor.dat(MT.StainlessSteel), 'X', OP.wireGt04.dat(MT.Nichrome   ),'P', OP.plateDouble.dat(MT.Cr            ));
         aMat = MT.DATA.Electric_T[5];   kRegistry0.add("Heat Mixer ("+VN[5]+")"          , "kTFRUAddon: Machines" , 27004, 20001, aClass, aMat.mToolQuality, 16, aMachine     , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,   4.0F, NBT_RESISTANCE,   4.0F, NBT_COLOR, UT.Code.getRGBInt(aMat.fRGBaSolid), NBT_INPUT, 8192, NBT_TEXTURE, "heatmixer", NBT_ENERGY_ACCEPTED, TD.Energy.EU, NBT_RECIPEMAP, recipeMaps.HeatMixer, NBT_OVERCLOCKING_LOSS, 8        , NBT_INV_SIDE_IN, SBIT_L|SBIT_U, NBT_INV_SIDE_AUTO_IN, SIDE_LEFT, NBT_INV_SIDE_OUT, SBIT_R|SBIT_B, NBT_INV_SIDE_AUTO_OUT, SIDE_RIGHT, NBT_TANK_SIDE_IN, SBIT_L|SBIT_U, NBT_TANK_SIDE_AUTO_IN, SIDE_UP, NBT_TANK_SIDE_OUT, SBIT_R|SBIT_B, NBT_TANK_SIDE_AUTO_OUT, SIDE_BACK, NBT_ENERGY_ACCEPTED_SIDES, SBIT_D, NBT_USE_OUTPUT_TANK, T), "PMP", "XRX", "hSw", 'M', OP.casingMachine.dat(aMat), 'S', IL.MOTORS[5], 'R', OP.rotor.dat(MT.StainlessSteel), 'X', OP.wireGt08.dat(MT.Nichrome   ),'P', OP.plateTriple.dat(MT.Cr            ));
 
-        ////CVD Machine  TODO:Recipe
-        //i=27020;
-        //aClass= testGuiMachine.class;
-        //aMat = MT.DATA.Electric_T[1];   kRegistry0.add("CVD Machine ("+VN[1]+")"         , "kTFRUAddon: Machines" , 27020, 20001, aClass, aMat.mToolQuality, 16, aMachine     , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,   4.0F, NBT_RESISTANCE,   4.0F, NBT_COLOR, UT.Code.getRGBInt(aMat.fRGBaSolid), NBT_INPUT, 32  , NBT_TEXTURE, "cvdmachine" ,       NBT_ENERGY_ACCEPTED, TD.Energy.EU, NBT_RECIPEMAP, recipeManager.CVD              , NBT_INV_SIDE_IN, SBIT_U|SBIT_L, NBT_INV_SIDE_AUTO_IN, SIDE_LEFT, NBT_INV_SIDE_OUT, SBIT_R|SBIT_D, NBT_INV_SIDE_AUTO_OUT, SIDE_RIGHT, NBT_TANK_SIDE_IN, SBIT_U|SBIT_L, NBT_TANK_SIDE_AUTO_IN, SIDE_TOP, NBT_TANK_SIDE_OUT, SBIT_R|SBIT_D, NBT_TANK_SIDE_AUTO_OUT, SIDE_BOTTOM, NBT_ENERGY_ACCEPTED_SIDES, SBIT_B, NBT_USE_OUTPUT_TANK, T));
-        //aMat = MT.DATA.Electric_T[2];   kRegistry0.add("CVD Machine ("+VN[2]+")"         , "kTFRUAddon: Machines" , 27021, 20001, aClass, aMat.mToolQuality, 16, aMachine     , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,   4.0F, NBT_RESISTANCE,   4.0F, NBT_COLOR, UT.Code.getRGBInt(aMat.fRGBaSolid), NBT_INPUT, 128 , NBT_TEXTURE, "cvdmachine" ,       NBT_ENERGY_ACCEPTED, TD.Energy.EU, NBT_RECIPEMAP, recipeManager.CVD              , NBT_INV_SIDE_IN, SBIT_U|SBIT_L, NBT_INV_SIDE_AUTO_IN, SIDE_LEFT, NBT_INV_SIDE_OUT, SBIT_R|SBIT_D, NBT_INV_SIDE_AUTO_OUT, SIDE_RIGHT, NBT_TANK_SIDE_IN, SBIT_U|SBIT_L, NBT_TANK_SIDE_AUTO_IN, SIDE_TOP, NBT_TANK_SIDE_OUT, SBIT_R|SBIT_D, NBT_TANK_SIDE_AUTO_OUT, SIDE_BOTTOM, NBT_ENERGY_ACCEPTED_SIDES, SBIT_B, NBT_USE_OUTPUT_TANK, T));
-        //aMat = MT.DATA.Electric_T[3];   kRegistry0.add("CVD Machine ("+VN[3]+")"         , "kTFRUAddon: Machines" , 27022, 20001, aClass, aMat.mToolQuality, 16, aMachine     , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,   4.0F, NBT_RESISTANCE,   4.0F, NBT_COLOR, UT.Code.getRGBInt(aMat.fRGBaSolid), NBT_INPUT, 512 , NBT_TEXTURE, "cvdmachine" ,       NBT_ENERGY_ACCEPTED, TD.Energy.EU, NBT_RECIPEMAP, recipeManager.CVD              , NBT_INV_SIDE_IN, SBIT_U|SBIT_L, NBT_INV_SIDE_AUTO_IN, SIDE_LEFT, NBT_INV_SIDE_OUT, SBIT_R|SBIT_D, NBT_INV_SIDE_AUTO_OUT, SIDE_RIGHT, NBT_TANK_SIDE_IN, SBIT_U|SBIT_L, NBT_TANK_SIDE_AUTO_IN, SIDE_TOP, NBT_TANK_SIDE_OUT, SBIT_R|SBIT_D, NBT_TANK_SIDE_AUTO_OUT, SIDE_BOTTOM, NBT_ENERGY_ACCEPTED_SIDES, SBIT_B, NBT_USE_OUTPUT_TANK, T));
-        //aMat = MT.DATA.Electric_T[4];   kRegistry0.add("CVD Machine ("+VN[4]+")"         , "kTFRUAddon: Machines" , 27023, 20001, aClass, aMat.mToolQuality, 16, aMachine     , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,   4.0F, NBT_RESISTANCE,   4.0F, NBT_COLOR, UT.Code.getRGBInt(aMat.fRGBaSolid), NBT_INPUT, 2048, NBT_TEXTURE, "cvdmachine" ,       NBT_ENERGY_ACCEPTED, TD.Energy.EU, NBT_RECIPEMAP, recipeManager.CVD              , NBT_INV_SIDE_IN, SBIT_U|SBIT_L, NBT_INV_SIDE_AUTO_IN, SIDE_LEFT, NBT_INV_SIDE_OUT, SBIT_R|SBIT_D, NBT_INV_SIDE_AUTO_OUT, SIDE_RIGHT, NBT_TANK_SIDE_IN, SBIT_U|SBIT_L, NBT_TANK_SIDE_AUTO_IN, SIDE_TOP, NBT_TANK_SIDE_OUT, SBIT_R|SBIT_D, NBT_TANK_SIDE_AUTO_OUT, SIDE_BOTTOM, NBT_ENERGY_ACCEPTED_SIDES, SBIT_B, NBT_USE_OUTPUT_TANK, T));
-        //aMat = MT.DATA.Electric_T[5];   kRegistry0.add("CVD Machine ("+VN[5]+")"         , "kTFRUAddon: Machines" , 27024, 20001, aClass, aMat.mToolQuality, 16, aMachine     , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,   4.0F, NBT_RESISTANCE,   4.0F, NBT_COLOR, UT.Code.getRGBInt(aMat.fRGBaSolid), NBT_INPUT, 8192, NBT_TEXTURE, "cvdmachine" ,       NBT_ENERGY_ACCEPTED, TD.Energy.EU, NBT_RECIPEMAP, recipeManager.CVD              , NBT_INV_SIDE_IN, SBIT_U|SBIT_L, NBT_INV_SIDE_AUTO_IN, SIDE_LEFT, NBT_INV_SIDE_OUT, SBIT_R|SBIT_D, NBT_INV_SIDE_AUTO_OUT, SIDE_RIGHT, NBT_TANK_SIDE_IN, SBIT_U|SBIT_L, NBT_TANK_SIDE_AUTO_IN, SIDE_TOP, NBT_TANK_SIDE_OUT, SBIT_R|SBIT_D, NBT_TANK_SIDE_AUTO_OUT, SIDE_BOTTOM, NBT_ENERGY_ACCEPTED_SIDES, SBIT_B, NBT_USE_OUTPUT_TANK, T));
+        // Chemical vapor deposition starts at 500 EU/t. Reserve 27020 and 27021 for LV and MV.
+        registerCVD(27022, 3);
+        registerCVD(27023, 4);
+        registerCVD(27024, 5);
 
         //EDA Machine
         aMat = MT.DATA.Electric_T[1];   kRegistry0.add("Electronics Designer ("+VN[1]+")", "kTFRUAddon: Machines" , 27030, 20001, aClass, aMat.mToolQuality, 16, aMachine     , UT.NBT.make(NBT_MATERIAL, aMat, NBT_HARDNESS,   4.0F, NBT_RESISTANCE,   4.0F, NBT_COLOR, UT.Code.getRGBInt(aMat.fRGBaSolid), NBT_INPUT, 32  , NBT_TEXTURE, "eda"      ,              NBT_ENERGY_ACCEPTED, TD.Energy.EU, NBT_RECIPEMAP, recipeMaps.EDA, NBT_OVERCLOCKING_LOSS, 5, NBT_INV_SIDE_IN, SBIT_L       , NBT_INV_SIDE_AUTO_IN, SIDE_LEFT  , NBT_INV_SIDE_OUT, SBIT_R       , NBT_INV_SIDE_AUTO_OUT, SIDE_RIGHT, NBT_TANK_SIDE_IN,  SBIT_U      , NBT_TANK_SIDE_AUTO_IN, SIDE_UP,   NBT_ENERGY_ACCEPTED_SIDES, SBIT_B, NBT_USE_OUTPUT_TANK, T),"BSB","BCB","BwB",'B',OD_CIRCUITS[2],'C',OP.casingMachine.mat(aMat,1),'S',OP.plate.mat(MT.Glass,1));
@@ -750,6 +748,7 @@ public class tileEntityInit0 {
 
         kRegistry0.add("Bronze Research Casing", "ktfruaddon: Research", EnergyResearchStation.BASIC_CASING, 17200, CommonPart.class, MT.Bronze.mToolQuality, 64, aMachine, researchPart(MT.Bronze, 0xBF8048), "wPP", "hPP", " R ", 'R', Items.redstone, 'P', OP.plate.dat(MT.Bronze));
         kRegistry0.add("Shielded Research Casing", "ktfruaddon: Research", EnergyResearchStation.ADVANCED_CASING, 17200, CommonPart.class, MT.StainlessSteel.mToolQuality, 64, aMachine, researchPart(MT.StainlessSteel, 0x9099A2), "wPL", "hLP", 'P', OP.plate.dat(MT.StainlessSteel), 'L', OP.plate.dat(MT.Pb));
+        registerLocalResearchComputer();
         kRegistry0.add("Electrical Research Input (EU)", "ktfruaddon: Research", EnergyResearchStation.EU_PORT, 17200, CommonPart.class, MT.Bronze.mToolQuality, 16, aMachine, researchPart(MT.Bronze, 0xC6813C), "WRW", "WBW", 'W', OP.wireGt01.dat(MT.Cu), 'R', Items.redstone, 'B', kRegistry0.getItem(EnergyResearchStation.BASIC_CASING));
         kRegistry0.add("Rotational Research Input (RU)", "ktfruaddon: Research", EnergyResearchStation.RU_PORT, 17200, CommonPart.class, MT.Bronze.mToolQuality, 16, aMachine, researchPart(MT.Bronze, 0x95745E), "GSG", "wBh", 'G', OP.gearGtSmall.dat(MT.Bronze), 'S', OP.stickLong.dat(MT.Steel), 'B', kRegistry0.getItem(EnergyResearchStation.BASIC_CASING));
         kRegistry0.add("Optical Research Input (LU)", "ktfruaddon: Research", EnergyResearchStation.LU_PORT, 17200, CommonPart.class, MT.Bronze.mToolQuality, 16, aMachine, researchPart(MT.Bronze, 0xE9C54A), "FGF", "FBF", 'F', OP.foil.dat(MT.Ag), 'G', OP.plate.dat(MT.Glass), 'B', kRegistry0.getItem(EnergyResearchStation.BASIC_CASING));
@@ -836,5 +835,42 @@ public class tileEntityInit0 {
 
         aMat = MT.StainlessSteel;              kRegistry0.add("Circuit Board Changer"     , "kTFRUAddon: Machines", 32765, 20001, CircuitChanger.class , aMat.mToolQuality, 16, tMetalBlock   , UT.NBT.make(NBT_MATERIAL, aMat, NBT_COLOR, UT.Code.getRGBInt(aMat.fRGBaSolid), NBT_HARDNESS, 6.0F, NBT_RESISTANCE, 6.0F, NBT_TEXTURE, "computercluster", NBT_INV_SIZE, 1), "PCP", "CMC", "PWP", 'P', OP.plate.dat(aMat), 'C', IL.Circuit_Good.get(1), 'M', OP.casingMachine.dat(aMat), 'W', OP.wireFine.dat(MT.Cu));
         aMat = MT.Trinitanium;                 kRegistry0.add("Debug Generator"     , "kTFRUAddon: Machines", 32766, 20001, DebugGenerator.class , aMat.mToolQuality, 16, tMetalBlock   , UT.NBT.make(NBT_MATERIAL, aMat, NBT_COLOR, UT.Code.getRGBInt(aMat.fRGBaSolid),NBT_HARDNESS, -1, NBT_RESISTANCE,  -1));
+    }
+
+    private static void registerLocalResearchComputer() {
+        ItemStack casing = kRegistry0.getItem(EnergyResearchStation.BASIC_CASING);
+        kRegistry0.add("Local Research Computer", "ktfruaddon: Research", LocalResearchComputer.ID, 17200,
+                LocalResearchComputer.class, MT.Bronze.mToolQuality, 16, aMachine,
+                UT.NBT.make(NBT_MATERIAL, MT.Bronze, NBT_HARDNESS, 6.5F, NBT_RESISTANCE, 8.0F,
+                        NBT_TEXTURE, "quantum/compute_center", NBT_COLOR, 0xBF8048),
+                "PGP", "WMW", "PRP", 'P', OP.plate.dat(MT.Bronze), 'G', OP.plate.dat(MT.Glass),
+                'W', OP.wireFine.dat(MT.Cu), 'M', casing, 'R', Items.redstone);
+
+        IL[] circuits = {IL.Circuit_Basic, IL.Circuit_Good, IL.Circuit_Advanced, IL.Circuit_Elite, IL.Circuit_Master, IL.Circuit_Ultimate};
+        String[] names = {"Basic", "Good", "Advanced", "Elite", "Master", "Ultimate"};
+        int[] colors = {0x72AE67, 0x58A6BC, 0x5272BC, 0xA06ACA, 0xE4B445, 0xD86451};
+        for (int tier = 0; tier < LocalResearchComputer.TIERS; tier++) {
+            NBTTagCompound part = researchPart(MT.Bronze, colors[tier]);
+            part.setString(CommonPart.NBT_OVERLAY_SIDE, "machines/multiblockparts/computeclustersimple/normal/front");
+            kRegistry0.add(names[tier] + " Circuit Compute Block", "ktfruaddon: Research", LocalResearchComputer.FIRST_CIRCUIT + tier, 17200,
+                    LocalResearchComputer.CircuitPart.class, MT.Bronze.mToolQuality, 16, aMachine, part,
+                    " W ", "CMC", " W ", 'W', OP.wireFine.dat(MT.Cu), 'C', circuits[tier].get(1), 'M', casing);
+        }
+    }
+
+    private static void registerCVD(int id, int tier) {
+        OreDictMaterial material = MT.DATA.Electric_T[tier];
+        kRegistry0.add("Chemical Vapor Depositor (" + VN[tier] + ")", "kTFRUAddon: Machines", id, 20001,
+                MultiTileEntityBasicMachineElectric.class, material.mToolQuality, 16, aMachine,
+                UT.NBT.make(NBT_MATERIAL, material, NBT_HARDNESS, 4.0F, NBT_RESISTANCE, 4.0F,
+                        NBT_COLOR, UT.Code.getRGBInt(material.fRGBaSolid), NBT_TEXTURE, "autoclave",
+                        NBT_INPUT, V[tier], NBT_ENERGY_ACCEPTED, TD.Energy.EU, NBT_ENERGY_ACCEPTED_SIDES, SBIT_B,
+                        NBT_RECIPEMAP, recipeMaps.CVD, NBT_OVERCLOCKING_LOSS, 8, NBT_USE_OUTPUT_TANK, T,
+                        NBT_INV_SIDE_IN, SBIT_U | SBIT_L, NBT_INV_SIDE_AUTO_IN, SIDE_LEFT,
+                        NBT_INV_SIDE_OUT, SBIT_R | SBIT_D, NBT_INV_SIDE_AUTO_OUT, SIDE_RIGHT,
+                        NBT_TANK_SIDE_IN, SBIT_U | SBIT_L, NBT_TANK_SIDE_AUTO_IN, SIDE_UP,
+                        NBT_TANK_SIDE_OUT, SBIT_R | SBIT_D, NBT_TANK_SIDE_AUTO_OUT, SIDE_DOWN),
+                "PGP", "TMT", "CwC", 'P', IL.PUMPS[tier], 'G', OP.plate.dat(MT.Glass),
+                'T', OP.pipeSmall.dat(MT.StainlessSteel), 'M', OP.casingMachine.dat(material), 'C', OD_CIRCUITS[tier]);
     }
 }

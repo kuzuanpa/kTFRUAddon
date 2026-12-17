@@ -56,6 +56,7 @@
 
 package cn.kuzuanpa.ktfruaddon.tile.multiblock.energy.transform;
 
+import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.energy.storage.MultiBatteryBase;
 import gregapi.data.LH;
 import gregapi.tileentity.energy.ITileEntityEnergy;
@@ -71,8 +72,8 @@ public abstract class MultiTransformerBase extends MultiBatteryBase {
     long mOutputMin, mOutputMax, mEfficiency;
     public void addEnergyToolTips(List<String> aList, ItemStack aStack, boolean aF3_H){
         aList.add(LH.Chat.YELLOW + LH.get(LH.EFFICIENCY)  + ": " + LH.Chat.WHITE + mEfficiency/100F + "%");
-        aList.add(LH.Chat.GREEN + LH.get(LH.ENERGY_INPUT)  + ": " + LH.Chat.WHITE + mInputMin  + " - " +mInputMax  + mEnergyType.getLocalisedChatNameShort() + LH.Chat.WHITE + "/A * max " + LH.Chat.CYAN + mMaxAmpere + "A/t");
-        aList.add(LH.Chat.RED   + LH.get(LH.ENERGY_OUTPUT) + ": " + LH.Chat.WHITE + mOutputMin + " - " +mOutputMax + mEnergyTypeOut.getLocalisedChatNameShort() + LH.Chat.WHITE + "/A * max " + LH.Chat.CYAN + mMaxAmpere + "A/t");
+        IWailaTile.addEnergyLimit(aList, false, mEnergyType, mInputMin, mInputMax, mMaxAmpere);
+        IWailaTile.addEnergyLimit(aList, true, mEnergyTypeOut, mOutputMin, mOutputMax, mMaxAmpere);
     }
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {

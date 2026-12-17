@@ -69,8 +69,8 @@ public abstract class MultiBatteryBase extends TileEntityBase10MultiBlockBase im
         addEnergyToolTips(aList, aStack, aF3_H);
     }
     public void addEnergyToolTips(List<String> aList, ItemStack aStack, boolean aF3_H){
-        aList.add(LH.Chat.GREEN + LH.get(LH.ENERGY_INPUT)  + ": " + LH.Chat.WHITE + mInputMin  + " - " +mInputMax  + mEnergyType.getLocalisedChatNameShort() + LH.Chat.WHITE + "/A * max " + LH.Chat.CYAN + mMaxAmpere + "A/t");
-        if(mOutput > 0)aList.add(LH.Chat.RED   + LH.get(LH.ENERGY_OUTPUT) + ": " + LH.Chat.WHITE + mOutput + mEnergyTypeOut.getLocalisedChatNameShort() + LH.Chat.WHITE + "/A * max " + LH.Chat.CYAN + mMaxAmpere + "A/t");
+        IWailaTile.addEnergyLimit(aList, false, mEnergyType, mInputMin, mInputMax, mMaxAmpere);
+        if (mOutput > 0) IWailaTile.addEnergyLimit(aList, true, mEnergyTypeOut, mOutput, mOutput, mMaxAmpere);
     }
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {

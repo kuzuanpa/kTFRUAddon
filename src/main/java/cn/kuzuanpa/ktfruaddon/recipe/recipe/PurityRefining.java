@@ -39,11 +39,14 @@ public final class PurityRefining {
         registerRefractoryMetal(MT.Mo, false);
         // Semiconductor precursors: volatile-halide purification and zone-refining equivalent.
         registerSemiconductors(MT.C, MT.Si, MT.Ge, MT.Ga, MT.In);
+        // Subquantum calibration only needs commercial-grade hydrogen and helium.
+        commercialGas(MT.H);
+        commercialGas(MT.He);
         // Simple nonmetals used by quantum organic assembly.
         registerGasPurity(MT.N, MT.F, MT.Cl);
         registerSolidPurity(MT.S);
         // Hydrogen isotopes: gas feed into the same three purity tiers used by fusion targets.
-        registerHydrogenIsotopes(MT.D, MT.T);
+        registerGasPurity(MT.D, MT.T);
         // Nuclear feedstocks: nitric dissolution / ion separation; no ores or isotopes are created.
         registerNuclearMaterials(MT.U_238, MT.Th, MT.Nq_522);
     }
@@ -98,10 +101,14 @@ public final class PurityRefining {
         }
     }
 
+    private static void commercialGas(OreDictMaterial material) {
+        RM.Freezer.addRecipeX(F, 512, 400, ST.array(ST.tag(0)), FL.array(material.gas(U4, T)), ZL_FS,
+                prefixList.CommercialPureDust.mat(material, 3));
+    }
+
     private static void registerGasPurity(OreDictMaterial... materials) {
         for (OreDictMaterial material : materials) {
-            RM.Freezer.addRecipeX(F, 512, 400, ST.array(ST.tag(0)), FL.array(material.gas(U4, T)), ZL_FS,
-                    prefixList.CommercialPureDust.mat(material, 3));
+            commercialGas(material);
             analyticalCentrifuge(material, FL.DistW.make(1000), 512, 800);
             absolutelyPure(material);
         }
@@ -111,15 +118,6 @@ public final class PurityRefining {
         for (OreDictMaterial material : materials) {
             RM.Centrifuge.addRecipeX(F, 512, 400, ST.array(OP.dust.mat(material, 4)),
                     FL.array(FL.Water.make(1000)), ZL_FS, prefixList.CommercialPureDust.mat(material, 3));
-            analyticalCentrifuge(material, FL.DistW.make(1000), 512, 800);
-            absolutelyPure(material);
-        }
-    }
-
-    private static void registerHydrogenIsotopes(OreDictMaterial... materials) {
-        for (OreDictMaterial material : materials) {
-            RM.Freezer.addRecipeX(F, 512, 400, ST.array(ST.tag(0)), FL.array(material.gas(U4, T)), ZL_FS,
-                    prefixList.CommercialPureDust.mat(material, 3));
             analyticalCentrifuge(material, FL.DistW.make(1000), 512, 800);
             absolutelyPure(material);
         }
