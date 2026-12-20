@@ -55,6 +55,11 @@ public class MiniGameFillTask implements IResearchTask {
 
     @Override
     public String getIdentifier() {
+        return "game:" + ResearchGameTypes.FillPack.name();
+    }
+
+    @Override
+    public String getLegacyIdentifier() {
         return String.valueOf(ResearchGameTypes.FillPack.ordinal());
     }
 

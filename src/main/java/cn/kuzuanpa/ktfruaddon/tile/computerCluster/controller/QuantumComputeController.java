@@ -8,6 +8,8 @@ package cn.kuzuanpa.ktfruaddon.tile.computerCluster.controller;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputePower;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.IComputePart;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.parts.ComputePartBase;
+import gregapi.data.LH;
+import net.minecraft.item.ItemStack;
 
 import java.util.List;
 
@@ -17,6 +19,7 @@ import static cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.Constants.STATE_NO
 /**
  * A quantum computer consumes locally installed Normal compute nodes for classical control,
  * readout, and error correction. The completed multiblock itself provides Quantum compute.
+ * The total Normal demand grows by 6, 4 and 2 Mi across tiers, within hand-loaded rack capacity.
  */
 public abstract class QuantumComputeController extends ControllerBase {
     private final long requiredNormalCompute;
@@ -67,5 +70,21 @@ public abstract class QuantumComputeController extends ControllerBase {
     @Override
     public void updateProvidedComputePower() {
         // Quantum capacity is a property of the validated multiblock tier.
+    }
+
+    private String computeRequirements() {
+        return String.format(LH.get("ktfru.text.compute.quantum_array"), requiredControlParts, requiredNormalCompute, quantumCompute);
+    }
+
+    @Override
+    public void addToolTips(List<String> tips, ItemStack stack, boolean advanced) {
+        super.addToolTips(tips, stack, advanced);
+        tips.add(computeRequirements());
+    }
+
+    @Override
+    public void onMagnifyingGlass2(List<String> lines) {
+        super.onMagnifyingGlass2(lines);
+        lines.add(computeRequirements());
     }
 }

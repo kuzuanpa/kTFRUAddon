@@ -53,7 +53,7 @@ public class itemParticle extends MultiItemRandom {
         // dictionary entries and are consumed only by the late-game fusion chain.
         ItemList.NeutronRichBismuth.set(addItem(1106, "Neutron-Rich Bismuth Isotope", "Artificial isotope from an industrial lead target."));
         ItemList.MetastableTantalum.set(addItem(1107, "Metastable Tantalum Isotope", "Artificial isotope for high-energy control components."));
-        ItemList.DenseGraphenePrecursor.set(addItem(1108, "High-Density Graphene Precursor", "Laser-compressed carbon precursor; refine it before use."));
+        ItemList.DenseGraphenePrecursor.set(addItem(1108, "High-Density Graphene Precursor", "Add methane and hydrogen in a CVD. Use circuit 2 for bulk graphene foils or circuit 3 for plates."));
         ItemList.NuclearTargetSubstrate.set(addItem(1109, "Nuclear Target Substrate", "Neutron-conditioned substrate for superheavy target synthesis."));
         ItemList.QuantumControlElement.set(addItem(1110, "High-Energy Quantum Control Element", "A metastable-tantalum control component for later quantum machinery."));
         ItemList. SuperheavyNuclidePrecursor.set(addItem(1111, "Superheavy Nuclide Precursor", "Short-lived artificial nuclear matter requiring immediate refinement."));

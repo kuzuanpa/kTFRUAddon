@@ -26,7 +26,7 @@ import java.util.List;
 import static gregapi.data.CS.SIDE_ANY;
 
 public final class DysonSphereConsole extends DysonNodeStation implements ITileEntityProgress {
-    private static final IIconContainer FRONT = new Textures.BlockIcons.CustomIcon("machines/dyson/launch");
+    private static final IIconContainer FRONT = new Textures.BlockIcons.CustomIcon("machines/dyson/console");
     private int progress = -1, chargedBatch, progressTotal = DysonProjects.assemblyTotal();
     private UUID chargedBuild;
     private boolean pendingSave;

@@ -8,7 +8,7 @@ import gregapi.render.IIconContainer;
 import java.util.UUID;
 
 public final class DysonDockingStation extends DysonNodeStation {
-    private static final IIconContainer FRONT = new Textures.BlockIcons.CustomIcon("machines/dyson/receiver");
+    private static final IIconContainer FRONT = new Textures.BlockIcons.CustomIcon("machines/dyson/dock");
 
     @Override public boolean isAssembly() {return false;}
     @Override protected long capacity() {return 0;}

@@ -34,8 +34,8 @@ public class ResearchDatabaseOnline extends ResearchTableBase implements IResear
 
     // Icons
     public final static IIconContainer
-            sTextureSides     = new Textures.BlockIcons.CustomIcon("machines/research/table/item/base"),
-            sOverlayStop      = new Textures.BlockIcons.CustomIcon("machines/research/table/item/front");
+            sTextureSides     = new Textures.BlockIcons.CustomIcon("machines/research/monitor/base"),
+            sOverlayStop      = new Textures.BlockIcons.CustomIcon("machines/research/database/online");
 
 
     @Override

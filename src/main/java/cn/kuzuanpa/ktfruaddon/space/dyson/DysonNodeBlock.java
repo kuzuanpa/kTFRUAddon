@@ -84,6 +84,24 @@ final class DysonNodeBlock extends Block {
         return icons[transit ? (kind == DECK_LIFT - LINK_TERMINAL ? 1 : 0) : kind & 15];
     }
 
+    // The schematic uses blue for return, purple for links and cyan for lifts.
+    @Override @SideOnly(Side.CLIENT) public int colorMultiplier(IBlockAccess world, int x, int y, int z) {
+        int kind = world.getBlockMetadata(x, y, z);
+        if (transit) return kind == DECK_LIFT - LINK_TERMINAL ? 0x65FFFF : 0xC294FF;
+        switch (kind) {
+            case DECK: return 0xA2B5C6;
+            case BEAM: return 0x938A72;
+            case PAD: case AMBER: return 0xFFBD55;
+            case DOCK: return 0x70AEFF;
+            case HULL: return 0xCAD3DC;
+            case RIB: return 0x8494A6;
+            case COLLECTOR: return 0x6389B9;
+            case HATCH_CONTROL: return 0x65FFFF;
+            case GREEN: return 0x75E495;
+            default: return 0xFFFFFF;
+        }
+    }
+
     @Override @SideOnly(Side.CLIENT) public boolean shouldSideBeRendered(IBlockAccess world, int x, int y, int z, int side) {
         int kind = world.getBlockMetadata(x - Facing.offsetsXForSide[side], y - Facing.offsetsYForSide[side], z - Facing.offsetsZForSide[side]);
         if (isHatchOpen(kind)) return false;

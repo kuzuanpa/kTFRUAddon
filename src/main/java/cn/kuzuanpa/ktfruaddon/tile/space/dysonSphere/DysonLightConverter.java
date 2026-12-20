@@ -46,7 +46,7 @@ public final class DysonLightConverter extends TileEntityBase10MultiBlockBase im
     private double light, waste;
     private boolean emergency;
     private MachineStatus status;
-    private static final IIconContainer FRONT = new Textures.BlockIcons.CustomIcon("machines/dyson/receiver");
+    private static final IIconContainer FRONT = new Textures.BlockIcons.CustomIcon("machines/dyson/converter");
 
     // Bottom, middle (controller at front centre), top. The centre is the optical core, rear middle the EU port.
     @CheckStringLayout
@@ -218,6 +218,8 @@ public final class DysonLightConverter extends TileEntityBase10MultiBlockBase im
         if (tag.getCompoundTag("dysonThermal").hasKey("temperature")) tips.add(String.format(LH.get("ktfru.dyson.thermal.temperature"), tag.getCompoundTag("dysonThermal").getDouble("temperature")));
         return tips;
     }
-    @Override public ITexture getTexture2(Block block, int pass, byte side, boolean[] render) {return render[side] ? BlockTextureDefault.get(FRONT, mRGBa) : null;}
+    @Override public ITexture getTexture2(Block block, int pass, byte side, boolean[] render) {
+        return render[side] ? DysonMachine.machineTexture(mRGBa, side == mFacing ? FRONT : null) : null;
+    }
     @Override public void addToolTips(List<String> lines, ItemStack stack, boolean debug) {super.addToolTips(lines, stack, debug); lines.add(LH.get("ktfru.dyson.converter.tooltip")); lines.add(LH.get("ktfru.dyson.converter.structure"));}
 }

@@ -20,8 +20,6 @@ import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ICircuitChangeableTileEnt
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import gregapi.data.LH;
-import gregapi.old.Textures;
-import gregapi.render.IIconContainer;
 import gregapi.tileentity.machines.MultiTileEntityBasicMachine;
 import gregapi.util.ST;
 import gregapi.util.UT;
@@ -122,10 +120,6 @@ public class CircuitChanger extends MultiTileEntityBasicMachine implements IMach
 
     // Icons / Meta
     @Override public String getTileEntityName() {return "ktfru.multitileentity.machine.circuitchanger";}
-
-    public static IIconContainer
-            sTextureCommon= new Textures.BlockIcons.CustomIcon("machines/cruciblemodel/common"),
-            sTextureCommosn= new Textures.BlockIcons.CustomIcon("machines/cruciblemodel/commsson");
 
     @Override public void onMagnifyingGlass(List<String> aChatReturn) {
         super.onMagnifyingGlass(aChatReturn);

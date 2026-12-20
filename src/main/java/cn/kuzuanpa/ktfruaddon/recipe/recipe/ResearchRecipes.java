@@ -46,7 +46,7 @@ public class ResearchRecipes {
         add(gt.getItem(20502), 128, 200, OP.casingMachine.mat(MT.DATA.Electric_T[2], 1), OP.wireGt04.mat(ANY.Cu, 2), OP.wireGt02.mat(ANY.Iron, 4));
         add(gt.getItem(20503), 256, 200, OP.casingMachine.mat(MT.DATA.Electric_T[3], 1), OP.wireGt04.mat(MT.Au, 2), OP.wireGt04.mat(ANY.Iron, 4));
         add(gt.getItem(20504), 512, 200, OP.casingMachine.mat(MT.DATA.Electric_T[4], 1), OP.wireGt04.mat(MT.Al, 2), OP.wireGt08.mat(ANY.Iron, 4));
-        add(gt.getItem(22004), 128, 300, OP.casingMachineQuadruple.mat(MT.StainlessSteel, 1), OP.casingSmall.mat(MT.StainlessSteel, 2), OP.gearGtSmall.mat(MT.StainlessSteel, 2), OP.pipeSmall.mat(MT.StainlessSteel, 3));
+        add(gt.getItem(22004), 64, 300, OP.casingMachineQuadruple.mat(MT.StainlessSteel, 1), OP.casingSmall.mat(MT.StainlessSteel, 2), OP.gearGtSmall.mat(MT.StainlessSteel, 2), OP.pipeSmall.mat(MT.StainlessSteel, 3));
         add(gt.getItem(10031), 32, 200, ST.tag(0),OP.casingMachine.mat(MT.DATA.Electric_T[1], 1), OP.wireGt01.mat(ANY.Cu, 6));
         add(gt.getItem(10032), 64, 200, ST.tag(0),OP.casingMachine.mat(MT.DATA.Electric_T[2], 1), OP.wireGt02.mat(ANY.Cu, 6));
         add(gt.getItem(10033), 128, 200, ST.tag(0),OP.casingMachine.mat(MT.DATA.Electric_T[3], 1), OP.wireGt04.mat(MT.AnnealedCopper, 6));
@@ -93,8 +93,9 @@ public class ResearchRecipes {
         add(ktfru.getItem(23002),  128,  300, OP.screw.mat(MT.DATA.Electric_T[3], 2), ore("craftingLensYellow", 1), OP.gearGt.mat(MT.DATA.Electric_T[3], 2), ST.make(Blocks.hardened_clay, 1, 0), IL.Circuit_Advanced.get(2), OP.casingMachine.mat(MT.DATA.Electric_T[3], 1));
         add(ktfru.getItem(23003),  256,  300, OP.screw.mat(MT.DATA.Electric_T[4], 2), ore("craftingLensYellow", 1), OP.gearGt.mat(MT.DATA.Electric_T[4], 2), ST.make(Blocks.hardened_clay, 1, 0), IL.Circuit_Elite.get(2), OP.casingMachine.mat(MT.DATA.Electric_T[4], 1));
         add(ktfru.getItem(23004),  512,  300, OP.screw.mat(MT.DATA.Electric_T[5], 2), ore("craftingLensYellow", 1), OP.gearGt.mat(MT.DATA.Electric_T[5], 2), ST.make(Blocks.hardened_clay, 1, 0), IL.Circuit_Master.get(2), OP.casingMachine.mat(MT.DATA.Electric_T[5], 1));
-        add(ktfru.getItem(30003),  512,  600, OP.stickLong.mat(MT.Al, 2), IL.Comp_Laser_Gas_Ar.get(1), OP.wireGt02.mat(MT.Cu, 2), IL.Circuit_Advanced.get(2), OP.casingMachine.mat(MT.Al, 1));
-        add(ktfru.getItem(30077),  512,  600, OP.lens.mat(MT.Glass, 4), IL.Circuit_Advanced.get(1), OP.wireFine.mat(MT.W, 16), OP.casingMachine.mat(MT.Al, 1), OP.plate.mat(MT.Si, 6));
+        // Both machines precede UV circuits. The microscope also precedes the argon tube and the first arc-smelted tungsten.
+        add(ktfru.getItem(30003),  512,  600, OP.stickLong.mat(MT.Al, 2), IL.Comp_Laser_Gas_Ar.get(1), OP.wireGt02.mat(MT.Cu, 2), IL.Circuit_Good.get(2), OP.casingMachine.mat(MT.Al, 1));
+        add(ktfru.getItem(30077),   64,  600, OP.lens.mat(MT.Glass, 4), IL.Circuit_Good.get(1), OP.wireFine.mat(MT.Au, 16), OP.casingMachine.mat(MT.Al, 1), OP.plate.mat(MT.Si, 6));
         add(ktfru.getItem(30009), 2048,  800, OP.stickLong.mat(MT.StainlessSteel, 2), IL.Comp_Laser_Gas_Ar.get(1), OP.wireGt04.mat(MT.Cu, 2), ore("ktfruBasicComputer", 2), OP.casingMachine.mat(MT.StainlessSteel, 1));
         add(ktfru.getItem(30010), 8192, 1200, OP.stickLong.mat(MT.Cr, 2), IL.Comp_Laser_Gas_Ar.get(2), OP.wireGt04.mat(MT.Au, 4), IL.Circuit_Master.get(2), OP.casingMachine.mat(MT.Cr, 1));
         add(ktfru.getItem(30011),32768, 1800, OP.stickLong.mat(MT.TungstenSteel, 4), IL.Comp_Laser_Gas_CO2.get(4), OP.wireGt08.mat(MT.Au, 4), IL.Circuit_Ultimate.get(2), OP.casingMachine.mat(MT.W, 1));

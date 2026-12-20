@@ -20,14 +20,18 @@ import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
+import cn.kuzuanpa.ktfruaddon.client.render.TESRTFCPresser;
 import com.bioxx.tfc.Core.GTRecipes;
 import com.bioxx.tfc.TileEntities.TEAnvil;
 import com.bioxx.tfc.api.Crafting.AnvilReq;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import gregapi.code.TagData;
 import gregapi.cover.ICover;
 import gregapi.data.MT;
 import gregapi.data.OP;
 import gregapi.data.TD;
+import gregapi.network.INetworkHandler;
 import gregapi.render.ITexture;
 import gregapi.tileentity.base.TileEntityBase09FacingSingle;
 import gregapi.tileentity.data.ITileEntityProgress;
@@ -41,7 +45,6 @@ import gregapi.util.UT;
 import gregapi.util.WD;
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.RenderBlocks;
-import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
@@ -49,6 +52,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.world.IBlockAccess;
 
 import java.util.Collection;
 import java.util.List;
@@ -60,6 +64,7 @@ public class TFCPresser extends TileEntityBase09FacingSingle implements ITileEnt
     public boolean isAnvilLevelEnough = false, displayedParticles = false;
     public long mEnergy = 0;
     public byte raisingTimer = -41;
+    private byte lastSentTimer = raisingTimer;
     public float TESRRasingTimer = -41;
     public float prevTESRRasingTimer = -41;
     public int mCost = 16;
@@ -206,10 +211,14 @@ public class TFCPresser extends TileEntityBase09FacingSingle implements ITileEnt
         return 1;
     }
 
-    @Override
+    @Override @SideOnly(Side.CLIENT)
+    public boolean renderBlock(Block aBlock, RenderBlocks aRenderer, IBlockAccess aWorld, int x, int y, int z) {
+        return TESRTFCPresser.bake(aRenderer, aWorld, x, y, z, mFacing);
+    }
+
+    @Override @SideOnly(Side.CLIENT)
     public boolean renderItem(Block aBlock, RenderBlocks aRenderer) {
-        TileEntityRendererDispatcher.instance.renderTileEntityAt(this, 0, 0, 0, 0);
-        return T;
+        return TESRTFCPresser.renderItem(mFacing);
     }
     @Override
     public ITexture getTexture2(Block aBlock, int aRenderPass, byte aSide, boolean[] aShouldSideBeRendered) {
@@ -218,7 +227,20 @@ public class TFCPresser extends TileEntityBase09FacingSingle implements ITileEnt
 
     @Override
     public boolean onTickCheck(long aTimer) {
-        return true;
+        return super.onTickCheck(aTimer) || raisingTimer != lastSentTimer;
+    }
+
+    @Override
+    public void onTickChecked(long aTimer) {
+        super.onTickChecked(aTimer);
+        lastSentTimer = raisingTimer;
+    }
+
+    @Override
+    public boolean receiveDataByte(byte aData, INetworkHandler aNetworkHandler) {
+        super.receiveDataByte(aData, aNetworkHandler);
+        // Only the moving rod changed. Full packets still update facing and invalidate terrain.
+        return false;
     }
 
     @Override

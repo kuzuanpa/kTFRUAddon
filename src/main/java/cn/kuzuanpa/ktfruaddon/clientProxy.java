@@ -29,6 +29,7 @@ import cn.kuzuanpa.ktfruaddon.client.gui.research.ContainerClientResearchTreeMon
 import cn.kuzuanpa.ktfruaddon.client.kTFRUAddonARProjectorCompact;
 import cn.kuzuanpa.ktfruaddon.client.render.*;
 import cn.kuzuanpa.ktfruaddon.tile.energy.generator.WaterMill;
+import cn.kuzuanpa.ktfruaddon.tile.machine.RenderStressRig;
 import cn.kuzuanpa.ktfruaddon.tile.machine.TFCPresser;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.energy.generator.SunHeaterMirrorLarge;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.energy.storage.LiquidBattery;
@@ -110,10 +111,10 @@ public class clientProxy extends commonProxy {
         super.postInit(event);
     }
 
-    /**The client side cluster snapshots are static, they have to go when leaving a world or server.**/
     @SubscribeEvent
     public void onClientDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
         ComputerCluster.clearClientData();
+        TESRRenderStressRig.changeLoad(true);
     }
 
 
@@ -123,6 +124,7 @@ public class clientProxy extends commonProxy {
         ClientRegistry.bindTileEntitySpecialRenderer(SunHeaterMirrorLarge.class, new TESRSunBoilerMirrorLarge());
         ClientRegistry.bindTileEntitySpecialRenderer(WaterMill.class, new TESRWaterMill());
         ClientRegistry.bindTileEntitySpecialRenderer(TFCPresser.class, new TESRTFCPresser());
+        ClientRegistry.bindTileEntitySpecialRenderer(RenderStressRig.class, new TESRRenderStressRig());
         ClientRegistry.bindTileEntitySpecialRenderer(CNCMachine3.class, new TESRCNCMachine3());
         ClientRegistry.bindTileEntitySpecialRenderer(MaskAlignerUVPlus.class, new TESRMaskAlignerUVP());
         ClientRegistry.bindTileEntitySpecialRenderer(maskAlignerDUV.class, new TESRMaskAlignerScanner(false));
@@ -131,6 +133,7 @@ public class clientProxy extends commonProxy {
         ClientRegistry.bindTileEntitySpecialRenderer(ElectromagnetCrucible.class, new TESRElectromagnetCrucible());
         ClientRegistry.bindTileEntitySpecialRenderer(AsteroidMiner.class, new TESRAsteroidMiner());
         ClientRegistry.bindTileEntitySpecialRenderer(DummyCrucibleScreen.class, new TESRDummyCrucibleScreen());
+        MachineModels.install();
 
         MinecraftForge.EVENT_BUS.register(new FxRenderBlockOutline());
         codechicken.nei.api.API.registerNEIGuiHandler(new NeiHiddener());

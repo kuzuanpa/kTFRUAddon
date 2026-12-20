@@ -55,6 +55,11 @@ public class MiniGameCurrentControlTask implements IResearchTask {
 
     @Override
     public String getIdentifier() {
+        return "game:" + ResearchGameTypes.CurrentControl.name();
+    }
+
+    @Override
+    public String getLegacyIdentifier() {
         return String.valueOf(ResearchGameTypes.CurrentControl.ordinal());
     }
 

@@ -20,7 +20,7 @@ public final class DysonLightPort extends DysonMachine {
     private long exportTick = -1, exported;
     private long room(DysonProjects projects) {return LIMIT - (exportTick == projects.clock() ? exported : 0);}
     private void record(DysonProjects projects, long amount) {if (exportTick != projects.clock()) {exportTick = projects.clock(); exported = 0;} exported += amount;}
-    private static final IIconContainer FRONT = new Textures.BlockIcons.CustomIcon("machines/dyson/receiver");
+    private static final IIconContainer FRONT = new Textures.BlockIcons.CustomIcon("machines/dyson/port");
     @Override protected IIconContainer frontTexture() {return FRONT;}
     @Override protected long capacity() {return 0;}
     @Override public String getTileEntityName() {return "ktfru.multitileentity.space.dyson.lightport";}

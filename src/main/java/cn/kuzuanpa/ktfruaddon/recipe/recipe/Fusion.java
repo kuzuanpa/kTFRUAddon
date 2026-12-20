@@ -89,8 +89,11 @@ public class Fusion {
         recipeMaps.Assembler.addRecipeX(F, 8192, 600,
                 ST.array(ItemList.MetastableTantalum.get(2), OP.wireFine.mat(MT.Pt, 16), OP.plate.mat(MT.Naquadah, 1)),
                 FL.array(MT.SolderingAlloy.liquid(U4, F)), ZL_FS, ItemList.QuantumControlElement.get(1));
-        recipeMaps.CVD.addRecipeX(F, 8192, 1200, ST.array(ItemList.DenseGraphenePrecursor.get(1)),
-                FL.array(MT.H.gas(4 * U, T)), ZL_FS, OP.foil.mat(MT.Graphene, 1));
+        // Separate selectors keep the ordinary gas-only recipes (0/1) from matching these batches.
+        recipeMaps.CVD.addRecipe2(F, 512, 1200, ST.tag(2), ItemList.DenseGraphenePrecursor.get(1),
+                FL.array(FL.Methane.make(64000), FL.Hydrogen.make(64000)), ZL_FS, OP.foil.mat(MT.Graphene, 64));
+        recipeMaps.CVD.addRecipe2(F, 512, 1200, ST.tag(3), ItemList.DenseGraphenePrecursor.get(1),
+                FL.array(FL.Methane.make(64000), FL.Hydrogen.make(64000)), ZL_FS, OP.plate.mat(MT.Graphene, 16));
         recipeMaps.Assembler.addRecipeX(F, 8192, 1200,
                 ST.array(ItemList.SuperheavyNuclidePrecursor.get(1), ItemList.NuclearTargetSubstrate.get(1), ItemList.MetastableTantalum.get(1)),
                 FL.array(MT.SolderingAlloy.liquid(U8, F)), ZL_FS, ItemList.NaquadriaPrecursor.get(1));

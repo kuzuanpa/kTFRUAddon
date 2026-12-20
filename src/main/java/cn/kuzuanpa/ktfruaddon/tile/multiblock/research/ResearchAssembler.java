@@ -139,13 +139,22 @@ public class ResearchAssembler extends MultiResearchRequiredBasicMachine impleme
         return getAdjacentTank(SIDE_TOP);
     }
 
-    public static IIconContainer
-            sTextureSingle = new Textures.BlockIcons.CustomIcon("machines/maskaligner/0/single/sides"),
-            sOverlaySingleFront = new Textures.BlockIcons.CustomIcon("machines/maskaligner/0/single/front"),
-            sOverlayFront = new Textures.BlockIcons.CustomIcon("machines/maskaligner/0/overlay/front"),
-            sOverlayFrontActive = new Textures.BlockIcons.CustomIcon("machines/maskaligner/0/overlay/front_active"),
-            sOverlayFrontRunningGlow = new Textures.BlockIcons.CustomIcon("machines/maskaligner/0/overlay/front_running_glow"),
-            sOverlayFrontActiveGlow = new Textures.BlockIcons.CustomIcon("machines/maskaligner/0/overlay/front_active_glow");
+    private static final IIconContainer CASING = new Textures.BlockIcons.CustomIcon("machines/research/monitor/base");
+    private static final IIconContainer RUNNING = new Textures.BlockIcons.CustomIcon("machines/research/running");
+
+    protected static final class Panel {
+        final IIconContainer single, front, active, glow;
+        Panel(String name) {
+            String path = "machines/research/" + name + "/";
+            single = new Textures.BlockIcons.CustomIcon(path + "single");
+            front = new Textures.BlockIcons.CustomIcon(path + "front");
+            active = new Textures.BlockIcons.CustomIcon(path + "active");
+            glow = new Textures.BlockIcons.CustomIcon(path + "glow");
+        }
+    }
+
+    private static final Panel PANEL = new Panel("assembler");
+    protected Panel panel() {return PANEL;}
 
     @Override
     public boolean breakBlock() {
@@ -159,10 +168,13 @@ public class ResearchAssembler extends MultiResearchRequiredBasicMachine impleme
 
     @Override
     public ITexture getTexture2(Block aBlock, int aRenderPass, byte aSide, boolean[] aShouldSideBeRendered) {
-        if (mStructureOkay) {
-            return aSide == mFacing ? BlockTextureMulti.get(BlockTextureDefault.get(sTextureSingle, mRGBa), BlockTextureDefault.get(mActive ? sOverlayFrontActive : sOverlayFront), BlockTextureDefault.get(mActive ? sOverlayFrontActiveGlow : mRunning ? sOverlayFrontRunningGlow : null, true)) : BlockTextureDefault.get(sTextureSingle, mRGBa);
-        }
-        return aShouldSideBeRendered[aSide] ? aSide == mFacing ? BlockTextureMulti.get(BlockTextureDefault.get(sTextureSingle, mRGBa), BlockTextureDefault.get(sOverlaySingleFront)) : BlockTextureMulti.get(BlockTextureDefault.get(sTextureSingle, mRGBa)) : null;
+        if (!mStructureOkay && !aShouldSideBeRendered[aSide]) return null;
+        ITexture base = BlockTextureDefault.get(CASING, mRGBa);
+        if (aSide != mFacing) return base;
+        Panel panel = panel();
+        if (!mStructureOkay) return BlockTextureMulti.get(base, BlockTextureDefault.get(panel.single));
+        return BlockTextureMulti.get(base, BlockTextureDefault.get(mActive ? panel.active : panel.front),
+                BlockTextureDefault.get(mActive ? panel.glow : mRunning ? RUNNING : null, true));
     }
 
     @Override

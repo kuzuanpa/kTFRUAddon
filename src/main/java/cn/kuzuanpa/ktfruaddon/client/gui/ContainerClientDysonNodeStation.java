@@ -3,7 +3,6 @@ package cn.kuzuanpa.ktfruaddon.client.gui;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonMonitorNetwork;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects;
 import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonNodeStation;
-import gregapi.gui.ContainerClient;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -14,14 +13,14 @@ import java.util.Locale;
 
 import static cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects.Operation.*;
 
-public final class ContainerClientDysonNodeStation extends ContainerClient {
+public final class ContainerClientDysonNodeStation extends DysonMachineGui {
     private DysonMonitorNetwork.Snapshot snapshot;
     private DysonProjects.Result result = DysonProjects.Result.OK;
     private NBTTagList nodes = new NBTTagList();
     private int selection = -1;
 
     public ContainerClientDysonNodeStation(InventoryPlayer inventory, DysonNodeStation station, int id) {
-        super(new ContainerCommonDysonNodeStation(inventory, station, id), "gregtech:textures/gui/chests/3.png");
+        super(new ContainerCommonDysonNodeStation(inventory, station, id));
         xSize = 256;
         ySize = 138;
     }
@@ -99,10 +98,6 @@ public final class ContainerClientDysonNodeStation extends ContainerClient {
                 snapshot.revision, operation, node.getInteger("x"), node.getInteger("y"), 0, 0, 0));
     }
 
-    @Override protected void drawGuiContainerBackgroundLayer(float partial, int mouseX, int mouseY) {
-        drawRect(guiLeft, guiTop, guiLeft + xSize, guiTop + ySize, 0xff292e38);
-    }
-
     @Override protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         line(label("dock.title"), 8, 8);
         if (snapshot == null) {
@@ -119,7 +114,7 @@ public final class ContainerClientDysonNodeStation extends ContainerClient {
     }
 
     private void line(String value, int x, int y) {
-        fontRendererObj.drawString(fontRendererObj.trimStringToWidth(value, xSize - x - 8), x, y, 0xe5eaf2);
+        fontRendererObj.drawString(fontRendererObj.trimStringToWidth(value, xSize - x - 8), x, y, 0x404040);
     }
 
     private static String label(String key, Object... values) {return I18n.format("ktfru.dyson." + key, values);}

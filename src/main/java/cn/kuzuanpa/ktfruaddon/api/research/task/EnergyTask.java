@@ -53,7 +53,7 @@ public class EnergyTask implements IResearchTask{
 
     @Override
     public void setProgress(long progress) {
-        finishedAmount = progress;
+        finishedAmount = Math.max(0, Math.min(progress, requiredAmount));
     }
 
     @Override

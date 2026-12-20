@@ -35,7 +35,7 @@ import net.minecraft.nbt.NBTTagCompound;
 
 public class WirelessBatteryInductive extends WirelessBatteryBase {
     private static final IIconContainer TEXTURE_COMMON = new Textures.BlockIcons.CustomIcon("machines/multiblockmains/transformer/common"),
-            OVERLAY_FRONT = new Textures.BlockIcons.CustomIcon("machines/multiblockmains/transformer/front");
+            OVERLAY_FRONT = new Textures.BlockIcons.CustomIcon("machines/multiblockmains/inductive/front");
 
     @Override
     public void readFromNBT2(NBTTagCompound aNBT) {

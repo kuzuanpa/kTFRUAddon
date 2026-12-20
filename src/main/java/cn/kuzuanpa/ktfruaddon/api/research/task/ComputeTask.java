@@ -61,6 +61,11 @@ public class ComputeTask implements IResearchTask{
 
     @Override
     public String getIdentifier() {
+        return "compute:" + type.name();
+    }
+
+    @Override
+    public String getLegacyIdentifier() {
         return String.valueOf(type.ordinal());
     }
 

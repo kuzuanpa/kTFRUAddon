@@ -26,20 +26,43 @@ public final class SurfaceLightingRegression {
         equal(0x00F000F0, light.brightness(0.5, 0.5, 0.5, -1, 0, 0), "inset face samples its outward neighbour");
         equal(0, light.brightness(0.5, 0.5, 0.5, 1, 0, 0), "does not sample light through opposite wall");
 
-        light = new SurfaceLighting((x, y, z) -> x == -1 ? 0x00F000F0 : 0);
+        light = new SurfaceLighting((x, y, z) -> {
+            if (x == 0 && y == 0 && z == 0) return Integer.MIN_VALUE | 0x00400020;
+            if (y != 0) return y > 0 ? 0x002000C0 : 0x00B00000;
+            if (z != 0) return z > 0 ? 0x00600090 : 0x00000030;
+            return 0x00800080;
+        });
         light.reset();
-        equal(0x00F000F0, light.brightness(-0.5, -0.5, -0.5, 0, 1, 0), "negative world coordinates");
+        equal(0x004000C0, light.brightness(.5, .5, .5, 1, 1, 1), "Y wins a tie; keep brighter sky");
+        equal(0x00B00020, light.brightness(.5, .5, .5, 0, -1, 0), "negative Y keeps brighter block light");
+        equal(0x00600090, light.brightness(.5, .5, .5, 0, 0, 1), "positive Z neighbour");
+        equal(0x00400030, light.brightness(.5, .5, .5, 0, 0, -1), "negative Z neighbour");
+        equal(0x00800080, light.brightness(.5, .5, .5, 1, 0, 1), "X wins a tie with Z");
+        equal(0x00B00020, light.brightness(.5, .5, .5, diagonal, -diagonal + 5e-6f, 0), "near tie keeps negative Y");
+        equal(0x004000C0, light.brightness(.5, .5, .5, 0, diagonal, diagonal + 5e-6f), "near tie keeps Y over Z");
+        equal(0x00800080, light.brightness(.5, .5, .5, diagonal, 0, diagonal + 5e-6f), "near tie keeps X over Z");
+        equal(0x00600090, light.brightness(.5, .5, .5, diagonal, 0, diagonal + 2e-5f), "real tilt selects Z");
+        equal(0x00800080, light.brightness(.5, .5, .5, diagonal + 2e-5f, diagonal, 0), "real tilt selects X");
+        equal(0x003000C0, light.brightness(.5, 1, .5, 0, 1, 0), "reuse positive Y corners after other faces");
+
+        // One lit corner in base (-1,-1,-1), weighted by 1/8 and 3/32 at two different positions.
+        light = new SurfaceLighting((x, y, z) -> x == 0 && y == -1 && z == 0 ? 0x00F00050 : 0);
+        light.reset();
+        equal(0x001E000A, light.brightness(0, 0, 0, 0, 1, 0), "negative base across the origin");
+        equal(0x00170008, light.brightness(-.25, -.25, 0, 0, 1, 0), "same corners, new weights and rounding");
+        equal(0, light.brightness(2, 0, 0, 0, 1, 0), "same parity, different base");
+        equal(0x001E000A, light.brightness(0, 0, 0, 0, 1, 0), "revisit after a slot collision");
 
         int[] value = {0}, queries = {0};
         light = new SurfaceLighting((x, y, z) -> {queries[0]++; return value[0];});
         light.reset();
-        light.brightness(0.5, 0.5, 0.5, 0, 1, 0);
+        equal(0, light.brightness(0.5, 0.5, 0.5, 0, 1, 0), "uniform darkness");
         int firstQueries = queries[0];
         light.brightness(0.5, 0.5, 0.5, 0, 1, 0);
         equal(firstQueries, queries[0], "reuses samples within a draw");
-        value[0] = 0x00F000F0;
+        value[0] = Integer.MIN_VALUE | 0x00D00030;
         light.reset();
-        equal(0x00F000F0, light.brightness(0.5, 0.5, 0.5, 0, 1, 0), "light changes visible on next draw");
+        equal(0x00D00030, light.brightness(.8, 1.2, .6, 0, 1, 0), "reset uniform light; strip opacity flag");
 
         Matrix4f local = new Matrix4f();
         local.translate(new Vector3f(3, 4, 5));

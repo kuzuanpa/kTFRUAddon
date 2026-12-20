@@ -503,12 +503,12 @@ public class FusionReactorTokamakT1 extends TileEntityBase10MultiBlockBase imple
 
     // Icons
     public final static IIconContainer
-            sTextureSides     = new Textures.BlockIcons.CustomIcon("machines/fusion/tokamak/exp/base"),
-            sOverlayStop      = new Textures.BlockIcons.CustomIcon("machines/fusion/tokamak/exp/overlay_stop"),
-            sOverlayCharge    = new Textures.BlockIcons.CustomIcon("machines/fusion/tokamak/exp/overlay_charging"),
-            sOverlayRun       = new Textures.BlockIcons.CustomIcon("machines/fusion/tokamak/exp/overlay_running"),
-            sOverlayErr       = new Textures.BlockIcons.CustomIcon("machines/fusion/tokamak/exp/overlay_error"),
-            sOverlayVoidCharge= new Textures.BlockIcons.CustomIcon("machines/fusion/tokamak/exp/overlay_void_charging");
+            sTextureSides     = new Textures.BlockIcons.CustomIcon("machines/fusion/tokamak/t1/base"),
+            sOverlayStop      = new Textures.BlockIcons.CustomIcon("machines/fusion/tokamak/t1/overlay_stop"),
+            sOverlayCharge    = new Textures.BlockIcons.CustomIcon("machines/fusion/tokamak/t1/overlay_charging"),
+            sOverlayRun       = new Textures.BlockIcons.CustomIcon("machines/fusion/tokamak/t1/overlay_running"),
+            sOverlayErr       = new Textures.BlockIcons.CustomIcon("machines/fusion/tokamak/t1/overlay_error"),
+            sOverlayVoidCharge= new Textures.BlockIcons.CustomIcon("machines/fusion/tokamak/t1/overlay_void_charging");
 
     public long doInject (TagData aEnergyType, byte aSide, long aSize, long aAmount, boolean aDoInject ) {
         if (!control.getStateOnOff()) return 0;

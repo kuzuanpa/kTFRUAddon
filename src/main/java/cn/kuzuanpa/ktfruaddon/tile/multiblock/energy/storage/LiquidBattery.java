@@ -540,8 +540,8 @@ public class LiquidBattery extends MultiAdaptiveOutputBattery implements IMultiB
 
     // Icons
     private static IIconContainer sColoreds[] = new IIconContainer[] {
-            new Textures.BlockIcons.CustomIcon("machines/energystorages/flywheel_box/colored/axis"),
-            new Textures.BlockIcons.CustomIcon("machines/energystorages/flywheel_box/colored/side"),
+            new Textures.BlockIcons.CustomIcon("machines/energystorages/liquid_battery/colored/axis"),
+            new Textures.BlockIcons.CustomIcon("machines/energystorages/liquid_battery/colored/side"),
     };
 
     @Override

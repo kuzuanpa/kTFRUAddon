@@ -18,14 +18,16 @@ package cn.kuzuanpa.ktfruaddon.client.render;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.parts.SunHeaterMirror;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.common.util.ForgeDirection;
 import org.lwjgl.opengl.GL11;
 
-import static net.minecraftforge.common.util.ForgeDirection.VALID_DIRECTIONS;
-
 public class TESRSunBoilerMirror extends WorldLitTESR {
-    WorldLitModel model = new WorldLitModel(new ResourceLocation("ktfruaddon:models/sunboiler/mirror.obj"));
-    ResourceLocation texture = new ResourceLocation("ktfruaddon:textures/specialRend/sunboiler/mirror.png");
+    private static final WorldLitModel MODEL = new WorldLitModel(new ResourceLocation("ktfruaddon:models/sunboiler/mirror.obj"));
+    private static final ResourceLocation TEXTURE = new ResourceLocation("ktfruaddon:textures/specialRend/sunboiler/mirror.png");
+    private static final WorldLitModel.Part BASE = MODEL.part("base"), MIRROR = MODEL.part("mirror"), ROTATE = MODEL.part("rotate");
+    private static final float PIVOT_Y = .99f, MIRROR_Y = 1.02f;
+    static final ItemModel ITEM = new ItemModel(TEXTURE, BASE, ROTATE).add(MIRROR, 0, PIVOT_Y - MIRROR_Y, 0);
+
+    public static void renderItem(byte facing) {ITEM.render(facing);}
 
     @Override
     protected void renderTileEntity(TileEntity til, double x,
@@ -37,23 +39,22 @@ public class TESRSunBoilerMirror extends WorldLitTESR {
         //Rotate and move the model into position
         GL11.glTranslated(x, y, z );
         GL11.glTranslatef(0.5f, 0, 0.5f);
-        ForgeDirection front = VALID_DIRECTIONS[tile.mFacing];
-        GL11.glRotatef((front.offsetX == 1 ? 180 : 0) + front.offsetZ*90f, 0, 1, 0);
-            bindTexture(texture);
-            model.renderPart(context, "base");
+        BlockPart.rotate(tile.mFacing);
+        bindTexture(TEXTURE);
+        BASE.render(context);
 
         GL11.glPushMatrix();
 
             GL11.glRotatef(-tile.rotateHorizontal, 0, 1, 0);
 
-            GL11.glTranslatef(0, 0.99f, 0);
+            GL11.glTranslatef(0, PIVOT_Y, 0);
             GL11.glRotatef(tile.rotateVertical, 0, 0, 1);
-            GL11.glTranslatef(0, -1.02f, 0);
-            model.renderPart(context, "mirror");
+            GL11.glTranslatef(0, -MIRROR_Y, 0);
+            MIRROR.render(context);
         GL11.glPopMatrix();
         GL11.glPushMatrix();
             GL11.glRotatef(-tile.rotateHorizontal, 0, 1, 0);
-            model.renderPart(context, "rotate");
+            ROTATE.render(context);
 
         GL11.glPopMatrix();
         GL11.glColor4f(1f, 1f, 1f, 1f);

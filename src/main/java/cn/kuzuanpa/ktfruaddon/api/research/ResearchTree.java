@@ -132,6 +132,7 @@ public class ResearchTree{
     }
     public NBTTagCompound save(){
         NBTTagCompound tag = new NBTTagCompound();
+        tag.setByte("taskKeyVersion", (byte) 1);
         tag.setByte("tempID", id);
         tag.setLong("UUIDup", uuid.getMostSignificantBits());
         tag.setLong("UUIDdown", uuid.getLeastSignificantBits());
@@ -154,15 +155,31 @@ public class ResearchTree{
         applyTemplate(id);
         uuid = new UUID(tag.getLong("UUIDup"), tag.getLong("UUIDdown"));
         init();
+        boolean legacyKeys = tag.getByte("taskKeyVersion") == 0;
         allResearch.forEach(((name, item) -> {
             if(tag.hasKey(name+".c")) item.onCompleted();
             else if(tag.hasKey(name)){
                 NBTTagCompound list = tag.getCompoundTag(name);
-                item.tasks.forEach(task-> task.setProgress(list.getLong(task.getIdentifier())));
+                if (legacyKeys) loadLegacyProgress(item.tasks, list);
+                else item.tasks.forEach(task -> task.setProgress(list.getLong(task.getIdentifier())));
+                // Removed or reduced requirements can leave an old project with no further input to trigger completion.
+                if (!item.tasks.isEmpty() && item.tasks.stream().allMatch(IResearchTask::isCompleted)) item.onCompleted();
             }
         }));
         if (tag.hasKey("currentProjectID")) setCurrentProject(allResearch.get(tag.getString("currentProjectID")));
     }
+
+    private static void loadLegacyProgress(List<IResearchTask> tasks, NBTTagCompound progress) {
+        // Compute and minigame ordinals used to collide. Only the last writer's value survived
+        // (setNumber even removed the key if that task had zero progress).
+        Set<String> restored = new HashSet<>();
+        for (int i = tasks.size() - 1; i >= 0; i--) {
+            IResearchTask task = tasks.get(i);
+            String key = task.getLegacyIdentifier();
+            task.setProgress(restored.add(key) ? progress.getLong(key) : 0L);
+        }
+    }
+
     public byte[] saveToArray() {
         try (ByteArrayOutputStream bos = new ByteArrayOutputStream();
             DataOutputStream dos = new DataOutputStream(bos)){

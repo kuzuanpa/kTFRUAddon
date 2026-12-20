@@ -245,7 +245,7 @@ public class ResearchTableIdentify extends ResearchTableBase implements ITileRec
 
     // Icons
     public final static IIconContainer
-            sTextureSides = new Textures.BlockIcons.CustomIcon("machines/research/table/identify/base"),
+            sTextureSides = new Textures.BlockIcons.CustomIcon("machines/research/monitor/base"),
             sOverlayStop = new Textures.BlockIcons.CustomIcon("machines/research/table/identify/front");
 
     @Override

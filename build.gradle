@@ -141,8 +141,35 @@ def scannerMotionRegression = tasks.register('scannerMotionRegression', JavaExec
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'cn.kuzuanpa.ktfruaddon.client.render.ScannerMotionRegression'
 }
+def tesrRegression = tasks.register('tesrRegression', JavaExec) {
+    dependsOn testClasses
+    workingDir layout.buildDirectory.get().asFile
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.kuzuanpa.ktfruaddon.client.render.MachineModelRegression'
+}
+// Forward only explicit overrides to the forked JVM; the renderer owns the defaults.
+tasks.withType(JavaExec).configureEach { task ->
+    if (task.name == 'runClient' || task.name == 'modelVboRegression') {
+        ['ktfru.render.useVBO', 'ktfru.render.bakeStatic', 'ktfru.render.stats'].each { key ->
+            def value = System.getProperty(key)
+            if (value != null) task.systemProperty key, value
+        }
+    }
+}
+// Optional: needs LWJGL 2 natives and a display supporting an offscreen compatibility context.
+tasks.register('modelVboRegression', JavaExec) {
+    dependsOn testClasses
+    workingDir layout.buildDirectory.get().asFile
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.kuzuanpa.ktfruaddon.client.render.ModelVboRegression'
+}
+def researchProgressRegression = tasks.register('researchProgressRegression', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.kuzuanpa.ktfruaddon.api.research.ResearchProgressRegression'
+}
 tasks.named('check') {
-    dependsOn stringLayoutProcessorRegression, dysonProjectRegression, scannerMotionRegression
+    dependsOn stringLayoutProcessorRegression, dysonProjectRegression, scannerMotionRegression, tesrRegression, researchProgressRegression
 }
 
 // This task creates a .jar file containing the source code of this mod.

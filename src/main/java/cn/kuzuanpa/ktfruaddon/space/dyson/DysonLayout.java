@@ -16,8 +16,9 @@ import java.util.*;
 final class DysonLayout {
     static final int SPACING = 64, EXPANDED_SPACING = 16 * 16, RADIUS = 12, HEIGHT = 128;
     static final int DECK = 0, BEAM = 1, PAD = 2, DOCK = 3;
-    static final int WINDOW = 6, LIGHT = 7;
+    static final int HULL = 4, RIB = 5, WINDOW = 6, LIGHT = 7, COLLECTOR = 8;
     static final int HATCH = 9, HATCH_TOP = 10, HATCH_OPEN = 11, HATCH_TOP_OPEN = 12, HATCH_CONTROL = 13;
+    static final int AMBER = 14, GREEN = 15;
     static final int LINK_TERMINAL = 16, DECK_LIFT = 17;
     static final int FIRST_WALL_LINK = LINK_TERMINAL + 2, LAST_WALL_LINK = LINK_TERMINAL + 5;
     static final List<Part> PARTS;

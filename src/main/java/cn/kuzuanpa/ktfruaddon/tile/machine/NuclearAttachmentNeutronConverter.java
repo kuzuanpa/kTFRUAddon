@@ -33,7 +33,7 @@ public class NuclearAttachmentNeutronConverter extends MultiTileEntityReactorCor
     private static final long OUTPUT_PACKETS = 8;
     private static final String NBT_NEUTRONS = "ktfru.neutronConverter.stored";
     private static final IIconContainer BASE = new Textures.BlockIcons.CustomIcon("machines/research/monitor/base");
-    private static final IIconContainer OUTPUT = new Textures.BlockIcons.CustomIcon("machines/research/table/fill/front");
+    private static final IIconContainer OUTPUT = new Textures.BlockIcons.CustomIcon("machines/nuclear/neutron");
     private volatile long stored;
 
     static {

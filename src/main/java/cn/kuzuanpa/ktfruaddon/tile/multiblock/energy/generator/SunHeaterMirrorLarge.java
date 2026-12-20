@@ -273,7 +273,7 @@ public class SunHeaterMirrorLarge extends TileEntityBase10MultiBlockBase impleme
     }
 
     public static IIconContainer sTextureCommon= new Textures.BlockIcons.CustomIcon("machines/multiblockmains/transformer/common"),
-            sOverlayFront= new Textures.BlockIcons.CustomIcon("machines/multiblockmains/transformer/front");
+            sOverlayFront= new Textures.BlockIcons.CustomIcon("machines/multiblockmains/solar_mirror/front");
     @Override
     public ITexture getTexture2(Block aBlock, int aRenderPass, byte aSide, boolean[] aShouldSideBeRendered) {
         return BlockTextureMulti.get(BlockTextureDefault.get(sTextureCommon,mRGBa), aSide==mFacing? BlockTextureDefault.get(sOverlayFront) : null);

@@ -78,8 +78,8 @@ public class ExpandedMotor extends TileEntityBase10MultiBlockBase implements IMu
 	public short mTurbineWalls = 18022;
 	public long mEnergyStored=0,mRate=0,mRateMax=0, mAmpere = 0;
 	public boolean mActive=false,mForcedStopped=false;
-	public static final IIconContainer mTextureActive   = new Textures.BlockIcons.CustomIcon("machines/multiblockmains/turbine_active");
-	public static final IIconContainer mTextureInactive = new Textures.BlockIcons.CustomIcon("machines/multiblockmains/turbine");
+	public static final IIconContainer mTextureActive   = new Textures.BlockIcons.CustomIcon("machines/multiblockmains/ktfru/expanded_motor/rotor_active");
+	public static final IIconContainer mTextureInactive = new Textures.BlockIcons.CustomIcon("machines/multiblockmains/ktfru/expanded_motor/rotor");
 	protected TagData mEnergyTypeEmitted= TD.Energy.RU;
 
 	public FluidTankGT mInputTank = new FluidTankGT(), mTanksOutput[] = new FluidTankGT[] {new FluidTankGT(), new FluidTankGT(), new FluidTankGT()};

@@ -16,42 +16,44 @@
 package cn.kuzuanpa.ktfruaddon.client.render;
 
 import cn.kuzuanpa.ktfruaddon.tile.machine.TFCPresser;
+import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.common.util.ForgeDirection;
-import org.lwjgl.opengl.GL11;
+import net.minecraft.world.IBlockAccess;
 
-import static net.minecraftforge.common.util.ForgeDirection.VALID_DIRECTIONS;
+import static org.lwjgl.opengl.GL11.glTranslated;
 
 public class TESRTFCPresser extends WorldLitTESR {
-    WorldLitModel model = new WorldLitModel(new ResourceLocation("ktfruaddon:models/tfc_presser.obj"));
-    ResourceLocation texture = new ResourceLocation("ktfruaddon:textures/specialRend/TFCPresser.png");
+    private static final WorldLitModel MODEL = new WorldLitModel(new ResourceLocation("ktfruaddon:models/tfc_presser.obj"));
+    private static final ResourceLocation TEXTURE = new ResourceLocation("ktfruaddon:textures/specialRend/TFCPresser.png");
+    private static final BlockPart BODY = new BlockPart(MODEL.part("body"), TEXTURE, .6f);
+    private static final WorldLitModel.Part ROD = MODEL.part("rod");
+    static final ItemModel ITEM = BODY.item(ROD);
+
+    public static boolean bake(RenderBlocks renderer, IBlockAccess world, int x, int y, int z, byte facing) {
+        return BODY.bake(renderer, world, x, y, z, facing);
+    }
+
+    public static boolean renderItem(byte facing) {
+        ITEM.render(facing);
+        return true;
+    }
 
     @Override
     protected void renderTileEntity(TileEntity til, double x, double y, double z, float f, WorldRenderContext context) {
-        if (! (til instanceof TFCPresser)) return;
-        TFCPresser tile = (TFCPresser)til;
-        GL11.glPushMatrix();
+        if (!(til instanceof TFCPresser)) return;
+        TFCPresser tile = (TFCPresser) til;
+        bindTexture(TEXTURE);
+        BODY.pose(x, y, z, tile.mFacing);
+        BODY.renderIfNotBaked(context);
 
-        //Rotate and move the model into position
-        GL11.glTranslated(x + .5f, y+ .6f, z + .5f);
-        ForgeDirection front = VALID_DIRECTIONS[tile.mFacing];
-        GL11.glRotatef((front.offsetX == 1 ? 180 : 0) + front.offsetZ*90f, 0, 1, 0);
-
-        bindTexture(texture);
-        model.renderPart(context, "body");
-
-        if(tile.raisingTimer > -40){
+        if (tile.raisingTimer > -40) {
             float interpolated = tile.prevTESRRasingTimer + (tile.TESRRasingTimer - tile.prevTESRRasingTimer) * f;
             float timer = (interpolated + 42) / 40F;
-            float factorDown = (float) Math.max(0.0f, Math.min(1.0f, 1-Math.pow(timer, 4f))) * .5f;
-            float factorUp = Math.max(0.0f, Math.min(1.0f, timer* 1.3f - 1.6f)) * .5f;
-            GL11.glTranslated(0, timer>1?factorUp-0.5 :factorDown - 0.5, 0);
+            float factorDown = (float) Math.max(0, Math.min(1, 1 - Math.pow(timer, 4))) * .5f;
+            float factorUp = Math.max(0, Math.min(1, timer * 1.3f - 1.6f)) * .5f;
+            glTranslated(0, (timer > 1 ? factorUp : factorDown) - .5, 0);
         }
-        model.renderPart(context, "rod");
-
-        GL11.glColor4f(1f, 1f, 1f, 1f);
-
-        GL11.glPopMatrix();
+        ROD.render(context);
     }
 }

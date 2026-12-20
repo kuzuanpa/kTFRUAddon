@@ -36,7 +36,7 @@ public class QuantumComputeControllerT4 extends QuantumComputeController {
             .where('A', new AirPredicate())
             .setOffset(-6, 0, 0);
 
-    public QuantumComputeControllerT4() { super(8589934592L, 16777216L, 4); }
+    public QuantumComputeControllerT4() { super(16_777_216L, 16777216L, 4); }
     @Override public IStringBaseStructure getStructure() { return STRUCTURE; }
     @Override public String getTileEntityName() { return "ktfru.multitileentity.compute.quantum.t4"; }
 }

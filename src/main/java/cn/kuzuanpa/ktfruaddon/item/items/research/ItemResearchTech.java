@@ -115,6 +115,7 @@ public class ItemResearchTech extends ItemResearchBase {
         ItemList.TechResearchData78.set(addItem(78, "Research Print: Dyson Engineering Operations", "Authorizes engineering, relay and radiator nodes, plus local power conversion."));
         ItemList.TechResearchData79.set(addItem(79, "Research Print: Near-Star Residence and Research", "Authorizes life-support and research nodes for near-star residence and field experiments."));
         ItemList.TechResearchData80.set(addItem(80, "Near-Star Materials and Heat-Flow Validation Report", "Validates materials and stellar heat flow at commissioned research nodes."));
+        ItemList.TechResearchData81.set(addItem(81, "Research Data - Extra-High-Voltage Generation", "Authorizes the single-block IV dynamo in the research assembler."));
         ItemList.DysonResidenceRecord.set(addItem(1028, "Dyson Maintenance Platform Residence Record", "Records suited work, cabin pressure and conversion heat flow. Submit for Near-Star Residence and Research."));
         ItemList.DysonTelemetry.set(addItem(1025, "Near-Star Probe Telemetry", "A completed probe flight record. Submit for Near-Star Navigation and Telemetry to establish the target star."));
         ItemList.DysonCloudSurvey.set(addItem(1026, "Dyson Cloud Field Measurements", "Measured light, power output and sail losses. Submit for Dyson Sphere Structural Engineering."));

@@ -25,6 +25,9 @@ import java.util.List;
 
 /**Low-voltage research assembly using a bronze workbench structure.*/
 public class EarlyResearchAssembler extends ResearchAssembler implements IMachineStatus {
+    private static final Panel PANEL = new Panel("early_assembler");
+    @Override protected Panel panel() {return PANEL;}
+
     @CheckStringLayout
     private static final IStringBaseStructure EARLY_STRUCTURE = new LayerStructure(StructureContext.Axis.Y)
             .layerRule("AB")

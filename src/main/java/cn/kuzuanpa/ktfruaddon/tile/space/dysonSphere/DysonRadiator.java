@@ -2,6 +2,8 @@ package cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere;
 
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects;
 import gregapi.data.LH;
+import gregapi.old.Textures;
+import gregapi.render.IIconContainer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -10,6 +12,9 @@ import mcp.mobius.waila.api.IWailaDataAccessor;
 import java.util.List;
 
 public final class DysonRadiator extends DysonPoweredService {
+    private static final IIconContainer FRONT = new Textures.BlockIcons.CustomIcon("machines/dyson/radiator");
+    @Override protected IIconContainer frontTexture() {return FRONT;}
+
     private double removed;
     @Override public String getTileEntityName() {return "ktfru.multitileentity.space.dyson.radiator";}
     @Override protected boolean service(DysonProjects projects) {removed = projects.cool(worldObj, xCoord, yCoord, zCoord); return removed > 0;}

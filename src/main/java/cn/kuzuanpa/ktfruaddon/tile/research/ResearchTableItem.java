@@ -75,7 +75,7 @@ public class ResearchTableItem extends ResearchTableBase implements IMultiTileEn
     }
     // Icons
     public final static IIconContainer
-            sTextureSides     = new Textures.BlockIcons.CustomIcon("machines/research/table/item/base"),
+            sTextureSides     = new Textures.BlockIcons.CustomIcon("machines/research/monitor/base"),
             sOverlayStop      = new Textures.BlockIcons.CustomIcon("machines/research/table/item/front");
 
 

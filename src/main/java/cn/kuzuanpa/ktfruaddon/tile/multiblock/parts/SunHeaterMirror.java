@@ -20,6 +20,7 @@ package cn.kuzuanpa.ktfruaddon.tile.multiblock.parts;
 import Jama.EigenvalueDecomposition;
 import Jama.Matrix;
 import cn.kuzuanpa.ktfruaddon.api.i18n.texts.I18nHandler;
+import cn.kuzuanpa.ktfruaddon.client.render.TESRSunBoilerMirror;
 import cn.kuzuanpa.ktfruaddon.tile.multiblock.energy.generator.SunHeater;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -36,7 +37,6 @@ import gregapi.util.UT;
 import gregapi.util.WD;
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.RenderBlocks;
-import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -115,9 +115,9 @@ public class SunHeaterMirror extends TileEntityBase09FacingSingle implements IMu
         return false;
     }
 
-    @Override
+    @Override @SideOnly(Side.CLIENT)
     public boolean renderItem(Block aBlock, RenderBlocks aRenderer) {
-        TileEntityRendererDispatcher.instance.renderTileEntityAt(this, 0, 0, 0, 0);
+        TESRSunBoilerMirror.renderItem(mFacing);
         return T;
     }
     @Override

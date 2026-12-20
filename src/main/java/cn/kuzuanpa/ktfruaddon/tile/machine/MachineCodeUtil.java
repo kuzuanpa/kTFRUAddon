@@ -23,8 +23,6 @@ import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.IComputerClusterControlle
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.kTileNBT;
-import gregapi.old.Textures;
-import gregapi.render.IIconContainer;
 import gregapi.tileentity.machines.MultiTileEntityBasicMachine;
 import gregapi.util.UT;
 import net.minecraft.block.Block;
@@ -148,10 +146,6 @@ public class MachineCodeUtil extends MultiTileEntityBasicMachine implements ICir
         }
         return true;
     }
-
-    public static IIconContainer
-            sTextureCommon= new Textures.BlockIcons.CustomIcon("machines/cruciblemodel/common"),
-            sTextureCommosn= new Textures.BlockIcons.CustomIcon("machines/cruciblemodel/commsson");
 
     @Override public void onMagnifyingGlass(List<String> aChatReturn) {
         super.onMagnifyingGlass(aChatReturn);

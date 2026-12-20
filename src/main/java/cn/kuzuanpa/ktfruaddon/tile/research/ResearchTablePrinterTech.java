@@ -70,7 +70,7 @@ public class ResearchTablePrinterTech extends ResearchTableBase implements IMult
     }
     // Icons
     public final static IIconContainer
-            sTextureSides     = new Textures.BlockIcons.CustomIcon("machines/research/table/printer/base"),
+            sTextureSides     = new Textures.BlockIcons.CustomIcon("machines/research/monitor/base"),
             sOverlayStop      = new Textures.BlockIcons.CustomIcon("machines/research/table/printer/front");
 
 

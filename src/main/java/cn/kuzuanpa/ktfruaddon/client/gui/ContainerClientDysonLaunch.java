@@ -4,7 +4,6 @@ import cn.kuzuanpa.ktfruaddon.space.dyson.DysonFlights;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonMonitorNetwork;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects;
 import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonLaunchStation;
-import gregapi.gui.ContainerClient;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -15,13 +14,13 @@ import java.util.Locale;
 
 import static cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects.Operation.*;
 
-public final class ContainerClientDysonLaunch extends ContainerClient {
+public final class ContainerClientDysonLaunch extends DysonMachineGui {
     private DysonMonitorNetwork.Snapshot snapshot;
     private int selectedFlight;
     private DysonProjects.Result result = DysonProjects.Result.OK;
 
     public ContainerClientDysonLaunch(InventoryPlayer inventory, DysonLaunchStation station, int id) {
-        super(new ContainerCommonDysonLaunch(inventory, station, id), "gregtech:textures/gui/chests/3.png");
+        super(new ContainerCommonDysonLaunch(inventory, station, id));
         ySize = 229;
     }
 
@@ -84,16 +83,6 @@ public final class ContainerClientDysonLaunch extends ContainerClient {
                 snapshot.revision, operation, button.id == 6 ? (tag.getInteger("sector") + 1) % 128 : 0, 0, automatic ? 1 : 0, button.id == 6 ? 1 : 0, flight(tag).getLong("id")));
     }
 
-    @Override protected void drawGuiContainerBackgroundLayer(float partial, int mouseX, int mouseY) {
-        drawRect(guiLeft, guiTop, guiLeft + xSize, guiTop + ySize, 0xff292e38);
-        for (int i = 0; i < inventorySlots.inventorySlots.size(); i++) {
-            net.minecraft.inventory.Slot slot = (net.minecraft.inventory.Slot) inventorySlots.inventorySlots.get(i);
-            int x = guiLeft + slot.xDisplayPosition, y = guiTop + slot.yDisplayPosition;
-            drawRect(x - 1, y - 1, x + 17, y + 17, 0xff161a21);
-            drawRect(x, y, x + 16, y + 16, 0xff505b6b);
-        }
-    }
-
     @Override protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         line(label("launch.title"), 8, 7);
         line(label("launch.payload"), 8, 22);
@@ -133,6 +122,6 @@ public final class ContainerClientDysonLaunch extends ContainerClient {
         return active.getCompoundTagAt(selectedFlight);
     }
 
-    private void line(String text, int x, int y) {fontRendererObj.drawString(fontRendererObj.trimStringToWidth(text, xSize - x - 5), x, y, 0xe5eaf2);}
+    private void line(String text, int x, int y) {fontRendererObj.drawString(fontRendererObj.trimStringToWidth(text, xSize - x - 5), x, y, 0x404040);}
     private static String label(String key, Object... args) {return I18n.format("ktfru.dyson." + key, args);}
 }

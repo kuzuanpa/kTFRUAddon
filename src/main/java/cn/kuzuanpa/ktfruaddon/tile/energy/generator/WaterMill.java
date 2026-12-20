@@ -22,6 +22,9 @@ import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControlComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineMeterComponent;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
+import cn.kuzuanpa.ktfruaddon.client.render.TESRWaterMill;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import gregapi.code.TagData;
 import gregapi.data.LH;
 import gregapi.data.MT;
@@ -39,7 +42,6 @@ import gregapi.util.ST;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.client.renderer.RenderBlocks;
-import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
@@ -236,9 +238,12 @@ public class WaterMill extends TileEntityBase09FacingSingle implements ITileEnti
         return 2;
     }
 
-    @Override
+    @Override @SideOnly(Side.CLIENT)
     public boolean setBlockBounds2(Block aBlock, int aRenderPass, boolean[] aShouldSideBeRendered) {
-        return box(aBlock, PX_P[2]-0.01, PX_P[2]-0.01, PX_P[2]-0.01, PX_P[14]+0.01, PX_P[14]+0.01, PX_P[14]+0.01);
+        // GT6 draws the hub after the OBJ, outside the preview's matrix stack.
+        double radius = PX_P[6] + .01;
+        if (aShouldSideBeRendered == SIDES_ITEM_RENDER) radius *= TESRWaterMill.itemScale();
+        return box(aBlock, .5-radius, .5-radius, .5-radius, .5+radius, .5+radius, .5+radius);
     }
 
     @Override
@@ -252,10 +257,10 @@ public class WaterMill extends TileEntityBase09FacingSingle implements ITileEnti
     }
 
 
-    @Override
+    @Override @SideOnly(Side.CLIENT)
     public boolean renderItem(Block aBlock, RenderBlocks aRenderer) {
-        TileEntityRendererDispatcher.instance.renderTileEntityAt(this, 0, 0, 0, 0);
-        return F;
+        TESRWaterMill.renderItem(mFacing);
+        return F; // Keep GT6's textured hub.
     }
     public static IIconContainer
             sTextureFace      = new Textures.BlockIcons.CustomIcon("machines/generators/watermill/face"),

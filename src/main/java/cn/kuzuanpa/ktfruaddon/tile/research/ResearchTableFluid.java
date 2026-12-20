@@ -22,7 +22,7 @@ import java.util.List;
 public class ResearchTableFluid extends ResearchTableBase implements IFluidHandler, ITileEntityFunnelAccessible {
     public static final int ID = 9818;
     private static final IIconContainer BASE = new Textures.BlockIcons.CustomIcon("machines/research/monitor/base");
-    private static final IIconContainer FRONT = new Textures.BlockIcons.CustomIcon("machines/research/table/fill/front");
+    private static final IIconContainer FRONT = new Textures.BlockIcons.CustomIcon("machines/research/table/fluid/front");
 
     static {
         LH.add("ktfru.research.fluid.input", "Place next to a research monitor or a linked research table. Feed requested fluids with a pipe or funnel.");

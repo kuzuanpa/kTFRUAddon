@@ -7,8 +7,6 @@ import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
 import gregapi.code.TagData;
 import gregapi.data.LH;
 import gregapi.data.TD;
-import gregapi.old.Textures;
-import gregapi.render.IIconContainer;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -22,8 +20,6 @@ import java.util.List;
 abstract class DysonPoweredService extends DysonMachine {
     static final long EU_PER_TICK = 32;
     private MachineStatus status;
-    private static final IIconContainer FRONT = new Textures.BlockIcons.CustomIcon("machines/dyson/receiver");
-    @Override protected IIconContainer frontTexture() {return FRONT;}
     @Override protected long capacity() {return 32768;}
     @Override public boolean canDrop(int slot) {return false;}
     protected abstract boolean service(DysonProjects projects);

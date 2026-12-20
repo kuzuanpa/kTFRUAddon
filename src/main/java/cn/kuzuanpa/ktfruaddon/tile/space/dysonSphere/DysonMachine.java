@@ -41,7 +41,7 @@ import static cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects.writeUuid;
 
 abstract class DysonMachine extends TileEntityBase09FacingSingle implements IMachineStatus, IWailaTile, IMachineMeter,
         ITileEntitySwitchableOnOff, ITileEntityEnergy, ITileEntityEnergyDataCapacitor {
-    private static final IIconContainer BASE = new Textures.BlockIcons.CustomIcon("machines/research/table/item/base");
+    private static final IIconContainer BASE = new Textures.BlockIcons.CustomIcon("machines/dyson/base");
     protected abstract IIconContainer frontTexture();
 
     private final MachineControlComponent control = new MachineControlComponent(this, this::updateClientData);
@@ -113,9 +113,12 @@ abstract class DysonMachine extends TileEntityBase09FacingSingle implements IMac
     }
 
     @Override public ITexture getTexture2(Block block, int pass, byte side, boolean[] render) {
-        if (!render[side]) return null;
-        ITexture base = BlockTextureDefault.get(BASE, mRGBa);
-        return side == mFacing ? BlockTextureMulti.get(base, BlockTextureDefault.get(frontTexture())) : base;
+        return render[side] ? machineTexture(mRGBa, side == mFacing ? frontTexture() : null) : null;
+    }
+
+    static ITexture machineTexture(int color, IIconContainer overlay) {
+        ITexture base = BlockTextureDefault.get(BASE, color);
+        return overlay == null ? base : BlockTextureMulti.get(base, BlockTextureDefault.get(overlay));
     }
 
     @Override public boolean getStateOnOff() {return control.getStateOnOff();}

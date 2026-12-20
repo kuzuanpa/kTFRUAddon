@@ -25,6 +25,8 @@ public interface IResearchTask {
     long tryPromoteProgress(@Nullable Object consumed, boolean dryRun);
     void setProgress(long progress);
     ItemStack getIcon();
+    /** Unique within a project, shared by saved progress and client synchronization. */
     String getIdentifier();
+    default String getLegacyIdentifier() {return getIdentifier();}
     String getDesc();
 }

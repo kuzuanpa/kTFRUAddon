@@ -127,8 +127,8 @@ public class Chemistry {
         recipeMaps.UltrasonicMixer.addRecipe1(F, 800, 3600, ST.tag(0), FL.array(flList.Graphite_Methylpyrrolidone.make(4000)), FL.array(flList.Methylpyrrolidone.make(4000)), OP.dust.mat(MT.Graphite, 6), OP.foil.mat(MT.Graphene, 4));
         recipeMaps.UltrasonicMixer.addRecipe1(F, 600, 18000, ST.tag(1), FL.array(flList.Graphite_Methylpyrrolidone.make(16000)), FL.array(flList.Methylpyrrolidone.make(16000)), OP.dust.mat(MT.Graphite, 24), OP.plate.mat(MT.Graphene, 4));
 
-        recipeMaps.CVD.addRecipe1(F, 500, 1200, ST.tag(0), FL.array(MT.CH4.gas( 3*U, true), FL.Hydrogen.make( 3000)), ZL_FS, OP.foil .mat(MT.Graphene, 1), OP.dust.mat(MT.Graphite, 2));
-        recipeMaps.CVD.addRecipe1(F, 500, 4800, ST.tag(1), FL.array(MT.CH4.gas(12*U, true), FL.Hydrogen.make(12000)), ZL_FS, OP.plate.mat(MT.Graphene, 1), OP.dust.mat(MT.Graphite, 8));
+        recipeMaps.CVD.addRecipe1(F, 500,  9600, ST.tag(0), FL.array(MT.CH4.gas( 3*U, true), FL.Hydrogen.make( 3000)), ZL_FS, OP.foil .mat(MT.Graphene, 1), OP.dust.mat(MT.Graphite, 2));
+        recipeMaps.CVD.addRecipe1(F, 500, 38400, ST.tag(1), FL.array(MT.CH4.gas(12*U, true), FL.Hydrogen.make(12000)), ZL_FS, OP.plate.mat(MT.Graphene, 1), OP.dust.mat(MT.Graphite, 8));
 
         recipeMaps.LaserCutter.addRecipe1(F, 500, 200, OP.plate.mat(MT.Graphene, 1), ZL_FS, ZL_FS, OP.stick.mat(MT.Graphene, 2));
 

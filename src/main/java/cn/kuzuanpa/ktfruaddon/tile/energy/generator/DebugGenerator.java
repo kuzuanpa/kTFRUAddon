@@ -27,6 +27,7 @@ import gregapi.code.TagData;
 import gregapi.data.TD;
 import gregapi.old.Textures;
 import gregapi.render.BlockTextureDefault;
+import gregapi.render.BlockTextureMulti;
 import gregapi.render.IIconContainer;
 import gregapi.render.ITexture;
 import gregapi.tileentity.base.TileEntityBase09FacingSingle;
@@ -103,10 +104,13 @@ public class DebugGenerator extends TileEntityBase09FacingSingle implements ITil
         aList.add("plunger: ampere -= 1");
     }
 
-    public final static IIconContainer sTextureSides = new Textures.BlockIcons.CustomIcon("machines/generators/motor_manual/KU/colored/sides");
+    public final static IIconContainer sTextureSides = new Textures.BlockIcons.CustomIcon("machines/generators/debug/base");
+    private static final IIconContainer OUTPUT = new Textures.BlockIcons.CustomIcon("machines/generators/debug/front");
     @Override
     public ITexture getTexture2(Block aBlock, int aRenderPass, byte aSide, boolean[] aShouldSideBeRendered) {
-        return BlockTextureDefault.get(sTextureSides);
+        if (!aShouldSideBeRendered[aSide]) return null;
+        ITexture base = BlockTextureDefault.get(sTextureSides, mRGBa);
+        return aSide == mFacing ? BlockTextureMulti.get(base, BlockTextureDefault.get(OUTPUT)) : base;
     }
 
     @Override

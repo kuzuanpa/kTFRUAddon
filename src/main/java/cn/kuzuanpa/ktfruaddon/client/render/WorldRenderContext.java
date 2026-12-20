@@ -2,112 +2,114 @@ package cn.kuzuanpa.ktfruaddon.client.render;
 
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.world.World;
+import net.minecraft.world.IBlockAccess;
 import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.ContextCapabilities;
+import org.lwjgl.opengl.GLContext;
 import org.lwjgl.util.vector.Matrix4f;
-import org.lwjgl.util.vector.Vector4f;
 
 import java.nio.FloatBuffer;
 
+import static org.lwjgl.opengl.ARBVertexArrayObject.*;
 import static org.lwjgl.opengl.GL11.*;
+import static org.lwjgl.opengl.GL15.*;
 
-/** World-space surface lighting, independent of the controller's (often opaque) block and GL item lights. */
+/** Owns GL state for one TESR. The model-view matrix remains the only source of animated poses. */
 final class WorldRenderContext {
-    static final int FULL_BRIGHT = 0x00F000F0;
-    private final FloatBuffer matrixBuffer = BufferUtils.createFloatBuffer(16);
     // LWJGL 2 checks for 16 floats on every glGetFloat call, even for RGBA.
-    private final FloatBuffer colorBuffer = BufferUtils.createFloatBuffer(16);
-    private final Matrix4f inverseView = new Matrix4f(), model = new Matrix4f(), normal = new Matrix4f();
-    private final Vector4f position = new Vector4f(), direction = new Vector4f();
-    private World world;
-    private final SurfaceLighting lighting = new SurfaceLighting((x, y, z) -> {
-        int value = world.getLightBrightnessForSkyBlocks(x, y, z, 0);
-        if (world.getBlock(x, y, z).getLightOpacity(world, x, y, z) > 0) value |= Integer.MIN_VALUE;
-        return value;
-    });
-    private double originX, originY, originZ;
+    private final FloatBuffer buffer = BufferUtils.createFloatBuffer(16);
+    private final Matrix4f inverseView = new Matrix4f();
+    final VertexLighting light = new VertexLighting();
     private float oldLightX, oldLightY, red, green, blue, alpha;
-    private int oldMatrixMode, oldModelDepth, minimumBlockLight;
+    private int oldMatrixMode, oldModelDepth, oldVao;
+    private boolean validView;
 
-    void begin(TileEntity tile, double x, double y, double z) {
-        world = tile.getWorldObj();
-        originX = tile.xCoord - x; originY = tile.yCoord - y; originZ = tile.zCoord - z;
-        lighting.reset();
+    void begin(IBlockAccess world, double cameraX, double cameraY, double cameraZ, int pass) {
         oldLightX = OpenGlHelper.lastBrightnessX; oldLightY = OpenGlHelper.lastBrightnessY;
         oldMatrixMode = glGetInteger(GL_MATRIX_MODE);
         oldModelDepth = glGetInteger(GL_MODELVIEW_STACK_DEPTH);
-        minimumBlockLight = 0;
         glPushAttrib(GL_ALL_ATTRIB_BITS);
-        glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+        oldVao = pushArrays();
         glMatrixMode(GL_MODELVIEW);
         readMatrix(inverseView);
-        Matrix4f.invert(inverseView, inverseView);
+        validView = Matrix4f.invert(inverseView, inverseView) != null;
         glPushMatrix();
         glDisable(GL_LIGHTING);
+        prepareTessellator();
         OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit);
         glEnable(GL_TEXTURE_2D);
         OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
         glEnable(GL_TEXTURE_2D);
         glEnable(GL_DEPTH_TEST);
-        glDepthMask(net.minecraftforge.client.MinecraftForgeClient.getRenderPass() != 1);
+        glDepthMask(pass != 1);
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glShadeModel(GL_SMOOTH);
         glColor4f(1, 1, 1, 1);
+        light.reset(world, cameraX, cameraY, cameraZ);
+    }
+
+    /** Client pointers are illegal in a non-default VAO. LWJGL also tracks that VAO's EBO
+     * outside the client stack, so isolate both draw paths on the default VAO. */
+    static int pushArrays() {
+        ContextCapabilities caps = GLContext.getCapabilities();
+        int vao = caps.OpenGL30 || caps.GL_ARB_vertex_array_object ? glGetInteger(GL_VERTEX_ARRAY_BINDING) : 0;
+        if (vao != 0) glBindVertexArray(0);
+        glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+        return vao;
+    }
+
+    static void popArrays(int vao) {
+        glPopClientAttrib();
+        if (vao != 0) glBindVertexArray(vao);
+    }
+
+    /** Vanilla Tessellator uses client-memory pointers and assumes the default client texture. */
+    static void prepareTessellator() {
+        if (GLContext.getCapabilities().OpenGL15) glBindBuffer(GL_ARRAY_BUFFER, 0);
+        OpenGlHelper.setClientActiveTexture(OpenGlHelper.defaultTexUnit);
+        glDisableClientState(GL_NORMAL_ARRAY);
     }
 
     void end() {
+        light.release();
         glMatrixMode(GL_MODELVIEW);
-        while (glGetInteger(GL_MODELVIEW_STACK_DEPTH) > oldModelDepth) glPopMatrix();
-        glPopClientAttrib();
-        glPopAttrib();
+        for (int depth = glGetInteger(GL_MODELVIEW_STACK_DEPTH); depth > oldModelDepth; depth--) glPopMatrix();
+        popArrays(oldVao);
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, oldLightX, oldLightY);
+        glPopAttrib();
         glMatrixMode(oldMatrixMode);
-        world = null;
     }
 
-    /** Capture the animated model transform, after translations/rotations and before emitting a part. */
-    void beginPart() {
-        readMatrix(model);
-        transformPart(inverseView, model, model, normal);
-        colorBuffer.clear();
-        glGetFloat(GL_CURRENT_COLOR, colorBuffer);
-        red = colorBuffer.get(0); green = colorBuffer.get(1); blue = colorBuffer.get(2); alpha = colorBuffer.get(3);
+    /** Capture legacy direct GL transforms and tint, including non-uniform scale. */
+    boolean beginPart() {
+        readMatrix(light.model);
+        buffer.clear();
+        glGetFloat(GL_CURRENT_COLOR, buffer);
+        red = buffer.get(0); green = buffer.get(1); blue = buffer.get(2); alpha = buffer.get(3);
+        light.color(red, green, blue, alpha);
+        return validView && transformPart(inverseView, light.model, light.model, light.normal);
     }
 
     void endPart() {glColor4f(red, green, blue, alpha);}
+    void minimumBlockLight(int light) {this.light.minimumBlockLight(light);}
 
-    void minimumBlockLight(int light) {minimumBlockLight = Math.max(0, Math.min(15, light)) * 16;}
-
-    static void transformPart(Matrix4f inverseView, Matrix4f modelView, Matrix4f model, Matrix4f normal) {
+    static boolean transformPart(Matrix4f inverseView, Matrix4f modelView, Matrix4f model, Matrix4f normal) {
         Matrix4f.mul(inverseView, modelView, model);
-        Matrix4f.invert(model, normal);
+        // LWJGL tests the determinant and returns null for a completely retracted part.
+        if (Matrix4f.invert(model, normal) == null) return false;
         normal.transpose();
+        return true;
     }
 
     private void readMatrix(Matrix4f target) {
-        matrixBuffer.clear();
-        glGetFloat(GL_MODELVIEW_MATRIX, matrixBuffer);
-        target.load(matrixBuffer);
+        buffer.clear();
+        glGetFloat(GL_MODELVIEW_MATRIX, buffer);
+        target.load(buffer);
     }
 
     void vertex(Tessellator tessellator, double x, double y, double z, float nx, float ny, float nz,
                 double u, double v, boolean emissive) {
-        direction.set(nx, ny, nz, 0);
-        Matrix4f.transform(normal, direction, direction);
-        float length = (float) Math.sqrt(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
-        if (length > 0) {direction.x /= length; direction.y /= length; direction.z /= length;}
-        float shade = emissive ? 1 : SurfaceLighting.shade(direction.x, direction.y, direction.z);
-        position.set((float) x, (float) y, (float) z, 1);
-        Matrix4f.transform(model, position, position);
-        int brightness = emissive ? FULL_BRIGHT : lighting.brightness(originX + position.x + direction.x * 0.02,
-                originY + position.y + direction.y * 0.02, originZ + position.z + direction.z * 0.02,
-                direction.x, direction.y, direction.z);
-        brightness = SurfaceLighting.maxLight(brightness, minimumBlockLight);
-        tessellator.setBrightness(brightness);
-        tessellator.setColorRGBA_F(red * shade, green * shade, blue * shade, alpha);
-        tessellator.addVertexWithUV(x, y, z, u, v);
+        light.vertex(tessellator, x, y, z, nx, ny, nz, u, v, emissive);
     }
-
 }

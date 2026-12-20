@@ -76,7 +76,7 @@ public class EnergyResearchStation extends MultiResearchTableBase implements IMu
             .setOffset(-1, 0, 0);
 
     private static final IIconContainer BASE = new Textures.BlockIcons.CustomIcon("machines/research/monitor/base");
-    private static final IIconContainer FRONT = new Textures.BlockIcons.CustomIcon("machines/research/monitor/front");
+    private static final IIconContainer FRONT = new Textures.BlockIcons.CustomIcon("machines/research/energy");
 
     static {
         LH.add("ktfru.research.energy.basic", "3x1x3 research station with separate EU, RU and LU inputs.");

@@ -82,7 +82,7 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
     private float rotation;
 
     public ContainerClientDysonSphereConsole(InventoryPlayer inventory, DysonSphereConsole console, int guiId) {
-        super(new ContainerCommonDysonSphereConsole(inventory, console, guiId), "gregtech:textures/gui/chests/3.png");
+        super(new ContainerCommonDysonSphereConsole(inventory, console, guiId), DysonMachineGui.BACKGROUND);
     }
 
     public static void invalidateStarModel() {starModel = null;}
@@ -122,7 +122,6 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
 
     @Override public void initGui() {
         super.initGui();
-        mBackground = texture("textures/gui/DysonSphere/space.png");
         refreshStars();
         rebuildButtons();
     }
@@ -195,7 +194,7 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
     @Override protected void drawGuiContainerForegroundLayer2(int x, int y) {}
 
     @Override public void drawDefaultBackground() {
-        drawGradientRect(0, 0, width, height, 0x70101010, 0x8C101010);
+        drawRect(0, 0, width, height, 0x80101010);
     }
 
     @Override protected void drawGuiContainerBackgroundLayer2(float partial, int mouseX, int mouseY) {

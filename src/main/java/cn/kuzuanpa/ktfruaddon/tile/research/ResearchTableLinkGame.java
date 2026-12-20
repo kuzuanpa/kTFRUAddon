@@ -432,6 +432,6 @@ public class ResearchTableLinkGame extends ResearchTableBase implements ITileRec
     @Override public ItemStack[] getDefaultInventory(NBTTagCompound aNBT) {return new ItemStack[0];}
 
     public static final IIconContainer
-            sTextureSides = new Textures.BlockIcons.CustomIcon("machines/research/table/current/base"),
+            sTextureSides = new Textures.BlockIcons.CustomIcon("machines/research/monitor/base"),
             sOverlayStop = new Textures.BlockIcons.CustomIcon("machines/research/table/current/front");
 }

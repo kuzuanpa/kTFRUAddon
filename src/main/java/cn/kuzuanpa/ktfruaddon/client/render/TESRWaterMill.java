@@ -22,12 +22,21 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.util.ForgeDirection;
 import org.lwjgl.opengl.GL11;
 
-import static net.minecraftforge.common.util.ForgeDirection.VALID_DIRECTIONS;
-
 public class TESRWaterMill extends WorldLitTESR {
     /**this model is copied from Create under MIT license**/
-    WorldLitModel model = new WorldLitModel(new ResourceLocation("ktfruaddon:models/water_wheel.obj"));
-    ResourceLocation texture = new ResourceLocation("ktfruaddon:textures/specialRend/TFCBrichPlank.png");
+    private static final WorldLitModel.Part WHEEL = new WorldLitModel(new ResourceLocation("ktfruaddon:models/water_wheel.obj"))
+            .part("Waterwheel_Big_Axle.007");
+    private static final ResourceLocation TEXTURE = new ResourceLocation("ktfruaddon:textures/specialRend/TFCBrichPlank.png");
+    static final ItemModel ITEM = new ItemModel(TEXTURE, TESRWaterMill::orient, WHEEL);
+
+    public static void renderItem(byte facing) {ITEM.render(facing);}
+    public static float itemScale() {return ITEM.scale();}
+
+    private static void orient(byte facing) {
+        ForgeDirection front = ForgeDirection.getOrientation(facing);
+        GL11.glRotatef(90f-front.offsetY*90f, 1, 0, 0);
+        GL11.glRotatef(front.offsetX*-90f, 0, 0, 1);
+    }
 
     @Override
     protected void renderTileEntity(TileEntity til, double x, double y, double z, float f, WorldRenderContext context) {
@@ -38,14 +47,12 @@ public class TESRWaterMill extends WorldLitTESR {
         //Rotate and move the model into position
         GL11.glTranslated(x, y, z );
         GL11.glTranslatef(0.5f, 0.5f, 0.5f);
-        ForgeDirection front = VALID_DIRECTIONS[tile.mFacing];
-        GL11.glRotatef(90f-front.offsetY*90f, 1, 0, 0);
-        GL11.glRotatef(front.offsetX*-90f, 0, 0, 1);
+        orient(tile.mFacing);
 
         GL11.glRotatef(tile.prevClientAngle + (tile.clientAngle - tile.prevClientAngle) * f, 0, 1, 0);
 
-        bindTexture(texture);
-        model.renderPart(context, "Waterwheel_Big_Axle.007");
+        bindTexture(TEXTURE);
+        WHEEL.render(context);
 
         GL11.glColor4f(1f, 1f, 1f, 1f);
 

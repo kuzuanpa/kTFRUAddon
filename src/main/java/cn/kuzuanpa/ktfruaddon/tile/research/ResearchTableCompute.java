@@ -224,7 +224,7 @@ public class ResearchTableCompute extends ResearchTableBase implements IComputer
     @Override public boolean canDrop(int aInventorySlot) {return false;}
 
     public static final IIconContainer
-            sTextureSides = new Textures.BlockIcons.CustomIcon("machines/research/table/compute/base"),
+            sTextureSides = new Textures.BlockIcons.CustomIcon("machines/research/monitor/base"),
             sOverlayStop = new Textures.BlockIcons.CustomIcon("machines/research/table/compute/front");
 
     @Override
