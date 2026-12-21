@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.IBlockAccess;
@@ -21,6 +22,7 @@ import java.io.InputStream;
 import java.lang.reflect.Proxy;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -69,7 +71,7 @@ final class ModelSceneRegression {
     }
 
     private static void itemPreviews() {
-        ItemModel[] items = {TESRWaterMill.ITEM, TESRSunBoilerMirror.ITEM, TESRTFCPresser.ITEM, TESRRenderStressRig.ITEM};
+        ItemModel[] items = {TESRWaterMill.ITEM, TESRSunBoilerMirror.ITEM, TESRTFCPresser.ITEM, RenderStressRigModel.ITEM};
         MachineModels.reload(PACK, Collections.emptyMap());
         glPushAttrib(GL_ALL_ATTRIB_BITS);
         glActiveTexture(GL_TEXTURE1);
@@ -132,7 +134,7 @@ final class ModelSceneRegression {
             baked.put(new ResourceLocation("ktfruaddon:textures/specialRend/TFCPresser.png"), REFERENCE);
             baked.put(new ResourceLocation("ktfruaddon:textures/specialRend/RenderStressRig.png"), REFERENCE);
             MachineModels.reload(PACK, baked);
-            TESRRenderStressRig.changeLoad(false);
+            RenderStressRigModel.changeLoad(false, pos -> {});
             for (int i = 0; i < items.length; i++) {
                 glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
                 items[i].render(textures, (byte) 1);
@@ -141,7 +143,7 @@ final class ModelSceneRegression {
             check(glGetError() == GL_NO_ERROR, "item preview GL error");
             System.out.println("Worldless previews: four real models and textures inside 16px slots, six directions each");
         } finally {
-            TESRRenderStressRig.changeLoad(true);
+            RenderStressRigModel.reset();
             glMatrixMode(GL_PROJECTION);
             glPopMatrix();
             glDeleteTextures(texture);
@@ -193,45 +195,63 @@ final class ModelSceneRegression {
     private static void stressRig() {
         WorldLitModel rig = model("render_stress_rig");
         ResourceLocation texture = new ResourceLocation("ktfruaddon:textures/specialRend/RenderStressRig.png");
-        check(TESRRenderStressRig.changeLoad(true) == 0, "stop all rigs");
-        MachineModels.reload(PACK, Collections.emptyMap());
-        ModelMesh.Group rotor = rig.part("rotor").groups(MachineModels.current()).get(0);
-        ByteBuffer idle = rigView(0, false);
-        check(rotor.stats.submissions() == 0 && rotor.stats.uploads == 0, "idle rotor");
+        RenderStressRigModel.reset();
+        MachineModels.reload(PACK, Collections.singletonMap(texture, REFERENCE));
+        ByteBuffer idle = rigView(1608);
         ByteBuffer previous = idle;
-        for (int count : new int[]{1, 4, 16}) {
-            check(TESRRenderStressRig.changeLoad(false) == count, "cycle load");
-            ByteBuffer current = rigView(0, false);
-            check(!current.equals(previous), "visible load: " + count);
+        ArrayList<ChunkCoordinates> dirty = new ArrayList<>();
+        for (int count : new int[]{1, 4, 16, 0}) {
+            dirty.clear();
+            check(RenderStressRigModel.changeLoad(false, dirty::add) == count, "cycle static load");
+            check(dirty.equals(Collections.singletonList(new ChunkCoordinates(8, 8, 8))), "one section update");
+            ByteBuffer current = rigView(count == 0 ? 1608 : 1616 + 3072 * count);
+            check(!current.equals(previous), "visible static load: " + count);
             previous = current;
         }
-        // Same mesh at 30 different world origins and angles, not 30 GPU allocations.
-        check(!previous.equals(rigView(1, false)), "rotating stages");
-        for (int i = 2; i < 30; i++) rigView(i, false);
-        check(rotor.stats.submissions() == 1 + 4 + 30 * 16, "rotor submission count");
-        check(rotor.stats.uploads == (VBO ? 1 : 0), "shared rotor geometry");
-        MachineModels.reload(PACK, Collections.singletonMap(texture, REFERENCE));
-        check(previous.equals(rigView(0, true)), "terrain frame vs TESR");
-        check(TESRRenderStressRig.changeLoad(false) == 0 && idle.equals(rigView(30, true)), "stopped pose");
-        check(TESRRenderStressRig.changeLoad(false) == 1 && TESRRenderStressRig.changeLoad(true) == 0, "early stop");
-        check(rig.part("frame").groups(MachineModels.current()).get(0).stats.submissions() == 0, "duplicate frame");
+        check(idle.equals(previous), "reset pose");
+        for (ModelMesh.Group group : rig.all().groups(MachineModels.current()))
+            check(group.stats.submissions() == 0 && group.stats.uploads == 0, "dynamic draw: " + group.name);
+
+        RenderBlocks renderer = new RenderBlocks(WORLD);
+        Tessellator.instance.startDrawingQuads();
+        check(RenderStressRigModel.bake(renderer, WORLD, 15, 15, 15), "same section");
+        check(RenderStressRigModel.bake(renderer, WORLD, -1, 16, 0), "negative section");
+        renderer.setOverrideBlockTexture(MachineModelRegression.icon(144));
+        check(RenderStressRigModel.bake(renderer, WORLD, 32, 0, 0), "breaking overlay");
+        check(Tessellator.instance.draw() == 3 * 1608 * 4 * 32, "whole assembly overlay");
+        dirty.clear();
+        check(RenderStressRigModel.changeLoad(false, dirty::add) == 1 && dirty.size() == 2
+                && dirty.contains(new ChunkCoordinates(-8, 24, 8)) && dirty.contains(new ChunkCoordinates(8, 8, 8)),
+                "coalesce sections and exclude breaking overlay");
+        dirty.clear();
+        check(RenderStressRigModel.changeLoad(true, dirty::add) == 0 && dirty.isEmpty(), "early reset before rebuild");
+        MachineModels.reload(PACK, Collections.emptyMap());
+        Tessellator.instance.startDrawingQuads();
+        check(!RenderStressRigModel.bake(new RenderBlocks(WORLD), WORLD, 0, 0, 0), "no stale atlas");
+        check(Tessellator.instance.draw() == 0, "no partial assembly");
+        RenderStressRigModel.reset();
         check(glGetError() == GL_NO_ERROR, "stress GL error");
-        System.out.println("Rig: 30 full-load poses, 485 rotor draws, " + rotor.stats.uploads + " rotor uploads");
+        System.out.println("Rig: 0/1/4/16 stages compiled to terrain, stable replay and no TESR draws");
     }
 
-    private static ByteBuffer rigView(int origin, boolean baked) {
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        CONTEXT.begin(WORLD, origin, 0, 0, 0);
+    private static ByteBuffer rigView(int triangles) {
+        int list = glGenLists(1);
         try {
-            if (baked) {
-                Tessellator.instance.startDrawingQuads();
-                check(TESRRenderStressRig.bake(new RenderBlocks(WORLD), WORLD, 0, 0, 0), "rig frame bake");
-                check(Tessellator.instance.draw() > 0, "empty frame");
-            }
-            TESRRenderStressRig.draw(CONTEXT, 0, 0, 0, origin * 7);
-            return ModelVboRegression.pixels();
+            glNewList(list, GL_COMPILE);
+            Tessellator.instance.startDrawingQuads();
+            boolean baked = RenderStressRigModel.bake(new RenderBlocks(WORLD), WORLD, 0, 0, 0);
+            int bytes = Tessellator.instance.draw();
+            glEndList();
+            check(baked && bytes == triangles * 4 * 32, "static terrain batch: " + triangles);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            glCallList(list);
+            ByteBuffer pixels = ModelVboRegression.pixels();
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            glCallList(list);
+            check(pixels.equals(ModelVboRegression.pixels()), "stable terrain replay");
+            return pixels;
         } finally {
-            CONTEXT.end();
+            glDeleteLists(list, 1);
         }
     }
 

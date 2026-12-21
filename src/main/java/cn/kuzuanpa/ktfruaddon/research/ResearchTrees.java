@@ -588,7 +588,7 @@ public class ResearchTrees {
                             .addUnlockItem(new ItemType(ItemList.DysonSails.get(1)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(DysonResearch.RECEIVER)));
 
-                    ResearchProject dysonStructure = new ResearchProject(tree, DysonResearch.STRUCTURE_NAME, "提交目标恒星的集光实测数据、展开接头和耐热承载试样，解锁规格 0 的集光节点施工和登陆。", Items.paper, 0, DysonResearch.STRUCTURE)
+                    ResearchProject dysonStructure = new ResearchProject(tree, DysonResearch.STRUCTURE_NAME, "提交目标恒星的集光实测数据、展开接头和耐热承载试样，解锁规格 0–4 的戴森球蓝图、集光节点施工和登陆。", Items.paper, 0, DysonResearch.STRUCTURE)
                             .setPos(2780, 230)
                             .addPrerequisite(dysonCloud)
                             .addTask(new ComputeTask(ComputePower.Normal, 1048576))

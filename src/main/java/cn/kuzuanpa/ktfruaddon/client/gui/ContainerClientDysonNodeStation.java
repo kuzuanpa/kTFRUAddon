@@ -37,7 +37,7 @@ public final class ContainerClientDysonNodeStation extends DysonMachineGui {
             NBTTagCompound node = all.getCompoundTagAt(i);
             if (!node.getBoolean("open")) continue;
             nodes.appendTag(node);
-            int key = key(node);
+            int key = node.getInteger("index");
             if (first < 0) first = key;
             if (key == selection) selected = true;
         }
@@ -74,7 +74,7 @@ public final class ContainerClientDysonNodeStation extends DysonMachineGui {
     }
 
     private int selectedIndex() {
-        for (int i = 0; i < nodes.tagCount(); i++) if (key(nodes.getCompoundTagAt(i)) == selection) return i;
+        for (int i = 0; i < nodes.tagCount(); i++) if (nodes.getCompoundTagAt(i).getInteger("index") == selection) return i;
         return -1;
     }
 
@@ -82,13 +82,12 @@ public final class ContainerClientDysonNodeStation extends DysonMachineGui {
         int index = selectedIndex();
         return index < 0 ? new NBTTagCompound() : nodes.getCompoundTagAt(index);
     }
-    private static int key(NBTTagCompound node) {return node.getInteger("y") * DysonProjects.nodeWidth() + node.getInteger("x");}
 
     @Override protected void actionPerformed(GuiButton button) {
         if (!button.enabled || snapshot == null) return;
         if (button.id == 1 || button.id == 2) {
             int next = Math.floorMod(selectedIndex() + (button.id == 1 ? -1 : 1), nodes.tagCount());
-            selection = key(nodes.getCompoundTagAt(next));
+            selection = nodes.getCompoundTagAt(next).getInteger("index");
             updateButtons();
             return;
         }

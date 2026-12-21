@@ -9,30 +9,40 @@ import net.minecraft.util.ChunkCoordinates;
 import zmaster587.advancedRocketry.api.dimension.solar.StellarBody;
 import zmaster587.advancedRocketry.api.stations.DysonCloud;
 import zmaster587.advancedRocketry.api.stations.DysonSphere;
+import zmaster587.advancedRocketry.api.stations.DysonSphereGeometry;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.HashSet;
+import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
+import static cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects.FIRST_SIZE;
 import static cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects.Operation.*;
 import static cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects.Result.*;
 
 public final class DysonProjectRegression {
+    private static final int FIRST_WIDTH = DysonSphere.lengthXFromSize[FIRST_SIZE];
+
+    private static DysonConstruction firstConstruction() {return new DysonConstruction(new DysonSphere(FIRST_SIZE));}
+
     public static void main(String[] args) throws IOException {
         checkAllSizes();
         checkMigration();
         checkStellarSnapshot();
         checkProjectEdits();
+        checkSizedProjects();
+        checkFullShellPower();
         checkFlightRecovery();
         checkParallelSailArrivals();
         checkIndependentCloud();
         checkFlightPermissionsAndSurvey();
         checkOrbitalConstructionCargo();
         checkAssemblyOrder();
-        checkStellarLayoutAndCoverage();
+        checkStellarLayoutAndCollection();
+        checkRandomAbsorption();
         checkSchematicNodes();
         checkExpandedNodes();
         checkIndoorNodes();
@@ -129,7 +139,9 @@ public final class DysonProjectRegression {
         DysonProjects projects = new DysonProjects("test");
         UUID owner = new UUID(0, 1), planner = new UUID(0, 2), observer = new UUID(0, 3);
         check(projects.edit(4, owner, false, 0, CREATE, 0, 0, 0, 0, false) == NO_RESEARCH, "Research gate bypass");
-        check(projects.edit(4, owner, true, 0, CREATE, 0, 0, 1, 0, false) == INVALID, "Locked size accepted");
+        for (int invalid : new int[]{-1, 5, 256}) {
+            check(projects.edit(4, owner, true, 0, CREATE, 0, 0, invalid, 0, false) == INVALID, "Invalid size accepted");
+        }
         check(projects.edit(4, owner, true, 0, CREATE, 0, 0, 0, 0, false) == OK, "Project creation failed");
         check(projects.edit(4, planner, true, 1, SET_NODE, 8, 3, 4, 2, false) == NO_PERMISSION, "Uninvited edit accepted");
         check(projects.grantPlanning(4, owner, planner, true), "Could not grant planning");
@@ -163,6 +175,8 @@ public final class DysonProjectRegression {
         check(reloaded.edit(4, owner, true, 5, RETIRE, 0, 0, 0, 0, false) == CONFIRM, "Retirement required no confirmation");
         check(reloaded.edit(4, owner, true, 5, RETIRE, 0, 0, 0, 0, true) == OK, "Confirmed retirement failed");
         check(reloaded.snapshot(4).hasNoTags() && reloaded.revision(4) == 6, "Retirement did not retain version history");
+        check(reloaded.edit(4, owner, true, 6, CREATE, 0, 0, 4, 0, false) == OK && reloaded.construction(4).width == 48,
+                "Recreating an empty blueprint retained the previous grid");
 
         NBTTagList list = saved.getTagList("projects", 10);
         for (int i = 0; i < list.tagCount(); i++) {
@@ -173,6 +187,124 @@ public final class DysonProjectRegression {
         }
         reloaded.readFromNBT(serialize(saved));
         check(reloaded.edit(4, owner, true, 5, CLEAR_NODE, 8, 3, 0, 0, false) == HAS_CONSTRUCTION, "Construction was overwritten");
+    }
+
+    private static void checkSizedProjects() throws IOException {
+        UUID owner = UUID.randomUUID();
+        DysonProjects projects = new DysonProjects("sizes");
+        for (byte size = 0; size < 5; size++) {
+            int star = size + 1, width = DysonSphere.lengthXFromSize[size], x = width - 1, y = DysonSphere.lengthYFromSize[size] / 2;
+            int level = size == 0 ? 2 : 1, index = y * width + x;
+            check(projects.edit(star, owner, true, 0, CREATE, 0, 0, size, 0, false) == OK, "Could not create size " + size);
+            check(projects.edit(star, owner, true, 1, CREATE, 0, 0, 0, 0, false) == INVALID, "Existing blueprint was resized");
+            check(projects.edit(star, owner, true, 1, SET_NODE, x, y, level - 1, 5, false) == INVALID
+                    && projects.edit(star, owner, true, 1, SET_NODE, width / 2, 0, 3, 0, false) == INVALID
+                    && projects.edit(star, owner, true, 1, SET_NODE, width, y, 6, 0, false) == INVALID,
+                    "Invalid coordinate or level accepted for size " + size);
+            check(projects.edit(star, owner, true, 1, SET_NODE, x, y, level, 5, false) == OK, "Valid equator node rejected");
+            DysonConstruction construction = projects.construction(star);
+            NBTTagCompound status = new NBTTagCompound();
+            projects.writeAssemblyStatus(star, owner, status);
+            check(construction.nextNode() == index && projects.assemblyRequirement(star) == DysonResearch.RESIDENCE
+                    && status.getInteger("x") == x && status.getInteger("y") == y && status.getInteger("nextCost") == 310 * level,
+                    "Wrong next blueprint, research or price at the far edge of size " + size);
+            check(projects.edit(star, owner, true, 2, SET_NODE, 0, y, level, 1, false) == OK, "Could not plan a seam relay");
+            check(DysonConnections.next(construction.sphere, index, 1, 0) == y * width
+                    && DysonLightBudget.adjacent(size, index, y * width), "Seam link or relay crossed the wrong row");
+            construction.layout = new DysonLayout(100 + star, 0, 128, 0, 1, DysonLayout.EXPANDED_SPACING);
+            online(construction, y * width, level, 1);
+            DysonConstruction.Node node = online(construction, index, level, 5);
+            node.fieldEU = 100;
+            double light = construction.lightPerLevel * level;
+            near(projects.takeLight(star, 0, 1e9), 2 * light * .995, "Seam relay used the wrong light budget");
+            UUID tree = UUID.randomUUID();
+            projects.setTelemetryTarget(tree, star);
+            near(projects.fieldReport(tree).getTagList("dysonFieldData", 10).getCompoundTagAt(0).getDouble("coreLU"),
+                    light, "Field report lost the core's rated light");
+        }
+        NBTTagCompound data = new NBTTagCompound();
+        projects.writeToNBT(data);
+        DysonProjects loaded = new DysonProjects("sizes");
+        loaded.readFromNBT(serialize(data));
+        for (byte size = 0; size < 5; size++) {
+            int star = size + 1, x = DysonSphere.lengthXFromSize[size] - 1, y = DysonSphere.lengthYFromSize[size] / 2;
+            DysonConstruction construction = loaded.construction(star);
+            DysonConstruction.Node node = construction.node(x, y);
+            check(construction.sphere.size == size && node != null && node.type == 5 && construction.node(x + 1, y - 1) == null,
+                    "Restored coordinates aliased another row");
+            ChunkCoordinates pad = construction.landing(node);
+            check(construction.nodeAt(pad.posX, pad.posZ) == node && pad.posZ == x * DysonLayout.EXPANDED_SPACING,
+                    "Landing and protection used another sphere's grid");
+            NBTTagCompound view = loaded.constructionView(star).getTagList("nodes", 10).getCompoundTagAt(1);
+            check(view.getInteger("index") == node.index && view.getInteger("x") == x && view.getInteger("y") == y,
+                    "Docking station cannot select a wide grid node");
+            near(view.getDouble("productionLU"), construction.coreLight(node), "Incorrect restored output");
+            check(loaded.toggleNode(star, x, y, owner) == OK && !node.running, "Wide grid node could not pause");
+            near(loaded.snapshot(star).getDouble("totalLight"), construction.coreLight(node), "Stopped node still generated light");
+        }
+    }
+
+    private static void checkFullShellPower() {
+        int[] counts = {100, 228, 388, 620, 938};
+        for (byte size = 0; size < counts.length; size++) {
+            DysonProjects projects = new DysonProjects("full", () -> 0);
+            check(projects.edit(1, UUID.randomUUID(), true, 0, CREATE, 0, 0, size, 0, false) == OK, "Missing sphere");
+            DysonConstruction construction = projects.construction(1);
+            DysonSphere sphere = construction.sphere;
+            for (int y = 0; y < construction.height; y++) for (int x = 0; x < construction.width; x++) {
+                if (DysonSphere.getMinimumDysonSphereNodeLevel(size, x, y) < 1) continue;
+                int index = DysonSphere.gridIndex(size, x, y);
+                sphere.updateNode(x, y, 4, index % 6, DysonSphere.eachNodeRequiredPart[size]);
+                online(construction, index, 4, index % 6);
+            }
+            check(construction.nodes.size() == counts[size] && construction.nextNode() == -1, "Missing valid node");
+            near(projects.snapshot(1).getDouble("totalLight"), 4 * 409600, "Equal-level shells differed in base light");
+            DysonOrbit orbit = projects.flights(1).orbit;
+            int capacity = counts[size] * 4 * 512;
+            orbit.resolve(capacity + 64, capacity + 64, 0, 0, 0);
+            construction.absorbSails(orbit, 0);
+            near(construction.absorbedSails(), capacity, "Full shell did not stop at its sail capacity");
+            near(orbit.active(0), 64, "Excess sails disappeared from the free cloud");
+
+            double unit = 4096.0 * 100 / counts[size];
+            NBTTagCompound snapshot = projects.snapshot(1);
+            for (int index : construction.nodes.keySet()) {
+                near(DysonSphereGeometry.fillFraction(sphere, index % construction.width, index / construction.width), 1,
+                        "A full shell left a hole in the rendered panels");
+            }
+            near(snapshot.getDouble("totalLight"), 4 * 409600 + (100 * 4 * 512 + 64) * 16, "Full shells differed in total light");
+            NBTTagList types = snapshot.getTagList("nodeTypes", 10);
+            check(types.tagCount() == 6 && java.util.Arrays.equals(types.getCompoundTagAt(0).getIntArray("structureCosts"),
+                    new int[]{310, 620, 1240, 1860, 2480, 3100}), "Size changed the structural cargo price");
+            for (int type = 0; type < 6; type++) {
+                NBTTagCompound spec = types.getCompoundTagAt(type);
+                near(spec.getDouble("lightPerLevel"), unit, "Blueprint did not show actual size-specific production");
+                near(spec.getDouble("lightPerSail"), 16.0 * 100 / counts[size], "Absorbed sail light did not scale with node density");
+                near(spec.getDouble("coolingPerLevel"), type == 3 ? 16448 : 4160, "Cooling scaled with sphere size");
+            }
+            near(types.getCompoundTagAt(1).getDouble("relayPerLevel"), 16384, "Relay capacity scaled with size");
+            DysonLightBudget budget = new DysonLightBudget();
+            double local = 0;
+            for (int index : construction.nodes.keySet()) local += budget.local(0, 0, orbit, construction, index, 1e9, true);
+            near(local, snapshot.getDouble("totalLight") - 64 * 16, "Local generation disagreed with the console");
+            near(rawDirect(budget, orbit, construction, 0, 1e9), 64 * 16, "Free sail light was scaled or already spent");
+
+            // Varied telemetry compresses much less than an idle shell full of identical cores.
+            Random readings = new Random(42);
+            for (DysonConstruction.Node node : construction.nodes.values()) {
+                node.thermal.addHeat(readings.nextDouble() * 2000000, node.level);
+                node.absorbedSails = readings.nextDouble() * 2048;
+            }
+            snapshot = projects.snapshot(1);
+            ByteBuf wire = Unpooled.buffer();
+            new DysonMonitorNetwork.Snapshot(1, 1, 1, 1, true, false, OK, 0, false, snapshot).toBytes(wire);
+            int bytes = wire.readableBytes();
+            DysonMonitorNetwork.Snapshot decoded = new DysonMonitorNetwork.Snapshot();
+            decoded.fromBytes(wire);
+            wire.release();
+            check(snapshot.equals(decoded.project) && decoded.project.getTagList("nodes", 10).tagCount() == counts[size],
+                    "Full size " + size + " console snapshot did not survive sync (" + bytes + " bytes)");
+        }
     }
 
     private static void checkFlightRecovery() throws IOException {
@@ -365,7 +497,7 @@ public final class DysonProjectRegression {
     private static void checkAssemblyOrder() {
         DysonProjects projects = new DysonProjects("test");
         UUID owner = UUID.randomUUID(), station = UUID.randomUUID();
-        int star = 4, width = DysonConstruction.width();
+        int star = 4, width = FIRST_WIDTH;
         check(projects.edit(star, owner, true, 0, CREATE, 0, 0, 0, 0, false) == OK, "Missing construction sphere");
         check(projects.edit(star, owner, true, 1, SET_NODE, 8, 4, 2, 0, false) == OK
                 && projects.edit(star, owner, true, 2, SET_NODE, 0, 4, 2, 0, false) == OK
@@ -394,8 +526,8 @@ public final class DysonProjectRegression {
                 "Automatic assembly did not advance to the next planned node");
     }
 
-    private static void checkStellarLayoutAndCoverage() throws IOException {
-        int width = DysonConstruction.width();
+    private static void checkStellarLayoutAndCollection() throws IOException {
+        int width = FIRST_WIDTH;
         DysonLayout layout = new DysonLayout(7, -128, 128, 64, 1);
         for (int nodeZ = 3; nodeZ <= 4; nodeZ++) {
             for (int nodeX = 7; nodeX <= 8; nodeX++) {
@@ -415,42 +547,65 @@ public final class DysonProjectRegression {
 
         int index = 4 * width + 8;
         UUID station = UUID.randomUUID(), research = UUID.randomUUID();
-        DysonConstruction construction = new DysonConstruction();
+        DysonConstruction construction = firstConstruction();
         construction.layout = layout;
         DysonConstruction.Node node = new DysonConstruction.Node(index, 2, station, research, UUID.randomUUID());
         node.paid = 12;
         node.cursor = 192;
         construction.nodes.put(index, node);
         construction.building = node;
-        DysonConstruction loaded = new DysonConstruction();
+        DysonConstruction loaded = firstConstruction();
         loaded.load(serialize(construction.save()));
         node = loaded.building;
         check(node != null && node.paid == 12 && node.cursor == 0 && node.station.equals(station) && !node.open(),
                 "Interrupted work lost its reserved batches or reopened before validation");
 
-        DysonSphere sphere = new DysonSphere((byte) 0);
-        check(DysonLayout.coverageOwner(sphere, 4 * width + 7) == index
-                && DysonLayout.coverageOwner(sphere, 4 * width + 15) == 4 * width,
-                "Coverage samples did not use the compact index or longitude seam");
-        loaded.updateCoverage(sphere);
-        check(loaded.share(index) == 0, "Unaccepted work collected sails");
         DysonOrbit orbit = new DysonOrbit();
         orbit.resolve(100, 100, 10, 10);
+        loaded.absorbSails(orbit, 10);
+        near(node.absorbedSails, 0, "Unaccepted work collected sails");
         DysonLightBudget budget = new DysonLightBudget();
         check(rawDirect(budget, orbit, loaded, 10, 500) == 500, "The cloud could not send before acceptance");
         node.accepted = node.healthy = node.running = true;
-        loaded.updateCoverage(sphere);
-        check(loaded.share(index) > 0 && loaded.uncoveredShare() + loaded.share(index) == 1
-                && rawDirect(budget, orbit, loaded, 10, 10000) == 1100, "Mid-tick topology change duplicated light");
-        loaded.absorbSails(orbit, 11);
-        double direct = orbit.active(11) * DysonOrbit.LIGHT_PER_SAIL;
-        check(Math.abs(rawDirect(budget, orbit, loaded, 11, 10000) - direct - DysonOrbit.DIRECT_CAPACITY) < 1e-8,
-                "The cloud and node did not use their shares and caps");
+        loaded.absorbSails(orbit, 10);
+        near(node.absorbedSails, 100, "Accepted node could not collect from the entire cloud");
+        near(rawDirect(budget, orbit, loaded, 10, 10000), 1100, "Mid-tick topology change duplicated light");
+        near(rawDirect(budget, orbit, loaded, 11, 10000), DysonOrbit.DIRECT_CAPACITY, "Direct link cap was bypassed");
         node.running = false;
-        loaded.updateCoverage(sphere);
         check(rawDirect(budget, orbit, loaded, 11, 10000) == 0, "Stopped node handed out a second budget in one tick");
-        check(Math.abs(rawDirect(budget, orbit, loaded, 12, 10000) - orbit.active(12) * DysonOrbit.LIGHT_PER_SAIL) < 1e-8
-                && loaded.share(index) == 0, "Stopping the node lost its independent cloud supply");
+        orbit.resolve(50, 50, 12, 12);
+        loaded.absorbSails(orbit, 12);
+        near(rawDirect(budget, orbit, loaded, 12, 10000), 50 * DysonOrbit.LIGHT_PER_SAIL, "Stopped node absorbed new sails");
+    }
+
+    private static void checkRandomAbsorption() {
+        DysonConstruction construction = new DysonConstruction(new DysonSphere((byte) 4));
+        int equator = construction.width * 12;
+        DysonConstruction.Node first = online(construction, equator, 1, 2);
+        DysonConstruction.Node last = online(construction, equator + 47, 1, 0);
+        DysonConstruction.Node repairing = online(construction, equator + 1, 1, 3);
+        repairing.repairing = true;
+        DysonOrbit orbit = new DysonOrbit();
+        orbit.resolve(256, 256, 0, 0, 0);
+        construction.absorbSails(orbit, 0, new Random(42));
+        double share = first.absorbedSails;
+        check(share > 0 && share < 256 && share != 128 && last.absorbedSails == 256 - share && repairing.absorbedSails == 0,
+                "Sails were not randomly distributed among operating nodes");
+        orbit.resolve(256, 256, 0, 0, 127);
+        construction.absorbSails(orbit, 0, new Random(42));
+        near(first.absorbedSails, 2 * share, "Changing the launch sector changed the eligible collectors");
+        near(orbit.active(0), 0, "Absorbed sails still counted as free");
+        first.absorbedSails = 511.75;
+        double before = last.absorbedSails;
+        orbit.resolve(64, 64, 0, 0, 10);
+        construction.absorbSails(orbit, 0, new Random(42));
+        near(first.absorbedSails, 512, "A fractional seat overfilled");
+        near(last.absorbedSails, before + 63.75, "Filling one node discarded part of a delivery");
+        double excess = 1000 - (512 - last.absorbedSails);
+        orbit.resolve(1000, 1000, 0, 0, 11);
+        construction.absorbSails(orbit, 0);
+        near(construction.absorbedSails(), 1024, "A repairing or full node kept absorbing");
+        near(orbit.active((long) DysonOrbit.LIFETIME), excess / Math.E, "Leftover cloud no longer decayed");
     }
 
     private static void checkSchematicNodes() throws IOException {
@@ -479,7 +634,7 @@ public final class DysonProjectRegression {
             }
             check(!sealedCabin(solid), "Airlock did not actually expose the cabin when both hatches were open");
 
-            DysonConstruction construction = new DysonConstruction();
+            DysonConstruction construction = firstConstruction();
             construction.layout = new DysonLayout(7, 0, 128, 0, 0);
             DysonConstruction.Node node = online(construction, 0, 2, type);
             node.templateVersion = 1;
@@ -503,14 +658,14 @@ public final class DysonProjectRegression {
             check(construction.parts(new DysonConstruction.Node(legacy)) == schematic.parts, "Previous schematic ID was lost");
             NBTTagCompound oldLayout = construction.save();
             oldLayout.removeTag("spacing");
-            DysonConstruction restoredConstruction = new DysonConstruction();
+            DysonConstruction restoredConstruction = firstConstruction();
             restoredConstruction.load(oldLayout);
             check(restoredConstruction.layout.spacing == 64, "A legacy save moved existing nodes");
         }
     }
 
     private static void checkExpandedNodes() throws IOException {
-        int width = DysonConstruction.width(), stride = DysonLayout.EXPANDED_SPACING;
+        int width = FIRST_WIDTH, stride = DysonLayout.EXPANDED_SPACING;
         for (int rotation = 0; rotation < 4; rotation++) {
             DysonLayout layout = new DysonLayout(8, -256, 128, 256, rotation, stride);
             ChunkCoordinates first = layout.at(4, 4, 127, 0, 0), second = layout.at(5, 4, -128, 0, 0);
@@ -518,7 +673,7 @@ public final class DysonProjectRegression {
             check(layout.cell(first.posX, first.posZ).column == 4 && layout.cell(second.posX, second.posZ).column == 5,
                     "A rotated long beam changed ownership at the seam");
         }
-        DysonConstruction construction = new DysonConstruction();
+        DysonConstruction construction = firstConstruction();
         construction.layout = new DysonLayout(8, 0, 128, 0, 3, stride);
         DysonConstruction.Node node = online(construction, 4 * width + 8, 2, 4);
         node.templateVersion = 2;
@@ -543,7 +698,7 @@ public final class DysonProjectRegression {
             check(deck == 0 ? lower == null : lower != null && lower.posY == at.posY - 26, "Lift picked the wrong lower deck");
             check(deck == 8 ? upper == null : upper != null && upper.posY == at.posY + 26, "Lift picked the wrong upper deck");
         }
-        DysonConstruction restored = new DysonConstruction();
+        DysonConstruction restored = firstConstruction();
         restored.load(serialize(construction.save()));
         check(restored.layout.spacing == stride && restored.parts(restored.nodes.get(node.index)) == template.parts,
                 "A reload changed the node stride or selected the wrong building template");
@@ -563,9 +718,9 @@ public final class DysonProjectRegression {
 
     private static void checkIndoorNodes() {
         for (int type : new int[] {0, 2, 4}) {
-            DysonConstruction construction = new DysonConstruction();
+            DysonConstruction construction = firstConstruction();
             construction.layout = new DysonLayout(8, 0, 128, 0, 1, DysonLayout.EXPANDED_SPACING);
-            DysonConstruction.Node node = online(construction, 4 * DysonConstruction.width() + 8, 2, type);
+            DysonConstruction.Node node = online(construction, 4 * FIRST_WIDTH + 8, 2, type);
             node.templateVersion = DysonSchematic.CURRENT_VERSION;
             DysonSchematic template = construction.template(node);
             Set<Integer> solid = new HashSet<>();
@@ -709,20 +864,18 @@ public final class DysonProjectRegression {
     }
 
     private static void checkOperationsPower() {
-        int width = DysonConstruction.width(), source = 4 * width + 8, relay = source + 1;
-        check(DysonLightBudget.adjacent(3 * width, 4 * width), "Aligned adjacent latitude cells did not connect");
-        check(!DysonLightBudget.adjacent(3 * width + 8, 4 * width + 9), "A single boundary touch connected two latitude rows");
-        check(DysonLightBudget.adjacent(4 * width, 4 * width + 15), "Same-row longitude seam was disconnected");
-        check(DysonLightBudget.adjacent(4, width + 13) && DysonLightBudget.adjacent(4, width + 3), "Unequal-row positive overlap or wrapped overlap was lost");
-        check(!DysonLightBudget.adjacent(4, width + 4) && !DysonLightBudget.adjacent(source, 6 * width + 8), "Non-neighbours connected");
+        int width = FIRST_WIDTH, source = 4 * width + 8, relay = source + 1;
+        check(DysonLightBudget.adjacent(FIRST_SIZE, 3 * width, 4 * width), "Aligned adjacent latitude cells did not connect");
+        check(!DysonLightBudget.adjacent(FIRST_SIZE, 3 * width + 8, 4 * width + 9), "A single boundary touch connected two latitude rows");
+        check(DysonLightBudget.adjacent(FIRST_SIZE, 4 * width, 4 * width + 15), "Same-row longitude seam was disconnected");
+        check(DysonLightBudget.adjacent(FIRST_SIZE, 4, width + 13) && DysonLightBudget.adjacent(FIRST_SIZE, 4, width + 3), "Unequal-row positive overlap or wrapped overlap was lost");
+        check(!DysonLightBudget.adjacent(FIRST_SIZE, 4, width + 4) && !DysonLightBudget.adjacent(FIRST_SIZE, source, 6 * width + 8), "Non-neighbours connected");
 
-        DysonConstruction construction = new DysonConstruction();
+        DysonConstruction construction = firstConstruction();
         DysonConstruction.Node collector = online(construction, source, 2, 0);
         DysonConstruction.Node device = online(construction, relay, 2, 1);
-        construction.updateCoverage(new DysonSphere((byte) 0));
         DysonOrbit orbit = new DysonOrbit();
-        orbit.resolve(10000, 10000, 0, 0, DysonOrbit.DEFAULT_SECTOR);
-        construction.absorbSails(orbit, 0);
+        collector.absorbedSails = 10000; // A legacy, over-cap source still exercises relay saturation.
         DysonLightBudget budget = new DysonLightBudget();
         near(budget.local(0, 0, orbit, construction, source, 10000, false), 10000, "Local preview found no available LU");
         check(budget.deliverLocal(0, 0, orbit, construction, source, 256, 20, packets -> 0) == 0, "Blocked output consumed LU");
@@ -745,8 +898,8 @@ public final class DysonProjectRegression {
         check(fallback.local(1, 1, orbit, construction, source, 1e9, false) > 8192, "Fallback discarded light available for local use");
         DysonLightBudget independent = new DysonLightBudget();
         collector.running = false;
-        construction.updateCoverage(new DysonSphere((byte) 0));
         orbit.resolve(10000, 10000, 2, 2, DysonOrbit.DEFAULT_SECTOR);
+        construction.absorbSails(orbit, 2);
         near(independent.remote(2, 2, orbit, construction, 1e9, 0), 8192 * .98, "Stopped node stole its independent sector's supply");
     }
 
@@ -788,7 +941,7 @@ public final class DysonProjectRegression {
         check(gregapi.tileentity.multiblocks.IMultiBlockEnergy.class.isAssignableFrom(cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonLightConverter.class)
                 && gregapi.tileentity.multiblocks.IMultiBlockEnergyDataCapacitor.class.isAssignableFrom(cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonLightConverter.class),
                 "Converter ports lost their energy or capacitor interface");
-        DysonConstruction construction = new DysonConstruction();
+        DysonConstruction construction = firstConstruction();
         construction.layout = new DysonLayout(7, 0, 128, 0, 0);
         for (int type = 0; type <= 3; type++) {
             DysonConstruction.Node node = online(construction, 64 + type, 2, type);
@@ -798,10 +951,14 @@ public final class DysonProjectRegression {
         repairing.repairing = true; repairing.healthy = false; repairing.cursor = 32; repairing.paid = 2;
         repairing.receipt = UUID.randomUUID();
         construction.building = repairing;
-        DysonConstruction restored = new DysonConstruction(); restored.load(serialize(construction.save()));
+        DysonConstruction restored = firstConstruction(); restored.load(serialize(construction.save()));
         check(restored.building != null && restored.building.accepted && restored.building.repairing && !restored.building.open()
                 && restored.building.cursor == 0 && restored.building.paid == 2, "Repair restart opened an unverified node or lost prepaid batches");
         check(repairing.receipt.equals(restored.building.receipt), "Repair recovery lost acceptance receipt identity");
+        DysonOrbit cloud = new DysonOrbit();
+        cloud.resolve(128, 128, 0, 0);
+        restored.absorbSails(cloud, 0);
+        near(cloud.active(0), 128, "Legacy over-cap nodes absorbed more sails");
         for (int type = 0; type <= 3; type++) {
             DysonConstruction.Node node = restored.nodes.get(64 + type);
             check(node.type == type && node.absorbedSails == 1500, "Node type or absorbed sails did not survive restart");
@@ -821,8 +978,8 @@ public final class DysonProjectRegression {
     }
 
     private static void checkResidenceAndFieldNodes() throws IOException {
-        int index = 4 * DysonConstruction.width() + 8, star = 4;
-        DysonConstruction construction = new DysonConstruction();
+        int index = 4 * FIRST_WIDTH + 8, star = 4;
+        DysonConstruction construction = firstConstruction();
         construction.layout = new DysonLayout(7, 0, 128, 0, 0);
         DysonOrbit orbit = new DysonOrbit();
         for (int type = 0; type < 6; type++) {
@@ -935,7 +1092,7 @@ public final class DysonProjectRegression {
         AtomicLong time = new AtomicLong(1000);
         DysonProjects projects = new DysonProjects("test", time::get);
         UUID owner = UUID.randomUUID();
-        int star = 4, index = 4 * DysonConstruction.width() + 8;
+        int star = 4, index = 4 * FIRST_WIDTH + 8;
         projects.edit(star, owner, true, 0, CREATE, 0, 0, 0, 0, false);
         projects.edit(star, owner, true, 1, SET_NODE, 8, 4, 2, 0, false);
         DysonConstruction construction = projects.construction(star);
@@ -944,8 +1101,6 @@ public final class DysonProjectRegression {
         DysonOrbit orbit = projects.flights(star).orbit;
         orbit.resolve(1024, 1024, time.get(), time.get(), DysonOrbit.DEFAULT_SECTOR);
         orbit.resolve(512, 512, time.get(), time.get(), 0);
-        DysonSphere blueprint = new DysonSphere().readFromNBT(projects.snapshot(star).getCompoundTag("sphere"));
-        construction.updateCoverage(blueprint);
         construction.absorbSails(orbit, time.get());
         construction.absorbSails(orbit, time.get());
         NBTTagCompound view = projects.snapshot(star);
@@ -982,7 +1137,7 @@ public final class DysonProjectRegression {
         int star = 4;
         projects.edit(star, owner, true, 0, CREATE, 0, 0, 0, 0, false);
         DysonConstruction construction = projects.construction(star);
-        int index = 4 * DysonConstruction.width() + 8;
+        int index = 4 * FIRST_WIDTH + 8;
         DysonConstruction.Node collector = online(construction, index, 2, 0);
         DysonConstruction.Node radiator = online(construction, index + 1, 3, 3);
         collector.absorbedSails = 20;

@@ -41,6 +41,7 @@ import zmaster587.advancedRocketry.dimension.DimensionManager;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -55,7 +56,7 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
     private static final ResourceLocation STAR_LIGHT = texture("textures/gui/DysonSphere/starLight.png");
     private static final int CREATE_BUTTON = -1, RETIRE_BUTTON = -2, COPY_BUTTON = -3, CLEAR_BUTTON = -4;
     private static final int BIND_BUTTON = -5, RESUME_BUTTON = -6, TOGGLE_BUTTON = -7, REPAIR_BUTTON = -8;
-    private static final int BACK_BUTTON = -9, LEVEL_BUTTON = -10, TYPE_BUTTON = -20;
+    private static final int BACK_BUTTON = -9, LEVEL_BUTTON = -10, TYPE_BUTTON = -20, SIZE_BUTTON = -30;
     private static final int STAR_WIDTH = 64, HEADER_HEIGHT = 22, FOOTER_HEIGHT = 24;
     private static final int CHOICE_TITLE_HEIGHT = 14, CHOICE_ICON_SIZE = 16, CHOICE_GAP = 2;
     private static final int CHOICE_CLEAR_OFFSET = 3, ACTION_HEIGHT = 20;
@@ -76,8 +77,10 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
     private DysonProjects.Result result = DysonProjects.Result.OK;
 
     private int selectedX = -1, selectedY = -1, plannedLevel;
+    private byte plannedSize = DysonProjects.FIRST_SIZE;
     private int copiedLevel, copiedType;
     private int panX, panY, starScroll;
+    private boolean gridClipped;
     private final TextScroll overviewScroll = new TextScroll(), nodeScroll = new TextScroll();
     private float rotation;
 
@@ -95,6 +98,8 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
     private int overviewTop() {return previewBottom() + 5;}
     private int overviewBottom() {return bodyBottom() - (assemblyAction() == 0 ? 5 : 27);}
     private int gridTop() {return HEADER_HEIGHT + 2;}
+    private int sizeRowTop() {return gridTop() + PANEL_INSET + lineHeight() + 3;}
+    private int sizeDetailsTop() {return sizeRowTop() + ACTION_HEIGHT + PANEL_INSET;}
     private int gridBottom() {
         return gridTop() + Math.max(64, Math.min(112, (bodyBottom() - HEADER_HEIGHT) / 3));
     }
@@ -119,6 +124,9 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
     }
     private int lineHeight() {return fontRendererObj.FONT_HEIGHT + 3;}
     private String number(double value) {return integers.format(Math.round(value));}
+    private String sizeLabel(byte size) {
+        return label("size.grid", size, DysonSphere.lengthXFromSize[size], DysonSphere.lengthYFromSize[size]);
+    }
 
     @Override public void initGui() {
         super.initGui();
@@ -161,6 +169,7 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
             result = message.result;
             pendingTicks = 0;
         }
+        int previousSize = sphere == null ? -1 : sphere.size;
         if (changedProject || !message.project.getCompoundTag("sphere").equals(summary.getCompoundTag("sphere"))) {
             sphere = message.project.hasKey("sphere") ? new DysonSphere().readFromNBT(message.project.getCompoundTag("sphere")) : null;
         }
@@ -177,9 +186,11 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
                 || oldAssembly.getBoolean("operations") != newAssembly.getBoolean("operations")
                 || summary.getInteger("maxNodeType") != message.project.getInteger("maxNodeType");
         summary = message.project;
-        if (changedStar) overviewScroll.row = 0;
-        if (changedStar || sphere == null) {
+        if (changedStar) plannedSize = DysonProjects.FIRST_SIZE;
+        if (changedStar || previousSize != (sphere == null ? -1 : sphere.size)) {
+            overviewScroll.row = 0;
             panX = panY = 0;
+            copyMode = false;
             clearSelection();
         }
         if (!canPlan) plannedLevel = 0;
@@ -232,7 +243,8 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
     private String status() {
         if (pendingTicks > 0) return label("syncing");
         if (result != DysonProjects.Result.OK) return label("result." + result.name().toLowerCase(Locale.ROOT));
-        return !canPlan ? label("read_only") : "";
+        String access = canPlan ? "" : label("read_only");
+        return sphere != null && gridClipped ? (access + " " + label("size.pan")).trim() : access;
     }
 
     private List<String> overviewLines() {
@@ -244,6 +256,7 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
         else if (minutes % 60 == 0) lifetime = label("sails.hours", minutes / 60);
         else lifetime = label("sails.hours_minutes", minutes / 60, minutes % 60);
         List<String> readings = new ArrayList<>();
+        if (sphere != null) readings.add(sizeLabel(sphere.size));
         readings.add(label("sails.lifetime", lifetime));
         readings.add(label("sails.integrated"));
         readings.add(label("ops.power", number(summary.getDouble("generatedEU"))));
@@ -358,6 +371,7 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
                 : node.getBoolean("open") ? "offline" : "damaged";
         lines.add(label("assembly." + state));
         if (node.getBoolean("overheated")) lines.add(label("node.overheated"));
+        lines.add(label("node.sails", number(node.getDouble("sails")), number(level * DysonProjects.SAILS_PER_LEVEL)));
         lines.add(label("node.light", number(node.getDouble("productionLU"))));
         lines.add(label("node.temperature", number(node.getDouble("temperature"))));
         lines.add(label("node.cooling", number(node.getDouble("cooling"))));
@@ -392,11 +406,11 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
     private void drawPlannerLabels() {
         int left = plannerX() + PANEL_INSET, panelWidth = width - left - PANEL_INSET;
         if (sphere == null) {
-            int y = gridTop() + PANEL_INSET;
-            for (String line : wrap(label("empty"), panelWidth)) {
-                drawCenteredString(fontRendererObj, line, left + panelWidth / 2, y, TEXT);
-                y += lineHeight();
-            }
+            drawCenteredString(fontRendererObj, fit(label(canPlan ? "size.choose" : "empty"), panelWidth),
+                    left + panelWidth / 2, gridTop() + PANEL_INSET, TEXT);
+            if (canPlan) drawTextPanel(Arrays.asList(sizeLabel(plannedSize), label("size.nodes", DysonProjects.nodeCount(plannedSize)),
+                    label("size.light", number(DysonProjects.lightPerLevel(plannedSize))), label("size.help")),
+                    plannerX(), sizeDetailsTop(), width, actionRowTop() - 3, nodeScroll);
         } else if (canChooseBlueprint()) {
             String title = plannedLevel == 0 ? label("node.choose_level") : label("node.choose_type", plannedLevel);
             int available = panelWidth - (plannedLevel == 0 ? 0 : 18);
@@ -416,7 +430,8 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
                 previewWidth * scaleFactor, previewHeight * scaleFactor);
         glPushMatrix();
         glTranslatef(left + previewWidth / 2f, top + previewHeight / 2f, 0);
-        float scale = Math.min(previewWidth, previewHeight) / 128f;
+        float extent = sphere == null ? 64f : Math.abs(DysonSkyRenderer.nodeScreenY(sphere, PREVIEW_RADIUS, PREVIEW_SPACING, 0)) + 10f;
+        float scale = Math.min(previewWidth, previewHeight) / (2 * extent);
         glScalef(scale, scale, 1);
         drawStar(star, 0, 0);
         glPopMatrix();
@@ -444,7 +459,7 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
             float delta = ((target - rotation + 540f) % 360f) - 180f;
             rotation = (rotation + delta * 0.2f + 360f) % 360f;
         } else {
-            rotation = DysonSkyRenderer.sphereRotation(renderTime, 0);
+            rotation = DysonSkyRenderer.sphereRotation(renderTime, sphere == null ? 0 : sphere.size);
         }
 
         glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -524,7 +539,16 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
 
         int left = plannerX() + PANEL_INSET, right = width - PANEL_INSET;
         if (sphere == null) {
-            if (canPlan) addButton(CREATE_BUTTON, left, actionRowTop(), right - left, "create");
+            if (!canPlan) return;
+            int count = DysonSphere.lengthXFromSize.length;
+            for (int size = 0; size < count; size++) {
+                int x = left + (right - left) * size / count;
+                int nextX = left + (right - left) * (size + 1) / count;
+                GuiButton choice = new GuiButton(SIZE_BUTTON - size, x, sizeRowTop(), nextX - x - 1, ACTION_HEIGHT, Integer.toString(size));
+                choice.enabled = pendingTicks == 0 && size != plannedSize;
+                buttonList.add(choice);
+            }
+            addButton(CREATE_BUTTON, left, actionRowTop(), right - left, "create", plannedSize);
             return;
         }
         int assembly = assemblyAction();
@@ -557,6 +581,11 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
         int top = gridTop(), bottom = gridBottom();
         int columns = DysonSphere.lengthXFromSize[sphere.size], rows = DysonSphere.lengthYFromSize[sphere.size];
         int gap = Math.max(8, Math.min(14, Math.min((right - left) / columns, (bottom - top) / rows)));
+        int maxX = Math.max(0, (columns * gap - (right - left) + 1) / 2);
+        int maxY = Math.max(0, (rows * gap - (bottom - top) + 1) / 2);
+        gridClipped = maxX > 0 || maxY > 0;
+        panX = Math.max(-maxX, Math.min(maxX, panX));
+        panY = Math.max(-maxY, Math.min(maxY, panY));
         int baseX = (left + right - (columns - 1) * gap) / 2 + panX - 4;
         int baseY = (top + bottom - (rows - 1) * gap) / 2 + panY - 4;
         for (int y = 0; y < rows; y++) for (int x = 0; x < columns; x++) {
@@ -568,8 +597,8 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
         }
     }
 
-    private void addButton(int id, int x, int y, int w, String key) {
-        GuiButton button = new GuiButton(id, x, y, w, ACTION_HEIGHT, fit(label(key), w - 8));
+    private void addButton(int id, int x, int y, int w, String key, Object... args) {
+        GuiButton button = new GuiButton(id, x, y, w, ACTION_HEIGHT, fit(label(key, args), w - 8));
         button.enabled = pendingTicks == 0;
         buttonList.add(button);
     }
@@ -651,7 +680,10 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
         if (level <= cost.length) {
             tooltip.add(label("assembly.cost", number(cost[level - 1])));
             tooltip.add(label("node.build_cost", number(spec.getLong("buildEU")), number(spec.getInteger("blocks"))));
-            tooltip.add(label("node.base_light", number(level * spec.getDouble("lightPerLevel"))));
+            double base = level * spec.getDouble("lightPerLevel");
+            tooltip.add(label("node.base_light", number(base)));
+            int sails = level * DysonProjects.SAILS_PER_LEVEL;
+            tooltip.add(label("node.full_light", number(sails), number(base + sails * spec.getDouble("lightPerSail"))));
             tooltip.add(label("node.cooling", number(level * spec.getDouble("coolingPerLevel"))));
             if (spec.hasKey("relayPerLevel")) tooltip.add(label("node.relay", number(level * spec.getDouble("relayPerLevel"))));
         }
@@ -690,27 +722,31 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
         }
     }
 
+    private int guiX(int x) {return x * width / mc.displayWidth;}
+    private int guiY(int y) {return height - y * height / mc.displayHeight - 1;}
+
     @Override public void handleMouseInput() {
         super.handleMouseInput();
-        int mouseX = Mouse.getEventX() * width / mc.displayWidth;
+        int mouseX = guiX(Mouse.getEventX()), mouseY = guiY(Mouse.getEventY());
         int wheel = Mouse.getEventDWheel();
-        int mouseY = height - Mouse.getEventY() * height / mc.displayHeight - 1;
         if (wheel != 0) {
             if (mouseX < STAR_WIDTH && mouseY >= HEADER_HEIGHT && mouseY < bodyBottom()) {
                 starScroll -= Integer.signum(wheel);
                 rebuildButtons();
             } else if (mouseX >= STAR_WIDTH && mouseX < plannerX() && mouseY >= overviewTop() && mouseY < overviewBottom()) {
                 overviewScroll.move(wheel);
+            } else if (sphere == null && canPlan && mouseX >= plannerX() && mouseY >= sizeDetailsTop() && mouseY < actionRowTop()) {
+                nodeScroll.move(wheel);
             } else if (sphere != null && mouseX >= plannerX() && mouseY >= nodeDetailsTextTop() && mouseY < nodeDetailsBottom()) {
                 nodeScroll.move(wheel);
             }
         }
-        if (sphere != null && mouseX >= plannerX() && mouseY >= gridTop() && mouseY < gridBottom() && Mouse.isButtonDown(1)) {
-            int dx = Mouse.getEventDX() * width / mc.displayWidth;
-            int dy = Mouse.getEventDY() * height / mc.displayHeight;
+        if (sphere != null && gridClipped && mouseX >= plannerX() && mouseY >= gridTop() && mouseY < gridBottom() && Mouse.isButtonDown(1)) {
+            int dx = mouseX - guiX(Mouse.getEventX() - Mouse.getEventDX());
+            int dy = mouseY - guiY(Mouse.getEventY() - Mouse.getEventDY());
             if (dx == 0 && dy == 0) return;
-            panX = Math.max(-400, Math.min(400, panX + dx));
-            panY = Math.max(-230, Math.min(230, panY - dy));
+            panX += dx;
+            panY += dy;
             rebuildButtons();
         }
     }
@@ -747,8 +783,12 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
         } else if (button.id == BACK_BUTTON) {
             plannedLevel = 0;
             rebuildButtons();
+        } else if (sphere == null && DysonSphere.isValidSize(SIZE_BUTTON - button.id)) {
+            plannedSize = (byte) (SIZE_BUTTON - button.id);
+            nodeScroll.row = 0;
+            rebuildButtons();
         } else if (button.id == CREATE_BUTTON) {
-            send(CREATE, starId, -1, -1, DysonProjects.FIRST_SIZE, 0);
+            send(CREATE, starId, -1, -1, plannedSize, 0);
         } else if (button.id == RETIRE_BUTTON) {
             send(confirmation == 0 ? ARM_RETIRE : RETIRE, starId, -1, -1, 0, 0);
         } else if (button.id == COPY_BUTTON) {

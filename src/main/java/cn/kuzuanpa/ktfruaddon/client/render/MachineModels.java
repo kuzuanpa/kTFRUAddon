@@ -63,7 +63,7 @@ public final class MachineModels {
     /** Called after the TESRs and vanilla TextureManager are registered. Registration itself reloads once. */
     public static void install() {
         Events events = new Events();
-        if (BAKE_STATIC) MinecraftForge.EVENT_BUS.register(events);
+        MinecraftForge.EVENT_BUS.register(events);
         if (USE_VBO || ModelStats.ENABLED) FMLCommonHandler.instance().bus().register(events);
         ((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager())
                 .registerReloadListener(events::reload);
@@ -84,7 +84,7 @@ public final class MachineModels {
             IIcon sprite = sprites.get(block.texture);
             if (sprite == null) continue;
             if (block.canBake(next)) next.baked.put(block, sprite);
-            else ModelStats.LOG.warn("Missing, ambiguous, out-of-cell or repeating-UV group; using TESR: {}", block.texture);
+            else ModelStats.LOG.warn("Missing, ambiguous, out-of-cell or repeating-UV group; cannot bake: {}", block.texture);
         }
         for (ItemModel item : items) next.fits.put(item, item.fit(next));
         current = next; // Publish OBJ, item framing and terrain sprites together.
@@ -101,8 +101,10 @@ public final class MachineModels {
         public void stitch(TextureStitchEvent.Pre event) {
             if (event.map != Minecraft.getMinecraft().getTextureMapBlocks()) return;
             pending.clear();
-            for (BlockPart block : blocks)
+            for (BlockPart block : blocks) {
+                if (!BAKE_STATIC && !block.terrainOnly()) continue;
                 pending.computeIfAbsent(block.texture, source -> ModelSprite.register(event.map, source));
+            }
         }
 
         private void reload(IResourceManager manager) {

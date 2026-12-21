@@ -49,7 +49,10 @@ public final class DysonResearch {
         writeUuid(tag, "dysonBatch", batch.id);
         tag.setInteger("dysonStar", star);
         tag.setLong("dysonFlight", batch.flightId);
-        if (batch.cargo == DysonFlights.ACCEPTANCE || batch.cargo == DysonFlights.RESIDENCE) tag.setInteger("dysonNode", batch.acceptanceNode());
+        if (batch.cargo == DysonFlights.ACCEPTANCE || batch.cargo == DysonFlights.RESIDENCE) {
+            tag.setInteger("dysonNode", batch.acceptanceNode());
+            tag.setInteger("dysonNodeWidth", projects.construction(star).width);
+        }
         if (batch.cargo == DysonFlights.RESIDENCE) tag.setTag("dysonResidence", projects.residenceRecord(star, batch.acceptanceNode()));
         if (batch.cargo == DysonFlights.SURVEY) tag.setTag("dysonSurvey", projects.flights(star).survey(batch.research));
         stack.setTagCompound(tag);

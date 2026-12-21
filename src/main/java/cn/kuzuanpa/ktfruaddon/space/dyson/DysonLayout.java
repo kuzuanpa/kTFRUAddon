@@ -6,7 +6,6 @@ import net.minecraft.world.WorldProvider;
 import net.minecraft.world.WorldServer;
 import zmaster587.advancedRocketry.api.dimension.solar.StellarBody;
 import zmaster587.advancedRocketry.api.AdvancedRocketryBiomes;
-import zmaster587.advancedRocketry.api.stations.DysonSphere;
 import zmaster587.advancedRocketry.dimension.DimensionManager;
 import zmaster587.advancedRocketry.dimension.DimensionProperties;
 import zmaster587.advancedRocketry.world.provider.WorldProviderSun;
@@ -99,21 +98,6 @@ final class DysonLayout {
         return BY_POSITION.get(key(x, y, z));
     }
     private static int key(int x, int y, int z) {return (x + 32) + (z + 32) * SPACING + y * SPACING * SPACING;}
-
-    /** Coverage samples use the AR compact longitude index and wrap at the seam. */
-    static int coverageOwner(DysonSphere sphere, int sample) {
-        int width = DysonConstruction.width(), height = DysonConstruction.height();
-        int row = (2 * (sample / width) + 1) * DysonSphere.lengthYFromSize[sphere.size] / (2 * height);
-        int count = DysonSphere.getValidNodesInARow(sphere.size, row);
-        if (count == 0) return -1;
-        int compact = ((2 * (sample % width) + 1) * count + width) / (2 * width) % count;
-        for (int column = 0; column < DysonSphere.lengthXFromSize[sphere.size]; column++) {
-            if (DysonSphere.getMinimumDysonSphereNodeLevel(sphere.size, column, row) > 0 && compact-- == 0) {
-                return row * DysonSphere.lengthXFromSize[sphere.size] + column;
-            }
-        }
-        return -1;
-    }
 
     static boolean isStellar(World world) {return world.provider instanceof WorldProviderSun;}
 

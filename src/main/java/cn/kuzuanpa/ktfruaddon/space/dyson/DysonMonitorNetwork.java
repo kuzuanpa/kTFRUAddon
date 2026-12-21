@@ -11,9 +11,13 @@ import cpw.mods.fml.relauncher.Side;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.Container;
+import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.nbt.NBTSizeTracker;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetHandlerPlayServer;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.Queue;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.function.Consumer;
@@ -106,6 +110,7 @@ public final class DysonMonitorNetwork {
     }
 
     public static final class Snapshot implements IMessage {
+        private static final int MAX_NBT_BYTES = 2 * 1024 * 1024;
         public int window, starId;
         public long session, revision, confirmation;
         public boolean canPlan, canRetire, reply;
@@ -138,14 +143,29 @@ public final class DysonMonitorNetwork {
             reply = data.readBoolean();
             result = DysonProjects.Result.values()[data.readUnsignedByte()];
             confirmation = data.readLong();
-            project = ByteBufUtils.readTag(data);
+            int length = ByteBufUtils.readVarShort(data);
+            if (length > MAX_NBT_BYTES || length > data.readableBytes()) throw new IllegalArgumentException("Invalid Dyson snapshot length");
+            byte[] compressed = new byte[length];
+            data.readBytes(compressed);
+            try {
+                project = CompressedStreamTools.func_152457_a(compressed, new NBTSizeTracker(MAX_NBT_BYTES));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
         }
 
         @Override public void toBytes(ByteBuf data) {
             data.writeInt(window).writeLong(session).writeInt(starId).writeLong(revision);
             data.writeBoolean(canPlan).writeBoolean(canRetire).writeBoolean(reply).writeByte(result.ordinal());
             data.writeLong(confirmation);
-            ByteBufUtils.writeTag(data, project);
+            // A full sphere can exceed writeTag's signed short; Forge varshorts keep small snapshots identical.
+            try {
+                byte[] compressed = CompressedStreamTools.compress(project);
+                ByteBufUtils.writeVarShort(data, compressed.length);
+                data.writeBytes(compressed);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
         }
     }
 }

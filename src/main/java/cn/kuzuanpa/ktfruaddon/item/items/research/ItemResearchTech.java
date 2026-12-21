@@ -175,7 +175,9 @@ public class ItemResearchTech extends ItemResearchBase {
             lines.add(String.format(LH.get("ktfru.dyson.ops.residence"), record.getLong("suitTicks"), record.getLong("sealedTicks"), record.getInteger("pressure"), record.getDouble("waste")));
         } else if (tag.hasKey("dysonNode", 3)) {
             int node = tag.getInteger("dysonNode");
-            lines.add(String.format(LH.get("ktfru.dyson.acceptance.tooltip"), node % 16, node / 16));
+            int width = tag.getInteger("dysonNodeWidth");
+            if (width <= 0) width = 16; // Receipts issued before size selection.
+            lines.add(String.format(LH.get("ktfru.dyson.acceptance.tooltip"), node % width, node / width));
         } else if ((stack.getItemDamage() == 1024 || stack.getItemDamage() == 1026) && tag.hasKey("dysonSurvey", 10)) {
             NBTTagCompound survey = tag.getCompoundTag("dysonSurvey");
             lines.add(String.format(LH.get("ktfru.dyson.survey.power"), survey.getDouble("light"), survey.getLong("eu")));

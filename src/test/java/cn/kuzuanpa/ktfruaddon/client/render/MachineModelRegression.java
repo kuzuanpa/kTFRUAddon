@@ -57,12 +57,13 @@ public final class MachineModelRegression {
         lighting(group);
         terrain(panels.get(1));
         itemPreviews();
+        fixedRotor();
         System.out.println("Machine model geometry, lighting, terrain, item preview and reload regressions passed");
     }
 
     private static void itemPreviews() {
         ItemModel wheel = TESRWaterMill.ITEM, mirror = TESRSunBoilerMirror.ITEM;
-        ItemModel press = TESRTFCPresser.ITEM, rig = TESRRenderStressRig.ITEM;
+        ItemModel press = TESRTFCPresser.ITEM, rig = RenderStressRigModel.ITEM;
         WorldLitModel model = new WorldLitModel(new ResourceLocation("ktfruaddon:models/tfc_presser.obj"));
         ResourceLocation texture = new ResourceLocation("ktfruaddon:textures/specialRend/TFCPresser.png");
         ItemModel whole = new ItemModel(texture, model.all());
@@ -85,6 +86,23 @@ public final class MachineModelRegression {
         check(MachineModels.current().fit(press) == null, "missing groups must not reuse an old preview");
         close(.15, first.fit(press).y);
         close(1, wheel.scale()); // no wheel: retain normal GT6 fallback bounds
+    }
+
+    private static void fixedRotor() {
+        RenderStressRigModel.reset();
+        MachineModels.reload(new Pack(), Collections.emptyMap());
+        MachineModels models = MachineModels.current();
+        ResourceLocation rigTexture = new ResourceLocation("ktfruaddon:textures/specialRend/RenderStressRig.png");
+        WorldLitModel turbine = new WorldLitModel(new ResourceLocation("ktfruaddon:models/render_stress_rig.obj"));
+        Matrix4f pose = new Matrix4f();
+        pose.m30 = .83f; pose.m31 = .55f; pose.m32 = .5f;
+        pose.rotate((float) Math.toRadians(17 * 15), new Vector3f(1, 0, 0));
+        BlockPart last = new BlockPart(turbine.part("rotor"), rigTexture, pose, false);
+        check(last.canBake(models), "last fixed rotor fits the cell");
+        Matrix4f outside = new Matrix4f(pose);
+        outside.m30 = 1;
+        check(!new BlockPart(turbine.part("rotor"), rigTexture, outside, false).canBake(models),
+                "reject out-of-cell pose even when the source group fits");
     }
 
     private static void rig(ModelMesh mesh) {

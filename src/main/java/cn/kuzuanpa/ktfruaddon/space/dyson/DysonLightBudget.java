@@ -5,6 +5,7 @@ import net.minecraftforge.common.config.Configuration;
 import zmaster587.advancedRocketry.api.stations.DysonSphere;
 
 import java.util.Map;
+import java.util.SortedMap;
 import java.util.TreeMap;
 
 /** A tick's production is shared by local exports and every remote receiver, before path losses. */
@@ -12,7 +13,7 @@ final class DysonLightBudget {
     private static double relayCapacity = 32768, relayEfficiency = 0.995;
     private long tick = -1;
     private final Map<Integer, Source> sources = new TreeMap<>();
-    private final Map<Integer, Double> relays = new TreeMap<>();
+    private final SortedMap<Integer, Double> relays = new TreeMap<>();
     private double local, remote, loss;
 
     static void configure(Configuration config) {
@@ -34,7 +35,7 @@ final class DysonLightBudget {
         if (construction == null) return;
         for (DysonConstruction.Node node : construction.nodes.values()) {
             if (!node.collecting()) continue;
-            sources.computeIfAbsent(node.index, key -> new Source()).remaining = node.lightProduction();
+            sources.computeIfAbsent(node.index, key -> new Source()).remaining = construction.lightProduction(node);
             if (node.type == 1) relays.put(node.index, relayCapacityPerLevel() * node.level);
         }
     }
@@ -68,20 +69,23 @@ final class DysonLightBudget {
         for (Map.Entry<Integer, Source> entry : sources.entrySet()) {
             int owner = entry.getKey();
             Source source = entry.getValue();
+            if (source.remaining <= 0) continue;
             if (owner >= 0) {
                 DysonConstruction.Node node = construction.nodes.get(owner);
                 if (node == null || !node.collecting()) continue;
-                for (Map.Entry<Integer, Double> relay : relays.entrySet()) {
+                int width = construction.width, row = owner / width;
+                for (Map.Entry<Integer, Double> relay : relays.subMap((row - 1) * width, (row + 2) * width).entrySet()) {
+                    if (relay.getValue() <= 0) continue;
                     DysonConstruction.Node device = construction.nodes.get(relay.getKey());
                     if (device == null || !device.collecting() || device.type != 1
-                            || owner != device.index && !adjacent(owner, device.index)) continue;
+                            || owner != device.index && !adjacent(construction.sphere.size, owner, device.index)) continue;
                     double efficiency = relayEfficiency * DysonOrbit.distanceRetention(distance);
                     double input = Math.min(Math.min(source.remaining, relay.getValue()), (capacity - received) / efficiency);
                     source.remaining -= input;
                     relay.setValue(relay.getValue() - input);
                     received += input * efficiency;
                     loss += input * (1 - efficiency);
-                    if (received >= capacity - 1e-8) break;
+                    if (source.remaining <= 0 || received >= capacity - 1e-8) break;
                 }
             }
             double efficiency = DysonOrbit.linkEfficiency(distance);
@@ -95,30 +99,21 @@ final class DysonLightBudget {
     }
 
     /** Exact integer interval intersection: wrapping longitudes must overlap with positive length. */
-    static boolean adjacent(int a, int b) {
+    static boolean adjacent(byte size, int a, int b) {
         if (a == b) return false;
-        int width = DysonConstruction.width(), ay = a / width, by = b / width;
+        int width = DysonSphere.lengthXFromSize[size], ay = a / width, by = b / width;
         if (Math.abs(ay - by) > 1) return false;
-        int an = DysonSphere.getValidNodesInARow(DysonProjects.FIRST_SIZE, ay);
-        int bn = DysonSphere.getValidNodesInARow(DysonProjects.FIRST_SIZE, by);
-        int ai = compact(a), bi = compact(b);
+        int ai = DysonSphere.getDisplayNodeX(size, a % width, ay), bi = DysonSphere.getDisplayNodeX(size, b % width, by);
         if (ai < 0 || bi < 0) return false;
+        int an = DysonSphere.getValidNodesInARow(size, ay);
         if (ay == by) return Math.floorMod(ai - bi, an) == 1 || Math.floorMod(bi - ai, an) == 1;
+        int bn = DysonSphere.getValidNodesInARow(size, by);
         for (int wrap = -1; wrap <= 1; wrap++) {
             int leftA = (2 * ai - 1) * bn, rightA = (2 * ai + 1) * bn;
             int leftB = (2 * bi - 1 + 2 * wrap * bn) * an, rightB = (2 * bi + 1 + 2 * wrap * bn) * an;
             if (Math.max(leftA, leftB) < Math.min(rightA, rightB)) return true;
         }
         return false;
-    }
-
-    private static int compact(int index) {
-        int x = index % DysonConstruction.width(), y = index / DysonConstruction.width(), compact = 0;
-        if (DysonSphere.getMinimumDysonSphereNodeLevel(DysonProjects.FIRST_SIZE, x, y) <= 0) return -1;
-        for (int column = 0; column < x; column++) {
-            if (DysonSphere.getMinimumDysonSphereNodeLevel(DysonProjects.FIRST_SIZE, column, y) > 0) ++compact;
-        }
-        return compact;
     }
 
     void summarize(long now, NBTTagCompound tag) {

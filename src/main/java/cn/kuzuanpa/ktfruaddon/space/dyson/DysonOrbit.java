@@ -21,7 +21,8 @@ final class DysonOrbit {
         String category = "dysonCloud";
         lifetime = config.get(category, "meanSailLifetimeHours", 6.0,
                 "Mean lifetime of independent sails in real hours, including server downtime.", 0.01, 168).getDouble() * MILLIS_PER_HOUR;
-        lightPerSail = config.get(category, "lightPerSail", LIGHT_PER_SAIL, "LU per active sail per tick.", 0.01, 65536).getDouble();
+        lightPerSail = config.get(category, "lightPerSail", LIGHT_PER_SAIL,
+                "LU/t per free sail or size 0 shell sail. Larger shells scale this by their node count.", 0.01, 65536).getDouble();
         directCapacity = config.get(category, "directCapacity", DIRECT_CAPACITY, "LU/t capacity of the cloud's direct link or a node's link.", 1, 262144).getDouble();
         directEfficiency = config.get(category, "directEfficiency", DIRECT_EFFICIENCY, "Fraction retained by direct transmission.", 0.01, 1).getDouble();
         linkRetention = config.get(category, "linkRetentionAt100", LINK_RETENTION, "Link retention for every 100 AR orbital distance units.", 0.01, 1).getDouble();
@@ -83,10 +84,15 @@ final class DysonOrbit {
         return remaining(sectors[sector], sectorTimes[sector], now);
     }
 
-    double absorb(int sector, long now) {
-        double absorbed = sectorActive(sector, now);
-        sectors[sector] = 0;
-        sectorTimes[sector] = 0;
+    /** Sectors are independent transmission links, not destinations on the shell. */
+    double absorb(long now, double capacity) {
+        if (capacity <= 0) return 0;
+        double available = active(now);
+        if (available <= 0) return 0;
+        double absorbed = Math.min(available, capacity);
+        // Withdraw the same fraction everywhere without resetting the age of the free sails.
+        double retained = (available - absorbed) / available;
+        for (int i = 0; i < SECTORS; i++) sectors[i] *= retained;
         return absorbed;
     }
 

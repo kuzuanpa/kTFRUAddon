@@ -22,6 +22,7 @@ import net.minecraftforge.common.util.Constants.NBT;
 import zmaster587.advancedRocketry.api.stations.DysonSphere;
 
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 
 import static cn.kuzuanpa.ktfruaddon.space.dyson.DysonLayout.*;
 import static cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects.readUuid;
@@ -31,25 +32,49 @@ final class DysonConstruction {
     static final int EU_PER_BATCH = 2048;
     private static final int LEGACY_BATCH_SIZE = 16, SCHEMATIC_BATCH_SIZE = 128, ARMORED_BATCH_SIZE = 256;
     private static final int SLIM_HULL_BATCH_SIZE = 192;
-    static final int CORE_LIGHT = 8192;
+    private static final int BASE_PARTS = 620;
+    private static final double BASE_LIGHT_PER_LEVEL = 4096;
     static final int BLOCKED = -1;
 
+    private static final int[] NODE_COUNTS = new int[DysonSphere.lengthXFromSize.length];
+    static {
+        for (byte size = 0; size < NODE_COUNTS.length; size++) {
+            for (int y = 0; y < DysonSphere.lengthYFromSize[size]; y++) NODE_COUNTS[size] += DysonSphere.getValidNodesInARow(size, y);
+        }
+    }
+
+    static int nodeCount(byte size) {return NODE_COUNTS[size];}
+    /** Equal mean node level and sail fill give the same total light as a complete size 0 shell. */
+    private static double lightScale(byte size) {return nodeCount(DysonProjects.FIRST_SIZE) / (double) nodeCount(size);}
+    static double lightPerLevel(byte size) {return BASE_LIGHT_PER_LEVEL * lightScale(size);}
+
+    final DysonSphere sphere;
+    final int width, height;
+    final double lightPerLevel, lightPerSail;
     final Map<Integer, Node> nodes = new TreeMap<>();
     DysonLayout layout;
     Node building;
-    private final int[] coverage = new int[width() * height()];
-    private int covered;
-    private final int[] owners = new int[DysonOrbit.SECTORS];
     private int lastAudit;
     private DysonWorkChunks workChunks;
 
-    DysonConstruction() {Arrays.fill(owners, -1);}
+    DysonConstruction(DysonSphere sphere) {
+        this.sphere = sphere;
+        width = sphere == null ? 0 : DysonSphere.lengthXFromSize[sphere.size];
+        height = sphere == null ? 0 : DysonSphere.lengthYFromSize[sphere.size];
+        lightPerLevel = sphere == null ? 0 : lightPerLevel(sphere.size);
+        lightPerSail = sphere == null ? 0 : DysonOrbit.lightPerSail() * lightScale(sphere.size);
+    }
 
     static int cost(int level) {return cost(level, 0);}
     static int cost(int level, int type) {
-        // Expanded decor changes the work batches; structural cargo keeps the original gameplay costs.
-        return (int) Math.ceil(DysonSphere.eachNodeRequiredPart[DysonProjects.FIRST_SIZE] * (level - 1)
-                * DysonLayout.parts(type).size() / (double) PARTS.size());
+        // AR's size-specific progress scale is not a structural cargo cost.
+        int parts = level == 1 ? BASE_PARTS / 2 : BASE_PARTS * (level - 1);
+        return (int) Math.ceil(parts * DysonLayout.parts(type).size() / (double) PARTS.size());
+    }
+
+    double coreLight(Node node) {return lightPerLevel * node.level;}
+    double lightProduction(Node node) {
+        return node.collecting() ? coreLight(node) + node.absorbedSails * lightPerSail : 0;
     }
 
     static int batchSize(int type, int templateVersion) {
@@ -58,27 +83,36 @@ final class DysonConstruction {
         return templateVersion == 4 ? ARMORED_BATCH_SIZE : SLIM_HULL_BATCH_SIZE;
     }
 
-    void updateCoverage(DysonSphere sphere) {
-        Arrays.fill(coverage, 0);
-        Arrays.fill(owners, -1);
-        covered = 0;
-        if (sphere == null || sphere.size != DysonProjects.FIRST_SIZE) return;
-        for (int sample = 0; sample < coverage.length; sample++) {
-            int index = coverageOwner(sphere, sample);
-            Node node = nodes.get(index);
-            if (node != null && node.collecting()) {
-                owners[sample] = index;
-                ++coverage[index];
-                ++covered;
-            }
-        }
+    void absorbSails(DysonOrbit orbit, long sailTime) {
+        absorbSails(orbit, sailTime, ThreadLocalRandom.current());
     }
 
-    int owner(int sector) {return owners[sector];}
-
-    void absorbSails(DysonOrbit orbit, long sailTime) {
-        for (int sector = 0; sector < owners.length; sector++) {
-            if (owners[sector] >= 0) nodes.get(owners[sector]).absorbedSails += orbit.absorb(sector, sailTime);
+    void absorbSails(DysonOrbit orbit, long sailTime, Random random) {
+        if (nodes.isEmpty()) return;
+        List<Node> collectors = new ArrayList<>();
+        double capacity = 0;
+        for (Node node : nodes.values()) {
+            // Pre-cap saves may already exceed the limit. Never discard their permanent sails.
+            if (!node.collecting() || node.absorbedSails >= node.sailCapacity()) continue;
+            collectors.add(node);
+            capacity += node.sailCapacity() - node.absorbedSails;
+        }
+        if (collectors.isEmpty()) return;
+        double remaining = orbit.absorb(sailTime, capacity);
+        if (remaining == capacity) {
+            for (Node node : collectors) node.absorbedSails = node.sailCapacity();
+            return;
+        }
+        while (remaining > 0 && !collectors.isEmpty()) {
+            int index = random.nextInt(collectors.size());
+            Node node = collectors.get(index);
+            double take = Math.min(remaining, Math.min(1, node.sailCapacity() - node.absorbedSails));
+            node.absorbedSails += take;
+            remaining -= take;
+            if (node.absorbedSails >= node.sailCapacity()) {
+                collectors.set(index, collectors.get(collectors.size() - 1));
+                collectors.remove(collectors.size() - 1);
+            }
         }
     }
 
@@ -88,28 +122,26 @@ final class DysonConstruction {
         return total;
     }
 
-    double share(int node) {return coverage[node] / (double) coverage.length;}
-    double uncoveredShare() {return (coverage.length - covered) / (double) coverage.length;}
-
     static boolean hasBlueprint(DysonSphere sphere, int x, int y) {
-        return sphere != null && sphere.size == DysonProjects.FIRST_SIZE
-                && DysonSphere.getMinimumDysonSphereNodeLevel(sphere.size, x, y) > 0
-                && sphere.getNodeType(x, y) >= 0 && sphere.getNodeType(x, y) <= 5
+        return sphere != null && DysonSphere.getMinimumDysonSphereNodeLevel(sphere.size, x, y) > 0
                 && DysonSphere.isValidBlueprint(sphere.size, x, y, sphere.getNodeLevel(x, y), sphere.getNodeType(x, y));
     }
 
-    int nextNode(DysonSphere sphere) {
-        for (int index = 0; index < coverage.length; index++) {
-            if (!nodes.containsKey(index) && hasBlueprint(sphere, index % width(), index / width())) return index;
+    int nextNode() {
+        for (int index = 0; index < width * height; index++) {
+            if (!nodes.containsKey(index) && hasBlueprint(sphere, index % width, index / width)) return index;
         }
         return -1;
+    }
+
+    Node node(int x, int y) {
+        return x < 0 || y < 0 || x >= width || y >= height ? null : nodes.get(y * width + x);
     }
 
     Node nodeAt(int x, int z) {
         if (layout == null) return null;
         Cell cell = layout.cell(x, z);
-        if (cell.column < 0 || cell.column >= width() || cell.row < 0 || cell.row >= height()) return null;
-        return nodes.get(cell.row * width() + cell.column);
+        return node(cell.column, cell.row);
     }
 
     boolean open(int x, int y, int z) {
@@ -148,11 +180,8 @@ final class DysonConstruction {
                 : y <= layout.y + 6 && inBeam(cell.x, cell.z);
     }
 
-    static int width() {return DysonSphere.lengthXFromSize[DysonProjects.FIRST_SIZE];}
-    static int height() {return DysonSphere.lengthYFromSize[DysonProjects.FIRST_SIZE];}
-
-    ChunkCoordinates position(Node node, Part part) {return layout.at(node.index % width(), node.index / width(), part.x, part.y, part.z);}
-    ChunkCoordinates position(Node node, int x, int y, int z) {return layout.at(node.index % width(), node.index / width(), x, y, z);}
+    ChunkCoordinates position(Node node, Part part) {return position(node, part.x, part.y, part.z);}
+    ChunkCoordinates position(Node node, int x, int y, int z) {return layout.at(node.index % width, node.index / width, x, y, z);}
 
     ChunkCoordinates landing(Node node) {
         return node.templateVersion > 0 ? position(node, template(node).landing) : position(node, 0, 1, 0);
@@ -406,7 +435,7 @@ final class DysonConstruction {
     }
 
     void load(NBTTagCompound tag) {
-        if (!tag.hasKey("dimension")) return;
+        if (sphere == null || !tag.hasKey("dimension")) return;
         layout = new DysonLayout(tag.getInteger("dimension"), tag.getInteger("x"), tag.getInteger("y"),
                 tag.getInteger("z"), tag.getInteger("rotation"), tag.getInteger("spacing"));
         NBTTagList list = tag.getTagList("nodes", NBT.TAG_COMPOUND);
@@ -457,10 +486,7 @@ final class DysonConstruction {
         }
 
         int batchSize() {return DysonConstruction.batchSize(type, templateVersion);}
-
-        double lightProduction() {
-            return collecting() ? CORE_LIGHT * level / 2.0 + absorbedSails * DysonOrbit.lightPerSail() : 0;
-        }
+        int sailCapacity() {return DysonProjects.SAILS_PER_LEVEL * level;}
 
         boolean open() {return accepted && healthy && !repairing;}
         boolean collecting() {return open() && running;}

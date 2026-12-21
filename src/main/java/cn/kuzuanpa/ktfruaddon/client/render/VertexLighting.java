@@ -73,10 +73,10 @@ final class VertexLighting {
 
     void compute(ModelMesh.Group group, boolean emissive) {compute(group, emissive, null);}
 
-    void computeTerrain(ModelMesh.Group group, IIcon sprite) {
+    void computeTerrain(ModelMesh.Group group, IIcon sprite, boolean emissive) {
         int size = group.vertexCount() * 5;
         if (terrain.length < size) terrain = new float[size];
-        compute(group, false, sprite);
+        compute(group, emissive, sprite);
     }
 
     private void compute(ModelMesh.Group group, boolean emissive, IIcon terrainSprite) {
@@ -88,20 +88,26 @@ final class VertexLighting {
         if (emissive) {
             Arrays.fill(rgba, 0, count, tint(1));
             Arrays.fill(brightness, 0, count, FULL_BRIGHT);
-            return;
+            if (terrainSprite == null) return;
+        } else {
+            if (directions.length < group.normalCount()) {
+                int old = directions.length;
+                directions = Arrays.copyOf(directions, group.normalCount());
+                colors = new int[directions.length];
+                for (int i = old; i < directions.length; i++) directions[i] = new Vector4f();
+            }
+            for (int n = 0; n < group.normalCount(); n++)
+                colors[n] = transformNormal(directions[n], group.nx(n), group.ny(n), group.nz(n));
         }
-        if (directions.length < group.normalCount()) {
-            int old = directions.length;
-            directions = Arrays.copyOf(directions, group.normalCount());
-            colors = new int[directions.length];
-            for (int i = old; i < directions.length; i++) directions[i] = new Vector4f();
-        }
-        for (int n = 0; n < group.normalCount(); n++)
-            colors[n] = transformNormal(directions[n], group.nx(n), group.ny(n), group.nz(n));
         for (int i = 0; i < count; i++) {
-            int n = group.normal(i);
-            rgba[i] = colors[n];
-            brightness[i] = sample(group.x(i), group.y(i), group.z(i), directions[n]);
+            if (emissive) {
+                point.set(group.x(i), group.y(i), group.z(i), 1);
+                Matrix4f.transform(model, point, point);
+            } else {
+                int n = group.normal(i);
+                rgba[i] = colors[n];
+                brightness[i] = sample(group.x(i), group.y(i), group.z(i), directions[n]);
+            }
             if (terrainSprite != null) {
                 // Stage the whole group before touching the existing batch. Keep the integer origin
                 // out of these floats and use the same transformed point for lighting and output.

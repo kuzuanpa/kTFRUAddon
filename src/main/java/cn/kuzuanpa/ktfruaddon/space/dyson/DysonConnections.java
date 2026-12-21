@@ -8,8 +8,8 @@ final class DysonConnections {
     private DysonConnections() {}
 
     static int next(DysonSphere sphere, int source, int columnStep, int rowStep) {
-        if (sphere == null || sphere.size != DysonProjects.FIRST_SIZE || Math.abs(columnStep) + Math.abs(rowStep) != 1) return -1;
-        int width = DysonConstruction.width(), row = source / width, column = source % width;
+        if (sphere == null || Math.abs(columnStep) + Math.abs(rowStep) != 1) return -1;
+        int width = DysonSphere.lengthXFromSize[sphere.size], row = source / width, column = source % width;
         if (!DysonConstruction.hasBlueprint(sphere, column, row)) return -1;
 
         DysonSphereGeometry geometry = DysonSphereGeometry.of(sphere.size);

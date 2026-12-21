@@ -26,7 +26,7 @@ final class ModelSprite extends TextureAtlasSprite {
     static ModelSprite register(TextureMap atlas, ResourceLocation source) {
         ModelSprite sprite = new ModelSprite(atlas, source);
         if (atlas.setTextureEntry(sprite.getIconName(), sprite)) return sprite;
-        ModelStats.LOG.warn("Sprite name already registered; using TESR for {}", source);
+        ModelStats.LOG.warn("Sprite name already registered: {}", source);
         return null;
     }
 

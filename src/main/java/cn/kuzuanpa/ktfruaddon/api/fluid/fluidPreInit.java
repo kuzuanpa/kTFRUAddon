@@ -18,6 +18,7 @@ package cn.kuzuanpa.ktfruaddon.api.fluid;
 
 import cn.kuzuanpa.ktfruaddon.api.material.matList;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import gregapi.data.CS;
 import gregapi.data.MT;
 
 public class fluidPreInit {
@@ -212,7 +213,7 @@ public class fluidPreInit {
         flList.MoltenTeflon.registerMolten("teflon","Teflon",MT.Teflon);
         flList.MoltenBakelite.registerMolten("bakelite","Bakelite",MT.Bakelite);
         flList.MoltenNaK.registerMolten("potassiumsodium","Potassium Sodium",matList.PotassiumSodium.mat);
-        flList.HotMoltenNaK.registerMolten("potassiumsodiumhot","Hot Potassium Sodium",matList.PotassiumSodium.mat,800);
+        flList.HotMoltenNaK.registerMolten("potassiumsodiumhot","Hot Potassium Sodium",matList.PotassiumSodium.mat,800); CS.FluidsGT.POWER_CONDUCTING.add(flList.HotMoltenNaK.name);
         flList.MoltenPolycarbonate.registerMolten("polycarbonate","Polycarbonate",MT.Polycarbonate);
         flList.MoltenFluorine.registerMolten("fluorine","Fluorine",MT.F);
         flList.MoltenChlorine.registerMolten("chlorine","Chlorine",MT.Cl);

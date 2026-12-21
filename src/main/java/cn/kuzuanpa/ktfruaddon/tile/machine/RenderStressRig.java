@@ -1,6 +1,6 @@
 package cn.kuzuanpa.ktfruaddon.tile.machine;
 
-import cn.kuzuanpa.ktfruaddon.client.render.TESRRenderStressRig;
+import cn.kuzuanpa.ktfruaddon.client.render.RenderStressRigModel;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import gregapi.block.multitileentity.IMultiTileEntity;
@@ -38,19 +38,20 @@ public final class RenderStressRig extends TileEntityBase03MultiTileEntities imp
 
     @SideOnly(Side.CLIENT)
     private void changeLoad(EntityPlayer player) {
-        int stages = TESRRenderStressRig.changeLoad(player.isSneaking());
+        int stages = RenderStressRigModel.changeLoad(player.isSneaking(),
+                pos -> player.worldObj.markBlockForUpdate(pos.posX, pos.posY, pos.posZ));
         player.addChatMessage(new ChatComponentTranslation("ktfru.render.rig.load", stages));
     }
 
-    // The frame is submitted by either the terrain callback or the TESR, never GT6's default box.
+    // The complete assembly is compiled into the terrain batch.
     @Override public boolean isSurfaceOpaque(byte side) {return false;}
 
     @Override @SideOnly(Side.CLIENT)
-    public boolean renderItem(Block block, RenderBlocks renderer) {return TESRRenderStressRig.renderItem();}
+    public boolean renderItem(Block block, RenderBlocks renderer) {return RenderStressRigModel.renderItem();}
 
     @Override @SideOnly(Side.CLIENT)
     public boolean renderBlock(Block block, RenderBlocks renderer, IBlockAccess world, int x, int y, int z) {
-        return TESRRenderStressRig.bake(renderer, world, x, y, z);
+        return RenderStressRigModel.bake(renderer, world, x, y, z);
     }
 
     @Override @SideOnly(Side.CLIENT)
