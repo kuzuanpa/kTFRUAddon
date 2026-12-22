@@ -27,6 +27,7 @@ import cn.kuzuanpa.ktfruaddon.api.research.task.minigame.MiniGameFillTask;
 import cn.kuzuanpa.ktfruaddon.api.research.task.minigame.MiniGameIdentifyTask;
 import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputePower;
+import cn.kuzuanpa.ktfruaddon.compat.draconic.DraconicIntegration;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonResearch;
 import gregapi.data.*;
 import gregapi.util.ST;
@@ -1056,6 +1057,13 @@ public class ResearchTrees {
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30112)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30113)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31129)));
+
+                    // Append to the existing projects: completion flags and previous task keys stay valid.
+                    if (DraconicIntegration.enabled()) {
+                        todo014.addTask(new ItemConsumeTaskSimple(ItemList.DragonConfinementData.get(1)));
+                        zeroPointMatter.addTask(new ItemConsumeTaskSimple(ItemList.DragonCoherenceData.get(1)));
+                        ruleCompilation.addTask(new ItemConsumeTaskSimple(ItemList.ChaosPerturbationData.get(1)));
+                    }
 
                     ResearchProject infinity = new ResearchProject(tree, "无尽", "分别提交等价置换与致密化模块，验证能否让规则随物质本身保持。无尽物质核心用强力物质、零点物质、真空样本和置换模块合成无尽锭。", Items.paper, 0, 67)
                             .setPos(4880, 70)

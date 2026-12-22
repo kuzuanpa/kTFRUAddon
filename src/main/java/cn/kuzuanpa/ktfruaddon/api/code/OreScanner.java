@@ -134,6 +134,9 @@ public class OreScanner {
     public void resetScanOres() {
         clear();
         yPointer = 0;
+        xChunkPos = xChunkStart;
+        zChunkPos = zChunkStart;
+        finished = false;
     }
 
     protected boolean scanOres() {
@@ -145,10 +148,13 @@ public class OreScanner {
                 int zPos=zChunkPos * 16 + z;
                 Block block = world.getBlock(xPos,yPos,zPos);
                 String name = GameData.getBlockRegistry().getNameForObject(block);
-                if (name.startsWith("minecraft")) {
-                    if(getVanillaOreMaterialID(name) > 0)addDiscoveredOres(getVanillaOreMaterialID(name), xPos,yPos,zPos, ORE_TYPE_VANILLA);
+                if (name == null) continue;
+                short material = getVanillaOreMaterialID(name);
+                if (material > 0) {
+                    addDiscoveredOres(material, xPos, yPos, zPos, ORE_TYPE_VANILLA);
                     continue;
                 }
+                if (name.startsWith("minecraft:")) continue;
                 if (MD.TFC.mLoaded && isTFCOre(block)) {
                     int matID = getMaterialIDForTFCOre(world,xPos,yPos,zPos);
                     if(matID > 0)addDiscoveredOres(matID, xPos,yPos,zPos, ORE_TYPE_TFC);
@@ -273,8 +279,7 @@ public class OreScanner {
         Block block = world.getBlock(x,y,z);
         String name = GameData.getBlockRegistry().getNameForObject(block);
         if(name == null) return new short[0];
-        int matID = -1;
-        if(name.startsWith("minecraft"))matID = getVanillaOreMaterialID(name);
+        int matID = getVanillaOreMaterialID(name);
         if(name.startsWith("terrafirmacraft")) matID = getMaterialIDForTFCOre(world,x,y,z);
         if(name.startsWith("gregtech")&&world.getTileEntity(x, y, z) instanceof PrefixBlockTileEntity)matID = OreDictMaterial.get(((PrefixBlockTileEntity) world.getTileEntity(x, y, z)).mMetaData).mID;
         OreDictMaterial oreDictMaterial = OreDictMaterial.get(matID);
@@ -295,6 +300,7 @@ public class OreScanner {
     }
     public static short getVanillaOreMaterialID(String name){
         switch (name){
+            case "DraconicEvolution:draconiumOre": return MT.Draconium.mID;
             case "minecraft:iron_ore": return MT.OREMATS.BrownLimonite.mID;
             case "minecraft:gold_ore": return MT.Au.mID;
             case "minecraft:coal_ore": return MT.Coal.mID;

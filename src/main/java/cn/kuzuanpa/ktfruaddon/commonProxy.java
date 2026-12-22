@@ -26,6 +26,7 @@ import cn.kuzuanpa.ktfruaddon.api.material.materialPreInit;
 import cn.kuzuanpa.ktfruaddon.api.network.*;
 import cn.kuzuanpa.ktfruaddon.api.research.ResearchTree;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputerCluster;
+import cn.kuzuanpa.ktfruaddon.compat.draconic.DraconicIntegration;
 import cn.kuzuanpa.ktfruaddon.compat.waila.CompatWaila;
 import cn.kuzuanpa.ktfruaddon.item.ItemPostInit;
 import cn.kuzuanpa.ktfruaddon.item.itemPreInit;
@@ -71,14 +72,15 @@ public class commonProxy extends Abstract_Proxy {
         StructureScheduler.init();
         ItemTickRegistry.init();
         PacketManagedStructureReplace.init();
+        Configuration config = new Configuration(aEvent.getSuggestedConfigurationFile());
+        config.load();
+        DraconicIntegration.configure(config, aEvent.getModConfigurationDirectory().getParentFile());
         if (Loader.isModLoaded("advancedRocketry") && EnvironmentHelper.isModTFRU("advancedRocketry")) {
-            Configuration config = new Configuration(aEvent.getSuggestedConfigurationFile());
-            config.load();
             DysonProjects.configure(config);
             DysonProjects.registerConstruction();
-            if (config.hasChanged()) config.save();
             DysonMonitorNetwork.init(this::receiveDysonSnapshot);
         }
+        if (config.hasChanged()) config.save();
 
       //  new prefixPreInit(aEvent);
         materialPreInit.init(aEvent);
@@ -93,6 +95,7 @@ public class commonProxy extends Abstract_Proxy {
 
 
     public void init(FMLInitializationEvent aEvent) {
+        if (DraconicIntegration.enabled()) DraconicIntegration.init();
         tileEntityInit0.init(aEvent);
         if (Loader.isModLoaded("Waila")) CompatWaila.register();
         ResearchTrees.init();

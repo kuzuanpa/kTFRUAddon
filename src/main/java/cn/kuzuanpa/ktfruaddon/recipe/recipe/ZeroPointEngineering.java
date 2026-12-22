@@ -49,7 +49,7 @@ public final class ZeroPointEngineering {
         assemble(30094, 1, 4800, k.getItem(31136, 4), k.getItem(30095), k.getItem(30093),
                 IL.Circuit_Ultimate.get(8), VacuumSample.get(1));
 
-        assemble(31137, 16, 1800, OP.plate.mat(MT.Trinaquadalloy, 8), OP.plate.mat(EtchedGold.mat, 1),
+        assemble(31137, 16, 1800, OP.plate.mat(MT.Ad, 8), OP.plate.mat(EtchedGold.mat, 1),
                 OP.plate.mat(QuantumSilver.mat, 2), k.getItem(31122), VacuumFieldData.get(0));
         assemble(30096, 1, 4800, k.getItem(31137, 4), k.getItem(30095, 2), OP.plate.mat(StrongMatter.mat, 2),
                 IL.Emitter_LuV.get(4), IL.Circuit_Ultimate.get(8), VacuumSample.get(2));
@@ -72,7 +72,8 @@ public final class ZeroPointEngineering {
 
     private static void assemble(int id, int count, int ticks, ItemStack... inputs) {
         recipeMaps.ResearchAssembler.addRecipeX(F, count == 1 ? 524288 : 131072, ticks,
-                inputs, FL.array(MT.SolderingAlloy.liquid(U8, F)), ZL_FS, GTTileEntityRegistry.ktfruaddon.getItem(id, count));
+                DraconicRecipes.assemblyInputs(id, inputs), FL.array(MT.SolderingAlloy.liquid(U8, F)), ZL_FS,
+                GTTileEntityRegistry.ktfruaddon.getItem(id, count));
     }
 
     private static void observeAndExtract() {
@@ -130,7 +131,7 @@ public final class ZeroPointEngineering {
                 VacuumSample.get(1), OP.ingot.mat(MT.Au, 0));
         run(COMPILE, 2400, PackingModule.get(4), ZeroPointLattice.get(2), ZeroPointMatter.get(2),
                 VacuumSample.get(1), OP.gem.mat(MT.Diamond, 0));
-        run(SYNTHESIZE, 7200, OP.ingot.mat(InfiniteMatter.mat, 8), OP.ingot.mat(StrongMatter.mat, 2),
+        run(SYNTHESIZE, 7200, OP.ingot.mat(MT.Infinity, 8), OP.ingot.mat(StrongMatter.mat, 2),
                 ZeroPointMatter.get(8), VacuumSample.get(4), ExchangeModule.get(1));
     }
 

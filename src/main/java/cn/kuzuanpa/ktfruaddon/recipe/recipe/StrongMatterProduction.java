@@ -25,7 +25,7 @@ public final class StrongMatterProduction {
         MultiTileEntityRegistry registry = GTTileEntityRegistry.ktfruaddon;
 
         recipeMaps.ResearchAssembler.addRecipeX(F, 262144, 2400,
-                ST.array(OP.plate.mat(matList.EtchedGold.mat, 2), registry.getItem(31122, 2),
+                DraconicRecipes.assemblyInputs(31123, OP.plateCurved.mat(MT.Ad, 4), OP.plate.mat(matList.EtchedGold.mat, 2), registry.getItem(31122, 2),
                         prefixList.AbsolutelyPureDust.mat(MT.Nq_522, 4), IL.Circuit_Ultimate.get(2)),
                 FL.array(MT.SolderingAlloy.liquid(U8, F)), ZL_FS, registry.getItem(31123));
         recipeMaps.ResearchAssembler.addRecipeX(F, 262144, 2400,
@@ -33,12 +33,12 @@ public final class StrongMatterProduction {
                         OP.wireFine.mat(MT.Nq, 8), ItemList.QuantumControlElement.get(2)),
                 FL.array(MT.SolderingAlloy.liquid(U8, F)), ZL_FS, registry.getItem(31124));
         recipeMaps.ResearchAssembler.addRecipeX(F, 524288, 3600,
-                ST.array(OP.plate.mat(matList.EtchedGold.mat, 4), registry.getItem(31123, 2),
+                DraconicRecipes.assemblyInputs(30091, OP.plate.mat(matList.EtchedGold.mat, 4), registry.getItem(31123, 2),
                         ItemList.QuantumControlElement.get(4), prefixList.AbsolutelyPureDust.mat(matList.Ij.mat, 8),
                         IL.Sensor_LuV.get(4)),
                 FL.array(MT.SolderingAlloy.liquid(U16, F)), ZL_FS, registry.getItem(30091));
         recipeMaps.ResearchAssembler.addRecipeX(F, 524288, 4800,
-                ST.array(OP.casingMachineDouble.mat(MT.Trinaquadalloy, 1), OP.plate.mat(matList.EtchedGold.mat, 4),
+                ST.array(OP.casingMachineDouble.mat(MT.Ad, 1), OP.plate.mat(matList.EtchedGold.mat, 4),
                         registry.getItem(31123, 2), registry.getItem(31121, 4), ItemList.QuantumControlElement.get(4),
                         IL.Circuit_Ultimate.get(8)),
                 FL.array(MT.SolderingAlloy.liquid(U32, F)), ZL_FS, registry.getItem(30090));

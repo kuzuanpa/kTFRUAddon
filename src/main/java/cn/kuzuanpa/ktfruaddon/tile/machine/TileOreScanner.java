@@ -60,6 +60,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChunkCoordinates;
+import net.minecraft.world.ChunkCoordIntPair;
 import vazkii.botania.api.mana.IManaReceiver;
 
 import java.io.*;
@@ -166,6 +167,18 @@ public class TileOreScanner extends TileEntityBase09FacingSingle implements ITil
 
             aChatReturn.add(LH.Chat.CYAN+LH.get("known Ores:"));
             aChatReturn.add(validOreIDs.stream().map(this::getOreName).collect(Collectors.joining(", ")));
+            if (isServerSide() && mScanner != null && validOreIDs.contains(MT.Draconium.mID)) {
+                Map<ChunkCoordIntPair, IntSummaryStatistics> veins = new LinkedHashMap<>();
+                for (OreScanner.discoveredOres ore : mScanner.getDiscoveredOres()) {
+                    if (ore.materialID != MT.Draconium.mID) continue;
+                    ChunkCoordIntPair chunk = new ChunkCoordIntPair(ore.posX >> 4, ore.posZ >> 4);
+                    veins.computeIfAbsent(chunk, key -> new IntSummaryStatistics()).accept(ore.posY);
+                }
+                veins.entrySet().stream().sorted(Comparator.comparingLong(entry -> -entry.getValue().getCount()))
+                        .limit(4).forEach(entry -> aChatReturn.add(String.format(LH.get("ktfru.scanner.draconium"),
+                                entry.getKey().chunkXPos, entry.getKey().chunkZPos, entry.getValue().getMin(),
+                                entry.getValue().getMax(), entry.getValue().getCount())));
+            }
             return 1;
         }
         return super.onToolClick2(aTool, aRemainingDurability, aQuality, aPlayer, aChatReturn, aPlayerInventory, aSneaking, aStack, aSide, aHitX, aHitY, aHitZ);

@@ -37,6 +37,11 @@ public class ZeroPointExtractor extends FieldMachine {
 
     @Override public void onProcessStarted() {loseField();}
 
+    @Override public String getStatusDetail() {
+        if (getStatusOverride() == MachineStatus.OUTPUT_BLOCKED_ENERGY) return LH.get("ktfru.field.waiting_load");
+        return super.getStatusDetail();
+    }
+
     @Override
     protected boolean hasLoad(long qu) {
         if (mMaxProgress <= 0) mode = ExtractionMode.forPacket(mLastRecipe.mSpecialValue);

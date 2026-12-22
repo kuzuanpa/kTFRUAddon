@@ -134,7 +134,7 @@ public enum ItemList implements IItemContainer{
     ComputerBasicCircuits,ComputerGoodCircuits,ComputerAdvancedCircuits,ComputerEliteCircuits,ComputerMasterCircuits,ComputerUltimateCircuits,
     UnderClockedNoviceComputer,UnderClockedModerateComputer,UnderClockedAdvancedComputer,UnderClockedEliteComputer,UnderClockedMasterComputer,UnderClockedUltimateComputer,
     //itemIndustryControlComputer: pure crafting material for locally hosted compute sources
-    IndustryControlComputer,
+    IndustryControlComputer, ChaosPhaseSplitter,
     //itemWirelessComputeNode
     WirelessComputeNodeNormalT1,WirelessComputeNodeNormalT2,WirelessComputeNodeNormalT3,WirelessComputeNodeNormalT4,
     WirelessComputeNodeBiologyT1,WirelessComputeNodeBiologyT2,WirelessComputeNodeBiologyT3,WirelessComputeNodeBiologyT4,
@@ -155,6 +155,7 @@ public enum ItemList implements IItemContainer{
     EtchedGoldRetentionData, EtchedGoldAddressingData, EtchedGoldIsolationData,
     NuclearBindingResponseData, NuclearScaleConfinementData,
     VacuumFieldData, VacuumSample, ExtractionRecord, ZeroPointMatter, ZeroPointLattice, ExchangeModule, PackingModule,
+    BlankResurrectionPlate, ResurrectionImprint, DragonConfinementData, DragonCoherenceData, ChaosPerturbationData,
     DysonProbe, DysonSails, DysonPropellant, DysonTelemetry, DysonGuidance, DysonCloudSurvey, DysonStructureCrate, DysonConstructionKit, DysonNodeAcceptance, DysonMaintenance, DysonResidenceRecord,
     TechResearchData74, TechResearchData75, TechResearchData76, TechResearchData77, TechResearchData78, TechResearchData79, TechResearchData80, TechResearchData81,
     TechResearchData, TechResearchData0, TechResearchData1, TechResearchData2, TechResearchData3, TechResearchData4, TechResearchData5, TechResearchData6, TechResearchData7, TechResearchData8, TechResearchData9, TechResearchData10, TechResearchData11, TechResearchData12, TechResearchData13, TechResearchData14, TechResearchData15, TechResearchData16, TechResearchData17, TechResearchData18, TechResearchData19, TechResearchData20, TechResearchData21, TechResearchData22, TechResearchData23, TechResearchData24, TechResearchData25, TechResearchData26, TechResearchData27, TechResearchData28, TechResearchData29, TechResearchData30, TechResearchData31, TechResearchData32, TechResearchData33, TechResearchData34, TechResearchData35, TechResearchData36, TechResearchData37, TechResearchData38, TechResearchData39, TechResearchData40, TechResearchData41, TechResearchData42, TechResearchData43, TechResearchData44, TechResearchData45, TechResearchData46, TechResearchData47, TechResearchData48, TechResearchData49, TechResearchData50, TechResearchData51, TechResearchData52, TechResearchData53, TechResearchData54, TechResearchData55, TechResearchData56, TechResearchData57, TechResearchData58, TechResearchData59, TechResearchData60, TechResearchData61, TechResearchData62, TechResearchData63, TechResearchData64, TechResearchData65, TechResearchData66, TechResearchData67, TechResearchData68, TechResearchData69, TechResearchData70, TechResearchData71, TechResearchData72, TechResearchData73,

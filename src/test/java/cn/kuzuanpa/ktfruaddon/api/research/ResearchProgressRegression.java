@@ -1,11 +1,14 @@
 package cn.kuzuanpa.ktfruaddon.api.research;
 
 import cn.kuzuanpa.ktfruaddon.api.research.task.ComputeTask;
+import cn.kuzuanpa.ktfruaddon.api.research.task.ItemConsumeTaskSimple;
 import cn.kuzuanpa.ktfruaddon.api.research.task.minigame.MiniGameCurrentControlTask;
 import cn.kuzuanpa.ktfruaddon.api.research.task.minigame.MiniGameFillTask;
 import cn.kuzuanpa.ktfruaddon.api.research.task.minigame.MiniGameIdentifyTask;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputePower;
 import gregapi.util.UT;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTSizeTracker;
@@ -75,7 +78,40 @@ public final class ResearchProgressRegression {
         Tree resaved = roundTrip(migrated);
         if (!resaved.allResearch.get("early").isCompleted) throw new AssertionError("Lost completed project");
         check(resaved.allResearch.get("mixed"), 0, 0, 0, 1L << 33, 9, 200, 1024);
+        appendedRecord();
         System.out.println("Research progress regressions passed");
+    }
+
+    private static void appendedRecord() {
+        Tree old = new Tree();
+        old.applyTemplate((byte) 0);
+        old.allResearch.get("mixed").onCompleted();
+        ResearchProject pending = old.allResearch.get("early");
+        pending.tasks.get(0).setProgress(16);
+        pending.tasks.get(1).setProgress(384);
+
+        Item records = new Item();
+        Tree upgraded = new Tree() {
+            @Override public boolean applyTemplate(byte id) {
+                super.applyTemplate(id);
+                for (ResearchProject project : allResearch.values()) {
+                    project.addTask(new ItemConsumeTaskSimple(new ItemStack(records, 1, 1042)) {
+                        // This world-free fixture has no Forge registry or GT metadata accessor.
+                        @Override public String getIdentifier() {return "record.1042";}
+                    });
+                }
+                return true;
+            }
+        };
+        upgraded.load(old.save());
+        if (!upgraded.allResearch.get("mixed").isCompleted) throw new AssertionError("Record relocked a completed project");
+        pending = upgraded.allResearch.get("early");
+        check(pending, 16, 384, 0);
+        pending.tasks.get(1).setProgress(512);
+        pending.tryPromoteResearchProgress(ItemConsumeTaskSimple.class, new ItemStack(records, 1, 1043), false);
+        check(pending, 16, 512, 0);
+        long used = pending.tryPromoteResearchProgress(ItemConsumeTaskSimple.class, new ItemStack(records, 4, 1042), false);
+        if (used != 1 || !pending.isCompleted) throw new AssertionError("Expected exactly one matching record");
     }
 
     private static Tree roundTrip(Tree source) throws IOException {

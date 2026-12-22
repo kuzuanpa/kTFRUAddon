@@ -26,6 +26,8 @@ import gregapi.item.CreativeTab;
 import static cn.kuzuanpa.ktfruaddon.ktfruaddon.MOD_ID;
 
 public class ItemResearchTech extends ItemResearchBase {
+    private static final int BLANK_PLATE = 1040, IMPRINT = 1041;
+
     public ItemResearchTech() {
         super(MOD_ID, "ktfru.item.research.0");
         setCreativeTab(new CreativeTab(getUnlocalizedName(), "kTFRUAddon: Tech Research", this, (short) 0));
@@ -155,10 +157,22 @@ public class ItemResearchTech extends ItemResearchBase {
         ItemList.ExtractionRecord.set(addItem(1032, "Stable Extraction Record", "Issued after delivering a full batch to a load. Submit for Zero-Point Matter Generation."));
         ItemList.ZeroPointMatter.set(addItem(1033, "Zero-Point Matter", "Select a nuclide with a dust template, or encode a complex structure in the Structure Writer."));
         ItemList.ZeroPointLattice.set(addItem(1034, "Zero-Point Lattice", "An addressable lattice written from carbon, silicon and zero-point matter. Carries compiled rules."));
-        ItemList.ExchangeModule.set(addItem(1035, "Exchange Module", "Permits platinum, iridium and osmium substitution. Consumed in infinite matter synthesis."));
+        ItemList.ExchangeModule.set(addItem(1035, "Exchange Module", "Permits platinum, iridium and osmium substitution. Consumed when making Infinity Ingots."));
         ItemList.PackingModule.set(addItem(1036, "Packing Module", "Replaces field parameters for higher lattice yield. Also used in self-sustaining stabilizers."));
 
+        ItemList.BlankResurrectionPlate.set(addItem(BLANK_PLATE, "Blank Resurrection Plate", "Carry in your inventory when summoning an Ancient Ender Dragon. One plate records a successful ritual."));
+        ItemList.ResurrectionImprint.set(addItem(IMPRINT, "Resurrection Imprint", "Reusable reference. Compare with a confinement record and awakened ingot in the Subquantum Interferometer."));
+        ItemList.DragonConfinementData.set(addItem(1042, "Draconic Confinement Response", "The heart and ingot survive the measurement. Submit one for Strong Matter Production; keep one as a template."));
+        ItemList.DragonCoherenceData.set(addItem(1043, "Draconic Self-Consistency Record", "Submit one for Zero-Point Matter Generation. Reusable template for awakening, draconium, structure writing and chaos measurements."));
+        ItemList.ChaosPerturbationData.set(addItem(1044, "Chaos Rule Perturbation Record", "The shard survives the measurement. Submit one for Unification; keep a template for Reality Field Generators."));
+
         ItemList.TechResearchData  .set(addItem(32766, "Common Research Data", "Generic research data carrier used by the research printer."));
+    }
+
+    @Override
+    public int getDefaultStackLimit(ItemStack stack) {
+        int meta = stack.getItemDamage();
+        return meta == BLANK_PLATE || meta == IMPRINT ? 1 : super.getDefaultStackLimit(stack);
     }
 
     @Override

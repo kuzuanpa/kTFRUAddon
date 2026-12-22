@@ -181,7 +181,9 @@ public class ResearchRecipes {
                 OP.foil.mat(matList.QuantumSilver.mat, 4), IL.Circuit_Ultimate.get(2));
         add(r.getItem(31087, 4), 524288, 1200, r.getItem(31083, 4), OP.plate.mat(matList.StrongMatter.mat, 1),
                 r.getItem(31123), ItemList.QuantumControlElement.get(4), IL.Circuit_Ultimate.get(8));
-        add(r.getItem(31088, 4), 262144, 800, r.getItem(31084), r.getItem(31085, 8), r.getItem(31122, 4), IL.Emitter_LuV.get(4));
+        // Put the ballast in the anchors, not in the thousands of horizon frames.
+        add(r.getItem(31088, 4), 262144, 800, DraconicRecipes.assemblyInputs(31088,
+                OP.plateDense.mat(MT.Os, 4), r.getItem(31084), r.getItem(31085, 8), r.getItem(31122, 4), IL.Emitter_LuV.get(4)));
         add(r.getItem(31089, 4), 262144, 800, r.getItem(31086, 8), r.getItem(31082, 4), OP.foil.mat(matList.EtchedGold.mat, 1), IL.Sensor_LuV.get(4));
         add(r.getItem(31090, 8), 131072, 400, r.getItem(31086, 4), r.getItem(31074, 2), OP.wireFine.mat(MT.Nq, 16), IL.Circuit_Ultimate.get(4));
         add(r.getItem(30070), 524288, 2400, IL.Sensor_LuV.get(16), IL.Emitter_LuV.get(8), IL.Circuit_Ultimate.get(16),
