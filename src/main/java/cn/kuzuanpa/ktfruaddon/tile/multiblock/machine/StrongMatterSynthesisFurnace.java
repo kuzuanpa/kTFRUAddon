@@ -20,7 +20,6 @@ import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.PartPredi
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.SpecialPartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.special.ComputePartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
-import cn.kuzuanpa.ktfruaddon.api.tile.util.utils;
 import gregapi.code.TagData;
 import gregapi.data.LH;
 import gregapi.data.TD;
@@ -49,7 +48,6 @@ import java.util.Collections;
 import java.util.List;
 
 import static gregapi.data.CS.*;
-import static gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart.ONLY_ENERGY;
 import static gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart.ONLY_ENERGY_IN;
 import static gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart.ONLY_ITEM;
 
@@ -302,15 +300,7 @@ public class StrongMatterSynthesisFurnace extends TileEntityBase10MultiBlockMach
             .where('Q', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, QU_PORT, ONLY_ENERGY_IN)))
             .where('N', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, NU_PORT, ONLY_ENERGY_IN)))
             .where('I', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31000, ONLY_ITEM)))
-            .where('C', new ComputePartPredicate() {
-                @Override
-                public boolean check(StructureContext context, int x, int y, int z) {
-                    TileEntity part = context.controller.getTileEntity(x, y, z);
-                    if (!(part instanceof IComputePart) || !utils.setTarget(context.controller, part, 0, ONLY_ENERGY, false)) return false;
-                    ((IReceiveSpecialPart) context.controller).receiveSpecialPart(new ChunkCoordinates(x, y, z), part);
-                    return true;
-                }
-            })
+            .where('C', new ComputePartPredicate())
             .where('A', new AirPredicate())
             .where('F', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18002)))
             .where('K', new ControllerPredicate())
@@ -376,13 +366,19 @@ public class StrongMatterSynthesisFurnace extends TileEntityBase10MultiBlockMach
     public void doWork(long timer) {
         if (checkStructure(false) && !mStopped && (mMaxProgress > 0 || mCouldUseRecipe) && startCompute()) {
             computeReady = true;
-            super.doWork(timer);
-            return;
+            // GT normally waits for the first QU packet before taking the ingredients.
+            // Reserve this batch first so the NU port can charge it without burning QU.
+            if (mMaxProgress <= 0 && checkRecipe(true, true) == FOUND_AND_SUCCESSFULLY_USED_RECIPE) onProcessStarted();
+            if (mMaxProgress > 0) {
+                super.doWork(timer);
+                return;
+            }
         }
         stopCompute();
         mActive = doInactive(timer);
         mRunning = mSuccessful = false;
         mEnergy = 0;
+        if (mIgnited > 0) mIgnited--;
         if (mStructureOkay && !mDisabledItemOutput && timer % 20 == 0) doOutputItems();
     }
 
@@ -395,6 +391,7 @@ public class StrongMatterSynthesisFurnace extends TileEntityBase10MultiBlockMach
     }
 
     private TagData getPortEnergy(MultiTileEntityMultiBlockPart part) {
+        if (part.mMode != ONLY_ENERGY_IN) return null; // the item port also uses an aluminium wall
         if (part.getMultiTileEntityID() == NU_PORT) return TD.Energy.NU;
         if (part.getMultiTileEntityID() == QU_PORT) return TD.Energy.QU;
         return null;
@@ -417,31 +414,33 @@ public class StrongMatterSynthesisFurnace extends TileEntityBase10MultiBlockMach
 
     @Override
     public boolean isEnergyAcceptingFrom(MultiTileEntityMultiBlockPart part, TagData type, byte side, boolean theoretical) {
-        return isEnergyType(part, type, side, false)
-                && (theoretical || (mStructureOkay && !mStopped && (type != TD.Energy.NU || mChargeRequirement > 0)));
+        if (!isEnergyType(part, type, side, false)) return false;
+        if (theoretical) return true;
+        if (!mStructureOkay || mStopped || !computeReady || mMaxProgress <= 0) return false;
+        return type == TD.Energy.NU ? mChargeRequirement > 0 : mChargeRequirement == 0 && mEnergy < mInputMax;
     }
 
     @Override
     public long getEnergyDemanded(MultiTileEntityMultiBlockPart part, TagData type, byte side, long size) {
-        if (!isEnergyAcceptingFrom(part, type, side, false)) return 0;
-        return type == TD.Energy.NU ? mChargeRequirement : Math.max(0L, mInputMax - mEnergy);
+        return doEnergyInjection(part, type, side, size, Long.MAX_VALUE, false);
     }
 
+    // The GT default delegates to the controller face, which must reject direct injection.
     @Override
-    public long doInject(TagData type, byte side, long size, long amount, boolean inject) {
-        if (type == TD.Energy.QU) {
-            if (size < mInputMin || mEnergy >= mInputMax) return 0;
-            long accepted = size > mInputMax ? 1 : Math.min(amount, (mInputMax - mEnergy) / size);
-            if (accepted <= 0) return 0;
-            if (inject) super.doInject(type, side, size, accepted, true);
-            return accepted;
-        }
-        if (mChargeRequirement <= 0 || size > getEnergySizeInputMax(type, side)) return 0;
-        long accepted = Math.min(amount, UT.Code.divup(mChargeRequirement, size));
-        if (inject) {
+    public synchronized long doEnergyInjection(MultiTileEntityMultiBlockPart part, TagData type, byte side,
+                                               long size, long amount, boolean inject) {
+        if (amount <= 0 || !isEnergyAcceptingFrom(part, type, side, false)) return 0;
+        size = Math.abs(size);
+        if (size <= 0 || size < getEnergySizeInputMin(type, side) || size > getEnergySizeInputMax(type, side)) return 0;
+        long packets = type == TD.Energy.NU ? UT.Code.divup(mChargeRequirement, size) : (mInputMax - mEnergy) / size;
+        long accepted = Math.min(amount, packets);
+        if (!inject || accepted == 0) return accepted;
+        if (type == TD.Energy.NU) {
             mChargeRequirement = Math.max(0, mChargeRequirement - accepted * size);
-            receivedEnergy.add(new MeterData(type, size, accepted));
+        } else {
+            mEnergy += accepted * size;
         }
+        receivedEnergy.add(new MeterData(type, size, accepted));
         return accepted;
     }
 

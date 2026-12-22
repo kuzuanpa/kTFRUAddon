@@ -607,7 +607,7 @@ public class SpacetimeComputeControllerT2 extends SpacetimeComputeController {
             .where('A', new AirPredicate())
             .setOffset(-16, 0, 0);
 
-    public SpacetimeComputeControllerT2() { super(67108864L, 200000L, 12); }
+    public SpacetimeComputeControllerT2() { super(SpacetimeComputeTier.T2); }
     @Override public IStringBaseStructure getStructure() { return STRUCTURE; }
     @Override public String getTileEntityName() { return "ktfru.multitileentity.compute.spacetime.t2"; }
 }

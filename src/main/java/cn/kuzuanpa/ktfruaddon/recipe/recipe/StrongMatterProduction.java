@@ -30,7 +30,7 @@ public final class StrongMatterProduction {
                 FL.array(MT.SolderingAlloy.liquid(U8, F)), ZL_FS, registry.getItem(31123));
         recipeMaps.ResearchAssembler.addRecipeX(F, 262144, 2400,
                 ST.array(registry.getItem(31000), OP.plate.mat(matList.EtchedGold.mat, 1),
-                        OP.wireFine.mat(MT.Naquadria, 8), ItemList.QuantumControlElement.get(2)),
+                        OP.wireFine.mat(MT.Nq, 8), ItemList.QuantumControlElement.get(2)),
                 FL.array(MT.SolderingAlloy.liquid(U8, F)), ZL_FS, registry.getItem(31124));
         recipeMaps.ResearchAssembler.addRecipeX(F, 524288, 3600,
                 ST.array(OP.plate.mat(matList.EtchedGold.mat, 4), registry.getItem(31123, 2),
@@ -43,10 +43,10 @@ public final class StrongMatterProduction {
                         IL.Circuit_Ultimate.get(8)),
                 FL.array(MT.SolderingAlloy.liquid(U32, F)), ZL_FS, registry.getItem(30090));
 
-        recipeMaps.StrongMatterSynthesis.addRecipeX(F, QU_PER_TICK, 7200,
+        recipeMaps.StrongMatterSynthesis.addRecipe(F,
                 ST.array(OP.ingot.mat(matList.EtchedGold.mat, 2), OP.dust.mat(MT.Naquadria, 4),
                         prefixList.AbsolutelyPureDust.mat(matList.Ij.mat, 8),
                         prefixList.AbsolutelyPureDust.mat(MT.Nq_522, 8)),
-                OP.ingot.mat(matList.StrongMatter.mat, 2)).setSpecialNumber(NU_PER_BATCH);
+                ST.array(OP.ingot.mat(matList.StrongMatter.mat, 2)), NI, ZL_LONG, ZL_FS, ZL_FS, 7200, QU_PER_TICK, NU_PER_BATCH);
     }
 }

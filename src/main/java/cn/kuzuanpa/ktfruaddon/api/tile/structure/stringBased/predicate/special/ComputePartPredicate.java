@@ -34,7 +34,7 @@ public class ComputePartPredicate extends SpecialPartPredicate {
     public boolean check(StructureContext ctx, int x, int y, int z) {
         TileEntity part = ctx.controller.getTileEntity(x,y,z);
         if(part instanceof IComputePart) {
-            utils.setTarget(ctx.controller, part, 0, MultiTileEntityMultiBlockPart.ONLY_ENERGY, false);
+            if (!utils.setTarget(ctx.controller, part, 0, MultiTileEntityMultiBlockPart.ONLY_ENERGY, false)) return false;
             ((IReceiveSpecialPart)ctx.controller).receiveSpecialPart(new ChunkCoordinates(x,y,z), part);
             return true;
         }

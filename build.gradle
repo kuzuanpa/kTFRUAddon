@@ -168,8 +168,19 @@ def researchProgressRegression = tasks.register('researchProgressRegression', Ja
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'cn.kuzuanpa.ktfruaddon.api.research.ResearchProgressRegression'
 }
+def spacetimeComputeRegression = tasks.register('spacetimeComputeRegression', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.kuzuanpa.ktfruaddon.tile.computerCluster.controller.SpacetimeComputeRegression'
+}
+def fieldProcessRegression = tasks.register('fieldProcessRegression', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.kuzuanpa.ktfruaddon.tile.multiblock.machine.FieldProcessRegression'
+}
 tasks.named('check') {
-    dependsOn stringLayoutProcessorRegression, dysonProjectRegression, scannerMotionRegression, tesrRegression, researchProgressRegression
+    dependsOn stringLayoutProcessorRegression, dysonProjectRegression, scannerMotionRegression, tesrRegression,
+            researchProgressRegression, spacetimeComputeRegression, fieldProcessRegression
 }
 
 // This task creates a .jar file containing the source code of this mod.

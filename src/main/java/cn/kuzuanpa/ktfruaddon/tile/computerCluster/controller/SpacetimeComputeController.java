@@ -1,65 +1,49 @@
+/* Part of kTFRUAddon. Distributed under the AGPLv3. */
 package cn.kuzuanpa.ktfruaddon.tile.computerCluster.controller;
 
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputePower;
-import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.IComputePart;
-import cn.kuzuanpa.ktfruaddon.tile.multiblock.parts.ComputePartBase;
+import gregapi.data.LH;
+import net.minecraft.item.ItemStack;
 
 import java.util.List;
 
 import static cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.Constants.STATE_ERROR;
 import static cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.Constants.STATE_NORMAL;
 
-/**
- * Spacetime arrays turn locally installed Quantum compute parts into fixed
- * Spacetime capacity. They are independent multiblocks, never cluster relays.
- */
+/** Converts Quantum into Spacetime. The installed input bandwidth selects complete phase banks. */
 public abstract class SpacetimeComputeController extends ControllerBase {
-    private final long requiredQuantumCompute;
-    private final long spacetimeCompute;
-    private final int requiredQuantumParts;
+    private final SpacetimeComputeTier tier;
 
-    protected SpacetimeComputeController(long requiredQuantumCompute, long spacetimeCompute, int requiredQuantumParts) {
-        this.requiredQuantumCompute = requiredQuantumCompute;
-        this.spacetimeCompute = spacetimeCompute;
-        this.requiredQuantumParts = requiredQuantumParts;
+    protected SpacetimeComputeController(SpacetimeComputeTier tier) {
+        this.tier = tier;
         mProvidedType = ComputePower.Spacetime;
     }
 
     @Override
     public void updateComputeParts() {
-        List<IComputePart> nodes = getComputeNodes();
-        refreshLocalCompute(nodes);
-        boolean valid = mStructureOkay && nodes.size() == requiredQuantumParts && hasRequiredQuantumCompute(nodes);
-        if (!valid) {
-            stopComputeParts();
-            mProvidedAmount = 0L;
-            setControllerState(STATE_ERROR);
-            return;
-        }
-
-        boolean allStarted = IComputePart.tryStartForDemand(nodes, ComputePower.Quantum, requiredQuantumCompute);
-        mPartsStarted = true;
-        setControllerState(allStarted ? STATE_NORMAL : STATE_ERROR);
-        mProvidedAmount = allStarted ? spacetimeCompute : 0L;
+        mProvidedAmount = tier.reserve(getComputeNodes(), mStructureOkay && getStateOnOff());
+        mPartsStarted = mProvidedAmount > 0;
+        setControllerState(mPartsStarted ? STATE_NORMAL : STATE_ERROR);
     }
 
-    private void refreshLocalCompute(List<IComputePart> nodes) {
-        for (IComputePart node : nodes) {
-            if (node instanceof ComputePartBase) ((ComputePartBase) node).updateComputePower();
-        }
-    }
+    @Override public void updateProvidedComputePower() { /* Set only after the complete Quantum reservation. */ }
 
-    private boolean hasRequiredQuantumCompute(List<IComputePart> nodes) {
-        long total = 0L;
-        for (IComputePart node : nodes) {
-            if (node.getType() != ComputePower.Quantum) return false;
-            total += node.getComputePower();
-        }
-        return total >= requiredQuantumCompute;
+    private String requirements(int divisor) {
+        return String.format(LH.get("ktfru.text.compute.spacetime_array"), tier.slots,
+                tier.quantum / divisor, tier.spacetime / divisor);
     }
 
     @Override
-    public void updateProvidedComputePower() {
-        // Spacetime capacity is fixed by the validated array tier.
+    public void addToolTips(List<String> tips, ItemStack stack, boolean advanced) {
+        super.addToolTips(tips, stack, advanced);
+        tips.add(requirements(1));
+        if (tier.phaseBanks > 1) tips.add(LH.get("ktfru.text.compute.spacetime_banks"));
+    }
+
+    @Override
+    public void onMagnifyingGlass2(List<String> lines) {
+        super.onMagnifyingGlass2(lines);
+        int divisor = tier.bandwidthDivisor(getComputeNodes());
+        lines.add(requirements(divisor == 0 ? tier.phaseBanks : divisor));
     }
 }

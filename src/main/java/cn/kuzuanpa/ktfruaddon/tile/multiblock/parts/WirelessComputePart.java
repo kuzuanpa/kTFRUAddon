@@ -150,6 +150,9 @@ public class WirelessComputePart extends TileEntityBase09FacingSingle implements
             mRequested = previousRequested;
             return false;
         }
+        // Releasing a previous nonzero share calls onComputerPowerReleased synchronously.
+        // An installed standby port is still part of the running array.
+        mRunning = true;
         if (!wasRunning || previousRequested != requested) updateClientData();
         return true;
     }
@@ -183,13 +186,8 @@ public class WirelessComputePart extends TileEntityBase09FacingSingle implements
         if (changed) updateClientData();
     }
 
-    /**Calculates the base request plus the configured wireless overhead, rounded up to a whole unit.**/
     protected long calculateRequested(long needed) {
-        if (needed <= 0L) return 0L;
-        double extra = Math.ceil(needed * (double) mLossRate);
-        if (extra <= 0D) return needed;
-        if (extra >= Long.MAX_VALUE - needed) return Long.MAX_VALUE;
-        return needed + (long) extra;
+        return ComputeUserComponent.wirelessDemand(needed, mLossRate);
     }
 
     protected static float normalizeLossRate(float lossRate) {
@@ -223,7 +221,7 @@ public class WirelessComputePart extends TileEntityBase09FacingSingle implements
     }
     public void addToolTips(List<String> aList, ItemStack aStack, boolean aF3_H) {
         aList.add(LH.Chat.CYAN + mType.prefixedDesc(mMaxProvided));
-        aList.add(LH.Chat.DGRAY + String.format("Wireless loss: %.2f%%", mLossRate * 100F));
+        aList.add(LH.Chat.DGRAY + String.format(LH.get("ktfru.text.compute.port_rent"), mLossRate * 100F));
         aList.add(LH.Chat.DGRAY + LH.get(I18nHandler.COMPUTE_TILE_STATUS) + " " + computeUser.getStatusText());
         aList.add(LH.Chat.DGRAY + LH.get(LH.TOOL_TO_DETAIL_MAGNIFYINGGLASS));
     }

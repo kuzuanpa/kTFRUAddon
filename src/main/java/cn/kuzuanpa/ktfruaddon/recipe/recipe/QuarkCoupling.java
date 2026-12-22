@@ -43,6 +43,6 @@ public final class QuarkCoupling {
                 ST.array(ItemList.LightQuarkCouplingSample.get(1),
                         ItemList.HeavyQuarkCouplingSample.get(1),
                         prefixList.AbsolutelyPureDust.mat(MT.Nq_522, 1)),
-                OP.ingot.mat(matList.EtchedGold.mat, 1));
+                OP.ingot.mat(matList.EtchedGold.mat, 8));
     }
 }

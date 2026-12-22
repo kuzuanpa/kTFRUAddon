@@ -24,8 +24,7 @@ public class WirelessQuantumComputePart extends WirelessComputePart {
     @Override
     public void addToolTips(List<String> aList, ItemStack aStack, boolean aF3_H) {
         aList.add(mType.prefixedDesc(mMaxProvided));
-        aList.add(ComputePower.Normal.prefixedDesc(mRequested));
-        aList.add(LH.Chat.DGRAY + String.format("Wireless loss: %.2f%%", mLossRate * 100F));
+        aList.add(LH.Chat.DGRAY + String.format(LH.get("ktfru.text.compute.local_quantum"), calculateRequested(mMaxProvided)));
         aList.add(LH.Chat.DGRAY + LH.get(LH.TOOL_TO_DETAIL_MAGNIFYINGGLASS));
     }
     @Override

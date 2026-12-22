@@ -150,6 +150,14 @@ public class ItemResearchTech extends ItemResearchBase {
         ItemList.NuclearBindingResponseData    .set(addItem(1023, "核束缚响应记录", "以刻金为结构基准，记录分析纯铀-238 样品的中子辐照响应；提交研究物品台用于强力物质理论。"));
         ItemList.NuclearScaleConfinementData   .set(addItem(1024, "核尺度约束记录", "记录刻金基准上的核尺度约束响应；结合时空计算建立强力物质的约束模型。"));
 
+        ItemList.VacuumFieldData.set(addItem(1030, "Zero-Point Field Parameters", "Consumed by vacuum capture. Reusable reference for extraction, matter generation and lattice writing."));
+        ItemList.VacuumSample.set(addItem(1031, "Vacuum Sample", "A trapped fluctuation, spent on extraction or synthesis."));
+        ItemList.ExtractionRecord.set(addItem(1032, "Stable Extraction Record", "Issued after delivering a full batch to a load. Submit for Zero-Point Matter Generation."));
+        ItemList.ZeroPointMatter.set(addItem(1033, "Zero-Point Matter", "Select a nuclide with a dust template, or encode a complex structure in the Structure Writer."));
+        ItemList.ZeroPointLattice.set(addItem(1034, "Zero-Point Lattice", "An addressable lattice written from carbon, silicon and zero-point matter. Carries compiled rules."));
+        ItemList.ExchangeModule.set(addItem(1035, "Exchange Module", "Permits platinum, iridium and osmium substitution. Consumed in infinite matter synthesis."));
+        ItemList.PackingModule.set(addItem(1036, "Packing Module", "Replaces field parameters for higher lattice yield. Also used in self-sustaining stabilizers."));
+
         ItemList.TechResearchData  .set(addItem(32766, "Common Research Data", "Generic research data carrier used by the research printer."));
     }
 

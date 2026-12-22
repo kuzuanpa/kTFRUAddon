@@ -66,6 +66,8 @@ public final class QuantumEntry {
         RM.RollingMill.addRecipe1(CS.F, 16, 128, OP.ingot.mat(matList.EtchedGold.mat, 1), OP.plate.mat(matList.EtchedGold.mat, 1));
         RM.ClusterMill.addRecipe1(CS.F, 16, 128, OP.plate.mat(matList.MirrorGold.mat, 1), OP.foil.mat(matList.MirrorGold.mat, 4));
         RM.ClusterMill.addRecipe1(CS.F, 16, 128, OP.plate.mat(matList.QuantumSilver.mat, 1), OP.foil.mat(matList.QuantumSilver.mat, 4));
+        RM.RollingMill.addRecipe1(CS.F, 2048, 400, OP.ingot.mat(matList.StrongMatter.mat, 1), OP.plate.mat(matList.StrongMatter.mat, 1));
+        RM.ClusterMill.addRecipe1(CS.F, 16, 128, OP.plate.mat(matList.EtchedGold.mat, 1), OP.foil.mat(matList.EtchedGold.mat, 4));
 
         // Q1-R04: analytical purity is sufficient for a first substrate; the
         // absolute-purity Ij core is reserved for the coherence-critical parts.
@@ -110,7 +112,7 @@ public final class QuantumEntry {
         recipeMaps.MirrorGoldQuantumization.addRecipeX(CS.F, 16384, 2400,
                 ST.array(OP.foil.mat(matList.MirrorGold.mat, 4),
                         prefixList.AbsolutelyPureDust.mat(MT.Nq_522, 4),
-                        registry.getItem(31112), OP.wireFine.mat(MT.Nq_522, 16),
+                        registry.getItem(31112), OP.wireFine.mat(MT.Nq, 16),
                         IL.Circuit_Ultimate.get(1)),
                 FL.array(MT.SolderingAlloy.liquid(CS.U4, CS.F)), CS.ZL_FS,
                 registry.getItem(31116));

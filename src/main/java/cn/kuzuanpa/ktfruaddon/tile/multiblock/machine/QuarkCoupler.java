@@ -17,6 +17,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ComputePower;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.ICircuitChangeableTileEntity;
 import cn.kuzuanpa.ktfruaddon.api.tile.computerCluster.IComputePart;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
+import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
@@ -180,7 +181,7 @@ public class QuarkCoupler extends TileEntityBaseControlledMachine
             .where('S', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31112, MultiTileEntityMultiBlockPart.NOTHING, 0)))
             .where('E', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31000, MultiTileEntityMultiBlockPart.ONLY_ENERGY_IN, 0)))
             .where('I', new PartPredicate(new TileDesc(GTTileEntityRegistry.ktfruaddon, 31000, MultiTileEntityMultiBlockPart.ONLY_ITEM_FLUID, 0)))
-            .where('C', new ComputePartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18002)))
+            .where('C', new ComputePartPredicate())
             .where('F', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18002)))
             .where('K', new ControllerPredicate())
             .where('A', new AirPredicate())
@@ -194,12 +195,17 @@ public class QuarkCoupler extends TileEntityBaseControlledMachine
     @Override
     public boolean checkStructure2(ChunkCoordinates aClickedAt, Entity aPlayer, IInventory aInventory) {
         if (!worldObj.blockExists(xCoord, yCoord, zCoord)) return mStructureOkay;
+        List<IComputePart> previous = getComputeNodes();
         computeNodesCoord.clear();
         boolean tBuilding = aPlayer != null || aInventory != null;
         lastFailedPos = STRUCTURE.checkStructure(new StructureContext(this,
                 tBuilding ? StructureContext.StringBaseMode.SET : StructureContext.StringBaseMode.CHECK,
                 worldObj, xCoord, yCoord, zCoord, mFacing, aPlayer, aInventory));
-        if (lastFailedPos != null && tBuilding) resetParts();
+        if (lastFailedPos != null || computeNodesCoord.isEmpty()) {
+            previous.forEach(IComputePart::stop);
+            computePowerEnough = false;
+            if (lastFailedPos != null && tBuilding) resetParts();
+        }
         return lastFailedPos == null;
     }
 
@@ -236,13 +242,24 @@ public class QuarkCoupler extends TileEntityBaseControlledMachine
     }
 
     @Override
-    public void onTick2(long aTimer, boolean aIsServerSide) {
-        super.onTick2(aTimer, aIsServerSide);
-        if (!aIsServerSide) return;
-        computePowerEnough = mStructureOkay
-                && IComputePart.tryStartForDemand(getComputeNodes(), ComputePower.Quantum, computePowerNeeded);
-        if (!computePowerEnough) getComputeNodes().forEach(IComputePart::stop);
-        setStateOnOff(isControllerAllValid() && computePowerEnough);
+    public void doWork(long timer) {
+        // An idle coupler must release its Quantum lease before the player starts the spacetime array.
+        boolean needsCompute = checkStructure(false) && !mStopped && (mMaxProgress > 0 || mCouldUseRecipe);
+        if (needsCompute && IComputePart.tryStartForDemand(getComputeNodes(), ComputePower.Quantum, computePowerNeeded)) {
+            computePowerEnough = true;
+            super.doWork(timer);
+            return;
+        }
+        if (computePowerEnough || needsCompute) getComputeNodes().forEach(IComputePart::stop);
+        computePowerEnough = false;
+        mActive = doInactive(timer);
+        mRunning = mSuccessful = false;
+        if (mIgnited > 0) mIgnited--;
+    }
+
+    @Override public MachineStatus getStatusOverride() {
+        if (mStopped || !mStructureOkay || (mMaxProgress <= 0 && !mCouldUseRecipe)) return null;
+        return !computePowerEnough ? MachineStatus.COMPUTE_INSUFFICIENT : !mActive ? MachineStatus.ENERGY_SHORTAGE : null;
     }
 
     @Override
@@ -267,7 +284,7 @@ public class QuarkCoupler extends TileEntityBaseControlledMachine
 
     @Override
     public boolean isEnergyAcceptingFrom(gregapi.code.TagData aEnergyType, byte aSide, boolean aTheoretical) {
-        return aEnergyType == TD.Energy.QU;
+        return aEnergyType == TD.Energy.QU && (aTheoretical || mStructureOkay && !mStopped && computePowerEnough);
     }
 
     @Override
@@ -288,7 +305,7 @@ public class QuarkCoupler extends TileEntityBaseControlledMachine
     public void onMagnifyingGlass2(List<String> aChatReturn) {
         super.onMagnifyingGlass2(aChatReturn);
         aChatReturn.add(LH.get("ktfru.quark_coupler.status.compute") + " " + computePowerNeeded + "/t");
-        aChatReturn.add(LH.get(computePowerEnough
+        if (mMaxProgress > 0 || mCouldUseRecipe) aChatReturn.add(LH.get(computePowerEnough
                 ? "ktfru.quark_coupler.status.ready"
                 : "ktfru.quark_coupler.status.no_compute"));
         if (lastFailedPos != null) aChatReturn.add(LH.get(I18nHandler.STRUCTURE_LAST_FAILED_POS) + " " + lastFailedPos);

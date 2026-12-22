@@ -49,7 +49,8 @@ public abstract class BiologyComputeController extends ControllerBase {
         }
 
         boolean allStarted = IComputePart.tryStartForDemand(nodes, ComputePower.Normal, requiredNormalCompute);
-        mPartsStarted = true;
+        if (!allStarted) nodes.forEach(IComputePart::stop);
+        mPartsStarted = allStarted;
         setControllerState(allStarted ? STATE_NORMAL : STATE_ERROR);
         mProvidedAmount = allStarted ? biologyCompute : 0L;
     }

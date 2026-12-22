@@ -13,7 +13,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStr
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.PartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.special.ComputePartPredicate;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
-import cn.kuzuanpa.ktfruaddon.tile.multiblock.parts.ComputePartBase;
+import cn.kuzuanpa.ktfruaddon.tile.multiblock.parts.WirelessQuantumComputePart;
 
 import java.util.List;
 
@@ -59,14 +59,11 @@ public class QuantumComputeCenterController extends ControllerBase {
     @Override
     public void updateComputeParts() {
         List<IComputePart> nodes = getComputeNodes();
-        for (IComputePart node : nodes) {
-            if (node instanceof ComputePartBase) ((ComputePartBase) node).updateComputePower();
-        }
-
         long total = 0L;
         boolean correctTypes = true;
         for (IComputePart node : nodes) {
-            if (node.getType() != ComputePower.Quantum) {
+            // Plain wireless ports would rent the very Quantum capacity advertised here.
+            if (!(node instanceof WirelessQuantumComputePart) || node.getType() != ComputePower.Quantum) {
                 correctTypes = false;
                 break;
             }
@@ -82,6 +79,7 @@ public class QuantumComputeCenterController extends ControllerBase {
 
         boolean allStarted = IComputePart.tryStartForDemand(nodes, ComputePower.Quantum, getClusterComputeDemand(total));
         mPartsStarted = true;
+        if (!allStarted) stopComputeParts();
         mProvidedAmount = allStarted ? total : 0L;
         setControllerState(allStarted && total > 0L ? STATE_NORMAL : STATE_ERROR);
     }

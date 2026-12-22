@@ -57,6 +57,7 @@ public class ComputeUserComponent {
     protected byte status = STATUS_NO_DEMAND;
     protected long lastAttemptTick = Long.MIN_VALUE;
     protected Map<ComputePower, Long> lastRequest = Collections.emptyMap();
+    private Map<ComputePower, Long> heldRequest = Collections.emptyMap();
     protected long graceUntilTick = Long.MIN_VALUE;
 
     protected Map<ComputePower, Long> cachedInstalled;
@@ -134,6 +135,15 @@ public class ComputeUserComponent {
         return true;
     }
 
+    /** Wireless ports rent the actual share plus overhead, rounded up per port. */
+    public static long wirelessDemand(long needed, float lossRate) {
+        if (needed <= 0L) return 0L;
+        double extra = Math.ceil(needed * (double) lossRate);
+        if (extra <= 0D) return needed;
+        if (extra >= Long.MAX_VALUE - needed) return Long.MAX_VALUE;
+        return needed + (long) extra;
+    }
+
     public boolean requestCompute(Map<ComputePower, Long> demand) {
         Map<ComputePower, Long> needed = sanitize(demand);
         if (needed.isEmpty()) {
@@ -146,7 +156,7 @@ public class ComputeUserComponent {
             status = STATUS_OFFLINE;
             return false;
         }
-        if (allocated && needed.equals(lastRequest)) {
+        if (allocated && needed.equals(heldRequest)) {
             status = STATUS_RUNNING;
             return true;
         }
@@ -165,7 +175,8 @@ public class ComputeUserComponent {
             return false;
         }
         //a read only pre-check keeps requests that are bound to fail out of the cluster event log
-        if (!cluster.isComputePowerSufficient(needed)) {
+        // Resizing an active port only needs the positive delta. The cluster applies it atomically.
+        if (!allocated && !cluster.isComputePowerSufficient(needed)) {
             status = inGrace(tick) ? STATUS_WAITING : STATUS_CLUSTER_INSUFFICIENT;
             return false;
         }
@@ -176,6 +187,7 @@ public class ComputeUserComponent {
             return false;
         }
         allocated = true;
+        heldRequest = needed;
         status = STATUS_RUNNING;
         return true;
     }
@@ -185,11 +197,13 @@ public class ComputeUserComponent {
         lastAttemptTick = Long.MIN_VALUE;
         if (!allocated) return;
         allocated = false;
+        heldRequest = Collections.emptyMap();
         if (owner.getController() != null) owner.tryStop();
     }
 
     public void onReleased() {
         allocated = false;
+        heldRequest = Collections.emptyMap();
         lastRequest = Collections.emptyMap();
         lastAttemptTick = Long.MIN_VALUE;
         status = STATUS_CLUSTER_INSUFFICIENT;
@@ -214,7 +228,11 @@ public class ComputeUserComponent {
     }
 
     public IComputerClusterController getController() {return controller;}
-    public void setController(IComputerClusterController controller) {this.controller = controller;}
+    public void setController(IComputerClusterController controller) {
+        // A USB rebind must return power to the previous cluster before replacing the target.
+        if (this.controller != controller) release();
+        this.controller = controller;
+    }
     public List<IComputerClusterController> getBackupControllers() {return backupControllers;}
     public void setBackupControllers(List<IComputerClusterController> list) {backupControllers = list == null ? new ArrayList<IComputerClusterController>() : list;}
     public boolean isAllocated() {return allocated;}

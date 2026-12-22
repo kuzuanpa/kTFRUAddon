@@ -117,8 +117,11 @@ public class ControllerBase extends TileEntityBase10MultiBlockBase implements IR
                 clusterControllers.clear();
             }
         }
-        if(aTimer%CLUSTER_UPDATE_INTERVAL == 0) updateComputeParts();
-        if(cluster!=null && aTimer%CLUSTER_UPDATE_INTERVAL == 0)cluster.update();
+        if (aTimer % CLUSTER_UPDATE_INTERVAL == 0) {
+            if (getStateOnOff()) updateComputeParts();
+            else stopComputeParts();
+            if (cluster != null) cluster.update();
+        }
     }
 
     /**Only one controller of a cluster has to drive the update, the cluster itself skips duplicated calls in the same tick.**/
@@ -458,6 +461,8 @@ public class ControllerBase extends TileEntityBase10MultiBlockBase implements IR
 
     /**Releases whatever the parts hold, they must not keep consuming once this controller is out.**/
     protected void stopComputeParts() {
+        // Tiered arrays override updateProvidedComputePower: do not advertise stale output when stopped.
+        mProvidedAmount = 0L;
         if (!mPartsStarted) return;
         getComputeNodes().forEach(IComputePart::stop);
         mPartsStarted = false;

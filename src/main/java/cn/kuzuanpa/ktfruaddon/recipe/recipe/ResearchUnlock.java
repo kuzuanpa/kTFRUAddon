@@ -20,6 +20,8 @@ import cn.kuzuanpa.ktfruaddon.api.research.ResearchItemManager;
 import gregapi.util.ST;
 import net.minecraft.item.ItemStack;
 
+import java.util.Arrays;
+
 import static cn.kuzuanpa.ktfruaddon.ktfruaddon.MOD_DATA;
 import static gregapi.data.CS.ZL_FS;
 
@@ -28,7 +30,12 @@ public class ResearchUnlock {
         ResearchItemManager.data.get((byte)0).forEach((id,unlockList)-> {
             if(unlockList.isEmpty())return;
             ItemStack[] array = unlockList.stream().map(ItemType::getStack).distinct().toArray(ItemStack[]::new);
-            recipeMaps.ResearchUnlock.addFakeRecipe(false, ST.array(ST.make(MOD_DATA,"ktfru.item.research.0",0,id)), array, null, ZL_FS,ZL_FS, 0,0,0);
+            // The unlock page has twelve output slots; large structures can unlock more than one page.
+            int page = recipeMaps.ResearchUnlock.mOutputItemsCount;
+            for (int from = 0; from < array.length; from += page) {
+                recipeMaps.ResearchUnlock.addFakeRecipe(false, ST.array(ST.make(MOD_DATA,"ktfru.item.research.0",0,id)),
+                        Arrays.copyOfRange(array, from, Math.min(from + page, array.length)), null, ZL_FS, ZL_FS, 0, 0, 0);
+            }
         });
     }
 }

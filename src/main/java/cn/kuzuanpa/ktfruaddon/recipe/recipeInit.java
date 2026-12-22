@@ -30,6 +30,7 @@ public class recipeInit {
         SubquantumStructure.init();
         StrongMatterTheory.init();
         StrongMatterProduction.init();
+        ZeroPointEngineering.init();
         QuarkCoupling.init();
         OreProcessing.init();
         Chemistry.init();

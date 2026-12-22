@@ -18,6 +18,7 @@ import cn.kuzuanpa.ktfruaddon.api.code.ItemType;
 import cn.kuzuanpa.ktfruaddon.api.item.ItemList;
 import cn.kuzuanpa.ktfruaddon.api.material.matList;
 import cn.kuzuanpa.ktfruaddon.api.material.prefix.prefixList;
+import cn.kuzuanpa.ktfruaddon.api.recipe.ExtractionMode;
 import cn.kuzuanpa.ktfruaddon.api.research.ResearchProject;
 import cn.kuzuanpa.ktfruaddon.api.research.ResearchTree;
 import cn.kuzuanpa.ktfruaddon.api.research.task.*;
@@ -458,6 +459,7 @@ public class ResearchTrees {
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30058)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30059)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30060)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32020)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeBiologyT1.get(1)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeBiologyT2.get(1)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeBiologyT3.get(1)))
@@ -808,6 +810,7 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskEScope(OP.dustTiny.mat(MT.Nq_522,4)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30076)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30080)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30128)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30081)));
 
                     //Identify:测量本身就会破坏被测的量子态, 没有它量子设备连自己算错了都不知道
@@ -831,6 +834,7 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskEScope(OP.nugget.mat(matList.Ij.mat,32)))
                             .addTask(new ItemConsumeTaskSimple(ItemList.TechResearchData53.get(8)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30065)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32030)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeQuantumT1.get(1)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeQuantumT2.get(1)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeQuantumT3.get(1)))
@@ -938,6 +942,12 @@ public class ResearchTrees {
                             .addTask(new ComputeTask(ComputePower.Quantum, 16777216))
                             .addTask(new MiniGameCurrentControlTask(1024))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30069)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32035)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31080)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31081)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31082)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31083)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31084)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeSpacetimeT1.get(1)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeSpacetimeT2.get(1)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeSpacetimeT3.get(1)))
@@ -982,57 +992,86 @@ public class ResearchTrees {
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31123)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31124)));
 
-                    //研究对象从物质转向物质存在的背景本身
-                    ResearchProject todo015 = new ResearchProject(tree, "零点场论", "真空并非真正意义上的空无。研究真空涨落、零点能、场、真空结构、虚粒子与真空极化——过去你研究物质，现在你研究物质存在的背景本身", Items.paper, 0, 63)
+                    ResearchProject vacuumField = new ResearchProject(tree, "零点场论", "用强力物质板隔绝背景噪声，研究真空涨落。完成研究后装配真空结构干涉仪，用刻金箔和核尺度约束记录标定零点场参数，再用量金箔捕获真空样本。保留一份参数作为后续设备的基准。", Items.paper, 0, 63)
                             .setPos(4480, 70)
                             .addPrerequisite(todo014)
                             .addTask(new EnergyTask(TD.Energy.QU, 134217728, 1))
                             .addTask(new ComputeTask(ComputePower.Quantum, 134217728))
                             .addTask(new ComputeTask(ComputePower.Spacetime, 8388608))
-                            .addTask(new MiniGameIdentifyTask(1536));
+                            .addTask(new MiniGameIdentifyTask(1536))
+                            .addTask(new ItemConsumeTaskSimple(OP.plate.mat(matList.StrongMatter.mat, 1)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30092)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30093)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31135)));
 
-                    //能量来源近乎无限, 但真正的限制变成了控制能力
-                    ResearchProject todo016 = new ResearchProject(tree, "零点能量生成", "从真空中提取能量。但零点能不是免费电力：它需要极其复杂的场稳定与量子控制，需要镜银、量金、刻金与超级计算全力配合。能量来源近乎无限，不等于工业生产没有限制——真正的限制变成了控制能力", Items.paper, 0, 64)
+                    ResearchProject zeroPointEnergy = new ResearchProject(tree, "零点能量生成", "提交一份零点场参数和两个真空样本。用提取器给外部负载供能，先向进阶能源研究台的 TU 口接入金板档，再开始下一项研究。高档输出和复杂结构写入需要扩建时空算力。", Items.paper, 0, 64)
                             .setPos(4580, 70)
-                            .addPrerequisite(todo015)
+                            .addPrerequisite(vacuumField)
                             .addTask(new EnergyTask(TD.Energy.QU, 134217728, 1))
                             .addTask(new ComputeTask(ComputePower.Quantum, 536870912))
                             .addTask(new ComputeTask(ComputePower.Spacetime, 33554432))
-                            .addTask(new MiniGameCurrentControlTask(2048));
+                            .addTask(new MiniGameCurrentControlTask(2048))
+                            .addTask(new ItemConsumeTaskSimple(ItemList.VacuumFieldData.get(1)))
+                            .addTask(new ItemConsumeTaskSimple(ItemList.VacuumSample.get(2)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30094)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30095)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31136)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31128)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30070)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32031)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32036)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31085)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31086)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31087)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31088)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31089)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31090)));
 
-                    //代价用信息复杂度衡量: 后期的稀缺从矿石不够变成信息不够
-                    ResearchProject todo017 = new ResearchProject(tree, "零点物质生成", "建立能量到物质的工业体系，只使用能量制造原子、同位素、材料、复杂分子与特殊晶体。", Items.paper, 0, 65)
+                    ResearchProject zeroPointMatter = new ResearchProject(tree, "零点物质生成", "把金板档一整批提取的 TU 送到进阶能源研究台，并提交完批后的稳态提取记录。研究完成后用强力物质和真空样本制造零点物质。元素粉模板选择核种；碳、硅的晶格写入另需生物和时空算力。", Items.paper, 0, 65)
                             .setPos(4680, 70)
-                            .addPrerequisite(todo016)
+                            .addPrerequisite(zeroPointEnergy)
                             .addTask(new EnergyTask(TD.Energy.QU, 536870912, 1))
                             .addTask(new ComputeTask(ComputePower.Quantum, 536870912L))
                             .addTask(new ComputeTask(ComputePower.Spacetime, 134217728))
                             .addTask(new MiniGameFillTask(2048))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30070)));
-                    // TODO(Biology tree): complex structure writing will consume Biology compute from the independent tree.
+                            .addTask(new EnergyTask(TD.Energy.TU, ExtractionMode.GOLD.perBatch(), ExtractionMode.GOLD.packet))
+                            .addTask(new ItemConsumeTaskSimple(ItemList.ExtractionRecord.get(1)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30096)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30097)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31137)));
 
-                    //科学描述规则, 工程利用规则, 魔法操作规则, 三者在此统一
-                    ResearchProject todo018 = new ResearchProject(tree, "科魔统一理论", "所谓魔法从来没有违反物理规律，它只是直接调用现实底层自由度的一种技术。科学描述规则，工程利用规则，魔法操作规则，三者在此统一。于是出现全新的机器范式：规则编译器、因果控制器、现实场发生器、概念稳定器与物理规则接口——你不再只是制造物质，而开始制造能够改变物质行为的规则", Items.paper, 0, 66)
+                    ResearchProject ruleCompilation = new ResearchProject(tree, "科魔统一理论", "将两份写入完成的零点晶格交给研究物品台，研究可控的局部规则。规则编译器同时使用四种算力。以金锭为模板允许稀有金属置换，以钻石为模板提高晶格写入产量。规则只在对应的机器配方中生效。", Items.paper, 0, 66)
                             .setPos(4780, 70)
-                            .addPrerequisite(todo017)
+                            .addPrerequisite(zeroPointMatter)
                             .addTask(new EnergyTask(TD.Energy.QU, 536870912, 1))
                             .addTask(new ComputeTask(ComputePower.Quantum, 2147483648L))
                             .addTask(new ComputeTask(ComputePower.Spacetime, 2147483648L))
                             .addTask(new MiniGameIdentifyTask(4096))
-                            .addTask(new MiniGameCurrentControlTask(4096));
+                            .addTask(new MiniGameCurrentControlTask(4096))
+                            .addTask(new EnergyTask(TD.Energy.TU, 2 * ExtractionMode.GOLD.perBatch(), ExtractionMode.GOLD.packet))
+                            .addTask(new ItemConsumeTaskSimple(ItemList.ZeroPointLattice.get(2)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30098)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30110)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30111)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30112)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30113)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31129)));
 
-                    //资源, 能量, 制造, 物质, 信息全部自由: 你开始决定石头应该是什么
-                    ResearchProject todo019 = new ResearchProject(tree, "无尽", "能源可以无限，物质可以从场中生成，信息可以计算，那么还剩下什么限制？答案是物质本身。无尽物质不是无限金属，而是能够在不依赖外部资源输入的条件下维持自身结构、并无限延伸其可制造状态空间的终极存在。资源、能量、制造、物质、信息，全部自由。当你已经从长河中寻找到每一块石头，就该由你决定什么是石头", Items.paper, 0, 67)
+                    ResearchProject infinity = new ResearchProject(tree, "无尽", "分别提交等价置换与致密化模块，验证能否让规则随物质本身保持。无尽物质核心用强力物质、零点物质、真空样本和置换模块合成无尽锭。", Items.paper, 0, 67)
                             .setPos(4880, 70)
-                            .addPrerequisite(todo018)
+                            .addPrerequisite(ruleCompilation)
                             .addTask(new EnergyTask(TD.Energy.QU, 1073741824, 1))
                             .addTask(new ComputeTask(ComputePower.Normal, 4398046511104L))
                             .addTask(new ComputeTask(ComputePower.Quantum, 8589934592L))
                             .addTask(new ComputeTask(ComputePower.Spacetime, 17179869184L))
                             .addTask(new MiniGameFillTask(8192))
                             .addTask(new MiniGameIdentifyTask(8192))
-                            .addTask(new MiniGameCurrentControlTask(8192));
-                    // TODO(Biology tree): the endgame Biology requirement belongs to the independent tree.
+                            .addTask(new MiniGameCurrentControlTask(8192))
+                            .addTask(new EnergyTask(TD.Energy.TU, 2 * ExtractionMode.STRONG_MATTER.perBatch(), ExtractionMode.GOLD.packet))
+                            .addTask(new ItemConsumeTaskSimple(ItemList.ExchangeModule.get(1)))
+                            .addTask(new ItemConsumeTaskSimple(ItemList.PackingModule.get(1)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30125)))
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30127)));
                     return tree;
         }
         );

@@ -413,6 +413,9 @@ public class materialPreInit {
         matList.StrongMatter.registerC(22141,"StrongMatter","Strong Matter",16000,32000,77,107,139,255,null)
                 .setDensity(48.0)
                 .put(TD.ItemGenerator.DUSTS,TD.ItemGenerator.INGOTS,TD.ItemGenerator.PLATES,TD.Processing.SMITHABLE);
+        // Terminal product: no UUM or generic molten route.
+        matList.InfiniteMatter.registerC(22142,"InfiniteMatter","Infinite Matter",24000,32000,137,236,223,255,null)
+                .put(TD.ItemGenerator.INGOTS);
         //氟苯
         matList.Fluorobenzene.registerC(22133,"Fluorobenzene","Fluorobenzene",-41,85,220,235,245,130,"C"+NUM_SUB[6]+"H"+NUM_SUB[5]+"F")
                 .put(TD.ItemGenerator.LIQUID,TD.Properties.FLAMMABLE);

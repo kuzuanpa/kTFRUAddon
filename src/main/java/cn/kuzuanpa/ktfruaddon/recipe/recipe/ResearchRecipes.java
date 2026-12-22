@@ -107,19 +107,18 @@ public class ResearchRecipes {
         add(ktfru.getItem(30023),32768,  800, OP.blockPlate.mat(MT.Vibramantium, 4), gt.getItem(18025), ItemList.VibrateDetector.get(1), IL.Circuit_Master.get(2));
         add(ktfru.getItem(30058), 4096,  800, OP.plate.mat(MT.StainlessSteel, 4), IL.Sensor_EV.get(2), IL.Circuit_Elite.get(1), ktfru.getItem(32006), OP.wireFine.mat(MT.Graphene, 2));
         add(ktfru.getItem(30059),16384, 1200, OP.plate.mat(MT.StainlessSteel, 4), IL.Sensor_IV.get(2), IL.Emitter_IV.get(1), IL.Circuit_Master.get(2), ktfru.getItem(32005), OP.wireFine.mat(MT.Graphene, 2));
-        add(ktfru.getItem(30060),65536, 1600, OP.plateDouble.mat(MT.StainlessSteel, 2), IL.Sensor_LuV.get(4), IL.Emitter_LuV.get(2), IL.Circuit_Ultimate.get(4), ktfru.getItem(32005), OP.wireFine.mat(MT.Nq_522, 2));
+        add(ktfru.getItem(30060),65536, 1600, OP.plateDouble.mat(MT.StainlessSteel, 2), IL.Sensor_LuV.get(4), IL.Emitter_LuV.get(2), IL.Circuit_Ultimate.get(4), ktfru.getItem(32005), OP.wireFine.mat(MT.Nq, 2));
         add(ktfru.getItem(30119), 8192, 1200, ktfru.getItem(23004), OP.plateDouble.mat(MT.TungstenSteel, 4), IL.ROBOT_ARMS[5].get(2), IL.Circuit_Master.get(2), OP.wireFine.mat(MT.Pt, 8));
         add(ktfru.getItem(30120), 8192, 1200, OP.plateDouble.mat(MT.StainlessSteel, 4), ktfru.getItem(31200), IL.Circuit_Elite.get(3), IL.MOTORS[3].get(1));
         add(ktfru.getItem(30121),32768, 1800, OP.plateDouble.mat(MT.TungstenSteel, 4), ktfru.getItem(31200), IL.Circuit_Master.get(6), IL.MOTORS[4].get(1));
         add(ktfru.getItem(30065),32768, 2400, IL.Sensor_IV.get(2), IL.Circuit_Master.get(1), OP.plate.mat(MT.Nq_522, 2), ktfru.getItem(31066), OP.wireFine.mat(MT.Graphene, 2));
-        add(ktfru.getItem(30066),32768, 2400, IL.Sensor_LuV.get(2), IL.Emitter_LuV.get(1), OP.plate.mat(MT.Nq_522, 2), ktfru.getItem(31070), OP.wireFine.mat(MT.Nq_522, 2));
-        add(ktfru.getItem(30067),65536, 2400, IL.Sensor_LuV.get(4), IL.Emitter_LuV.get(2), OP.plateDouble.mat(MT.Nq_522, 2), ktfru.getItem(31074), OP.wireFine.mat(MT.Nq_522, 2));
-        add(ktfru.getItem(30068),65536, 2400, IL.Sensor_LuV.get(8), IL.Emitter_LuV.get(4), OP.plateDouble.mat(MT.Nq_522, 2), ktfru.getItem(31078), OP.wireFine.mat(MT.Nq_522, 2));
-        add(ktfru.getItem(30069),131072,2400, IL.Sensor_LuV.get(8), OP.plateDouble.mat(MT.Nq_522, 2), IL.Circuit_Ultimate.get(8), ktfru.getItem(31083), OP.wireFine.mat(MT.Nq_522, 2));
-        add(ktfru.getItem(30070),131072,2400, IL.Sensor_LuV.get(16), IL.Emitter_LuV.get(8), IL.Circuit_Ultimate.get(16), OP.plateDouble.mat(MT.Trinaquadalloy, 2), ktfru.getItem(31087), OP.wireFine.mat(MT.Nq_522, 2));
+        add(ktfru.getItem(30066),32768, 2400, IL.Sensor_LuV.get(2), IL.Emitter_LuV.get(1), OP.plate.mat(MT.Nq_522, 2), ktfru.getItem(31070), OP.wireFine.mat(MT.Nq, 2));
+        add(ktfru.getItem(30067),65536, 2400, IL.Sensor_LuV.get(4), IL.Emitter_LuV.get(2), OP.plateDouble.mat(MT.Nq_522, 2), ktfru.getItem(31074), OP.wireFine.mat(MT.Nq, 2));
+        add(ktfru.getItem(30068),65536, 2400, IL.Sensor_LuV.get(8), IL.Emitter_LuV.get(4), OP.plateDouble.mat(MT.Nq_522, 2), ktfru.getItem(31078), OP.wireFine.mat(MT.Nq, 2));
+        registerFieldComputing(ktfru);
         add(ktfru.getItem(30104),32768, 1600, OP.plateDouble.mat(MT.TungstenSteel, 4), IL.Circuit_Ultimate.get(3), OP.casingMachine.mat(MT.TungstenSteel, 1), IL.SENSORS[3].get(1));
         add(ktfru.getItem(30105),32768, 1600, OP.plateDouble.mat(MT.TungstenSteel, 4), IL.Circuit_Ultimate.get(3), OP.casingMachine.mat(MT.TungstenSteel, 1), IL.ROBOT_ARMS[5].get(2));
-        add(ktfru.getItem(30079),131072,2400, IL.Sensor_LuV.get(2), OP.plateDouble.mat(MT.Trinaquadalloy, 2), IL.Circuit_Ultimate.get(6), ktfru.getItem(32005), OP.wireFine.mat(MT.Nq_522, 2));
+        add(ktfru.getItem(30079),131072,2400, IL.Sensor_LuV.get(2), OP.plateDouble.mat(MT.Trinaquadalloy, 2), IL.Circuit_Ultimate.get(6), ktfru.getItem(32005), OP.wireFine.mat(MT.Nq, 2));
         add(ktfru.getItem(30073),32768, 1600, IL.Emitter_LuV.get(4), OP.plate.mat(matList.Ij.mat, 1), IL.Circuit_Ultimate.get(2), OP.casingMachine.mat(MT.Ir, 1));
         add(ktfru.getItem(30074),32768, 1600, IL.Emitter_LuV.get(4), prefixList.AbsolutelyPureDust.mat(matList.Ij.mat, 1), IL.Circuit_Ultimate.get(2), OP.casingMachine.mat(MT.Ir, 1));
 
@@ -149,6 +148,44 @@ public class ResearchRecipes {
         registerWirelessComputeNode(ItemList.WirelessComputeNodeSpacetimeT4.get(1), 5, IL.Circuit_Master  .get(2),16384);
 
         initAssembling();
+    }
+
+    private static void registerFieldComputing(MultiTileEntityRegistry r) {
+        add(r.getItem(30128), 32768, 1800, GTTileEntityRegistry.gregtech.getItem(10125, 2), r.getItem(31115, 2),
+                OP.plate.mat(matList.QuantumSilver.mat, 4), OP.casingMachine.mat(MT.Trinaquadalloy, 1), IL.Circuit_Ultimate.get(2));
+
+        // A board becomes an independently bound multiblock port, never a source of free capacity.
+        add(r.getItem(32020), 8192, 600, r.getItem(32013), ItemList.WirelessComputeNodeBiologyT4.get(2), r.getItem(31058));
+        add(r.getItem(32030), 32768, 800, r.getItem(32013), ItemList.WirelessComputeNodeQuantumT4.get(3), r.getItem(31068));
+        add(r.getItem(32031), 262144, 1200, r.getItem(32030, 2), r.getItem(31090, 2), ItemList.QuantumControlElement.get(2));
+        add(r.getItem(32035), 131072, 800, r.getItem(32013), ItemList.WirelessComputeNodeSpacetimeT2.get(1), r.getItem(31081));
+        add(r.getItem(32036), 262144, 1200, r.getItem(32035), ItemList.WirelessComputeNodeSpacetimeT4.get(1), r.getItem(31087));
+
+        // The frames and conduits are used by the thousand. Batch them; reserve etched references for the cores.
+        add(r.getItem(31080, 16), 32768, 200, OP.casingMachineDouble.mat(MT.Nq, 1), OP.plateDouble.mat(MT.Nq_522, 4),
+                OP.plate.mat(matList.Ij.mat, 4), IL.Circuit_Ultimate.get(2));
+        add(r.getItem(31081, 16), 32768, 200, OP.wireFine.mat(MT.Nq, 16), OP.foil.mat(matList.QuantumSilver.mat, 4),
+                OP.plate.mat(MT.Nq_522, 8), IL.Circuit_Ultimate.get(1));
+        add(r.getItem(31082, 8), 65536, 400, r.getItem(31081, 4), IL.Emitter_LuV.get(2), OP.plate.mat(matList.Ij.mat, 4),
+                prefixList.AbsolutelyPureDust.mat(MT.Nq_522, 2));
+        add(r.getItem(31083, 8), 131072, 800, r.getItem(31082, 2), OP.foil.mat(matList.EtchedGold.mat, 1),
+                r.getItem(31074, 4), ItemList.QuantumControlElement.get(2), IL.Circuit_Ultimate.get(4));
+        add(r.getItem(31084, 4), 131072, 800, r.getItem(31080, 8), r.getItem(31122, 2), IL.Emitter_LuV.get(4), IL.Sensor_LuV.get(2));
+        add(r.getItem(30069), 131072, 2400, IL.Sensor_LuV.get(8), OP.plate.mat(matList.EtchedGold.mat, 2),
+                IL.Circuit_Ultimate.get(8), r.getItem(31083), OP.wireFine.mat(MT.Nq, 8));
+
+        // The second tier reuses tooling from T1, but not its controller: the first array may stay online.
+        add(r.getItem(31085, 16), 65536, 240, OP.casingMachineDouble.mat(MT.Trinaquadalloy, 1), OP.plate.mat(MT.Nq_522, 8),
+                OP.plate.mat(matList.QuantumSilver.mat, 2), IL.Circuit_Ultimate.get(4));
+        add(r.getItem(31086, 16), 65536, 240, r.getItem(31081, 4), OP.plateDouble.mat(MT.Trinaquadalloy, 8),
+                OP.foil.mat(matList.QuantumSilver.mat, 4), IL.Circuit_Ultimate.get(2));
+        add(r.getItem(31087, 4), 524288, 1200, r.getItem(31083, 4), OP.plate.mat(matList.StrongMatter.mat, 1),
+                r.getItem(31123), ItemList.QuantumControlElement.get(4), IL.Circuit_Ultimate.get(8));
+        add(r.getItem(31088, 4), 262144, 800, r.getItem(31084), r.getItem(31085, 8), r.getItem(31122, 4), IL.Emitter_LuV.get(4));
+        add(r.getItem(31089, 4), 262144, 800, r.getItem(31086, 8), r.getItem(31082, 4), OP.foil.mat(matList.EtchedGold.mat, 1), IL.Sensor_LuV.get(4));
+        add(r.getItem(31090, 8), 131072, 400, r.getItem(31086, 4), r.getItem(31074, 2), OP.wireFine.mat(MT.Nq, 16), IL.Circuit_Ultimate.get(4));
+        add(r.getItem(30070), 524288, 2400, IL.Sensor_LuV.get(16), IL.Emitter_LuV.get(8), IL.Circuit_Ultimate.get(16),
+                OP.plateDouble.mat(MT.Trinaquadalloy, 2), r.getItem(31087), r.getItem(31090, 4));
     }
 
     // Selector circuits 1–4 distinguish normal, biology, quantum and spacetime nodes within each tier.

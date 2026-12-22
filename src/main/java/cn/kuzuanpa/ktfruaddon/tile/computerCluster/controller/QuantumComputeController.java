@@ -47,7 +47,8 @@ public abstract class QuantumComputeController extends ControllerBase {
         }
 
         boolean allStarted = IComputePart.tryStartForDemand(nodes, ComputePower.Normal, requiredNormalCompute);
-        mPartsStarted = true;
+        if (!allStarted) nodes.forEach(IComputePart::stop);
+        mPartsStarted = allStarted;
         setControllerState(allStarted ? STATE_NORMAL : STATE_ERROR);
         mProvidedAmount = allStarted ? quantumCompute : 0L;
     }
