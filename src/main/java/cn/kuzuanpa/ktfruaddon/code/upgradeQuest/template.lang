@@ -922,6 +922,10 @@ betterquesting.quest.AAAAAAAAAAAAAAAAAAAAIg.desc=tfr.quest34.desc
 betterquesting.quest.AAAAAAAAAAAAAAAAAAAAJg.name=tfr.quest38.name
 betterquesting.quest.AAAAAAAAAAAAAAAAAAAAJg.desc=tfr.quest38.desc
 
+# Quest: tfr.quest42.name
+betterquesting.quest.AAAAAAAAAAAAAAAAAAAAKg.name=tfr.quest42.name
+betterquesting.quest.AAAAAAAAAAAAAAAAAAAAKg.desc=tfr.quest42.desc
+
 # Quest: tfr.quest43.name
 betterquesting.quest.AAAAAAAAAAAAAAAAAAAAKw.name=tfr.quest43.name
 betterquesting.quest.AAAAAAAAAAAAAAAAAAAAKw.desc=tfr.quest43.desc
@@ -1239,10 +1243,6 @@ betterquesting.quest.AAAAAAAAAAAAAAAAAAADkA.desc=tfru.q221d
 betterquesting.quest.Y9Udo48MVc-ZOGk5wNGQXA.name=tfru.q521n
 betterquesting.quest.Y9Udo48MVc-ZOGk5wNGQXA.desc=tfru.q521d
 
-# Quest: tfru.q594n
-betterquesting.quest.Y_-MFufxRaG0G7MaVU8lbg.name=tfru.q594n
-betterquesting.quest.Y_-MFufxRaG0G7MaVU8lbg.desc=tfru.q594d
-
 # Quest: tfru.q398n
 betterquesting.quest.bPqCnZU3Ri2hVPVT7cNgdg.name=tfru.q398n
 betterquesting.quest.bPqCnZU3Ri2hVPVT7cNgdg.desc=tfru.q398d
@@ -1324,6 +1324,10 @@ betterquesting.quest.RzKGx5J_RDyElklmbg1JlQ.desc=tfru.q411d
 betterquesting.quest.TedO8HnISEmv61EimBiirw.name=tfru.q421n
 betterquesting.quest.TedO8HnISEmv61EimBiirw.desc=tfru.q421d
 
+# Quest: tfru.q339n
+betterquesting.quest.UTbt3nU3SvuqLJvQYkrRuQ.name=tfru.q339n
+betterquesting.quest.UTbt3nU3SvuqLJvQYkrRuQ.desc=tfru.q339d
+
 # Quest: tfru.q451n
 betterquesting.quest.UwFsFC_cQHaGl8S29cXLlQ.name=tfru.q451n
 betterquesting.quest.UwFsFC_cQHaGl8S29cXLlQ.desc=tfru.q451d
@@ -1364,6 +1368,10 @@ betterquesting.quest.aCFjMz8AVquw8naIQzdcGA.desc=tfru.q513d
 betterquesting.quest.auY6DKmlRICadhnQNPdUng.name=tfru.q449n
 betterquesting.quest.auY6DKmlRICadhnQNPdUng.desc=tfru.q449d
 
+# Quest: tfru.q550n
+betterquesting.quest.c05EEltHTM2kPCD6csxRhg.name=tfru.q550n
+betterquesting.quest.c05EEltHTM2kPCD6csxRhg.desc=tfru.q550d
+
 # Quest: tfru.q414n
 betterquesting.quest.c4Rs1O9fSY6YI7s2uj7PiA.name=tfru.q414n
 betterquesting.quest.c4Rs1O9fSY6YI7s2uj7PiA.desc=tfru.q414d
@@ -1371,6 +1379,10 @@ betterquesting.quest.c4Rs1O9fSY6YI7s2uj7PiA.desc=tfru.q414d
 # Quest: tfru.q588n
 betterquesting.quest.eEbLyX18TdumnavbJHnJQQ.name=tfru.q588n
 betterquesting.quest.eEbLyX18TdumnavbJHnJQQ.desc=tfru.q588d
+
+# Quest: tfru.q340n
+betterquesting.quest.ewBwp_KjSle20Lt94olfVw.name=tfru.q340n
+betterquesting.quest.ewBwp_KjSle20Lt94olfVw.desc=tfru.q340d
 
 # Quest: tfru.q335n
 betterquesting.quest.hINTTUTxQKyNzfVlve3Arw.name=tfru.q335n
@@ -1380,9 +1392,17 @@ betterquesting.quest.hINTTUTxQKyNzfVlve3Arw.desc=tfru.q335d
 betterquesting.quest.hYrcJfWTRf6sbUWxJhGK-w.name=tfru.q341n
 betterquesting.quest.hYrcJfWTRf6sbUWxJhGK-w.desc=tfru.q341d
 
+# Quest: tfru.q338n
+betterquesting.quest.hgViNXmPSYyBCfO1ThNHhA.name=tfru.q338n
+betterquesting.quest.hgViNXmPSYyBCfO1ThNHhA.desc=tfru.q338d
+
 # Quest: tfru.q415n
 betterquesting.quest.iY8hQOF7Stq827AA3-K4hQ.name=tfru.q415n
 betterquesting.quest.iY8hQOF7Stq827AA3-K4hQ.desc=tfru.q415d
+
+# Quest: tfru.q525n
+betterquesting.quest.k1NpQR_CTHW4segVh0Uh8Q.name=tfru.q525n
+betterquesting.quest.k1NpQR_CTHW4segVh0Uh8Q.desc=tfru.q525d
 
 # Quest: tfru.q584n
 betterquesting.quest.kLatqVh5TxiY15gtEdg8Eg.name=tfru.q584n
@@ -1404,6 +1424,10 @@ betterquesting.quest.owk0DJmEQfirLX2WGGCwWw.desc=tfru.q416d
 betterquesting.quest.rUDW4ukQSmKYDp22nF6SvA.name=tfru.q582n
 betterquesting.quest.rUDW4ukQSmKYDp22nF6SvA.desc=tfru.q582d
 
+# Quest: tfru.q542n
+betterquesting.quest.sN2U4rIoRBWlGzIa1CtF9A.name=tfru.q542n
+betterquesting.quest.sN2U4rIoRBWlGzIa1CtF9A.desc=tfru.q542d
+
 # Quest: tfru.q378n
 betterquesting.quest.tZFWD30HREmuO6v97Uzxnw.name=tfru.q378n
 betterquesting.quest.tZFWD30HREmuO6v97Uzxnw.desc=tfru.q378d
@@ -1420,10 +1444,6 @@ betterquesting.quest.uWhtihJzXCyUB4Jb8v0loQ.desc=tfru.q524d
 betterquesting.quest.vq9mTtQeQMmr3CTTYhAC-Q.name=tfru.q420n
 betterquesting.quest.vq9mTtQeQMmr3CTTYhAC-Q.desc=tfru.q420d
 
-
-# Quest: tfru.q525n
-betterquesting.quest.k1NpQR_CTHW4segVh0Uh8Q.name=tfru.q525n
-betterquesting.quest.k1NpQR_CTHW4segVh0Uh8Q.desc=tfru.q525d
 
 ## Quest Line: tfru.l5n
 betterquesting.questline.AAAAAAAAAAAAAAAAAAAABw.name=tfru.l5n
@@ -1477,6 +1497,14 @@ betterquesting.quest.AAAAAAAAAAAAAAAAAAACng.desc=tfr.quest670.desc
 betterquesting.quest.AqCUvcjmR_2LU02DsTNiCg.name=tfru.q428n
 betterquesting.quest.AqCUvcjmR_2LU02DsTNiCg.desc=tfru.q428d
 
+# Quest: tfru.q602n
+betterquesting.quest.CFr6FgcMVwuE23kwIDMK8A.name=tfru.q602n
+betterquesting.quest.CFr6FgcMVwuE23kwIDMK8A.desc=tfru.q602d
+
+# Quest: tfru.q603n
+betterquesting.quest.Cli_MprEXbuceKAwhkKZdA.name=tfru.q603n
+betterquesting.quest.Cli_MprEXbuceKAwhkKZdA.desc=tfru.q603d
+
 # Quest: tfru.q432n
 betterquesting.quest.DxlYXlMlSdKVPTfdbc-d2w.name=tfru.q432n
 betterquesting.quest.DxlYXlMlSdKVPTfdbc-d2w.desc=tfru.q432d
@@ -1484,6 +1512,10 @@ betterquesting.quest.DxlYXlMlSdKVPTfdbc-d2w.desc=tfru.q432d
 # Quest: tfru.q433n
 betterquesting.quest.ETBTDURsQZmLMJ7PTWynRA.name=tfru.q433n
 betterquesting.quest.ETBTDURsQZmLMJ7PTWynRA.desc=tfru.q433d
+
+# Quest: tfru.q605n
+betterquesting.quest.GXVMZ9tcWP-3UzUOixH4AA.name=tfru.q605n
+betterquesting.quest.GXVMZ9tcWP-3UzUOixH4AA.desc=tfru.q605d
 
 # Quest: tfru.q383n
 betterquesting.quest.Gerl1YZaQNOgBUaoKTXizw.name=tfru.q383n
@@ -1496,6 +1528,10 @@ betterquesting.quest.GzYmF_lITAW1SXwheYXisA.desc=tfru.q476d
 # Quest: tfru.q381n
 betterquesting.quest.IwKyfiWuRrON_yzOhLqabw.name=tfru.q381n
 betterquesting.quest.IwKyfiWuRrON_yzOhLqabw.desc=tfru.q381d
+
+# Quest: tfru.q607n
+betterquesting.quest.J4WlvuLBUVeU2-D8uKGfMA.name=tfru.q607n
+betterquesting.quest.J4WlvuLBUVeU2-D8uKGfMA.desc=tfru.q607d
 
 # Quest: tfru.q379n
 betterquesting.quest.KbN4O0KPS36OTRM0apAOLA.name=tfru.q379n
@@ -1517,6 +1553,10 @@ betterquesting.quest.SA5p7vdDS3qY4CtnmiAsLw.desc=tfru.q454d
 betterquesting.quest.UOWpFpnhQ3OQTABSQeeOPg.name=tfru.q431n
 betterquesting.quest.UOWpFpnhQ3OQTABSQeeOPg.desc=tfru.q431d
 
+# Quest: tfru.q608n
+betterquesting.quest.VX5dOKGqVxGhJ_CGZWkn4g.name=tfru.q608n
+betterquesting.quest.VX5dOKGqVxGhJ_CGZWkn4g.desc=tfru.q608d
+
 # Quest: tfru.q516n
 betterquesting.quest.W2tErH3NWieCbH5d3vLwaQ.name=tfru.q516n
 betterquesting.quest.W2tErH3NWieCbH5d3vLwaQ.desc=tfru.q516d
@@ -1524,6 +1564,10 @@ betterquesting.quest.W2tErH3NWieCbH5d3vLwaQ.desc=tfru.q516d
 # Quest: tfru.q453n
 betterquesting.quest.XCQ24D2SXX66dmYrkotDMw.name=tfru.q453n
 betterquesting.quest.XCQ24D2SXX66dmYrkotDMw.desc=tfru.q453d
+
+# Quest: tfru.q601n
+betterquesting.quest.YKPJ0GyXXouwnL6ImC3Uww.name=tfru.q601n
+betterquesting.quest.YKPJ0GyXXouwnL6ImC3Uww.desc=tfru.q601d
 
 # Quest: tfru.q427n
 betterquesting.quest.YXeMplYQRB2y2975mf9nKA.name=tfru.q427n
@@ -1553,10 +1597,13 @@ betterquesting.quest.ibuTB_qzRVuJGY0SdqOYcA.desc=tfru.q477d
 betterquesting.quest.kSf7lM20S_SNDOR3GrFN9g.name=tfru.q436n
 betterquesting.quest.kSf7lM20S_SNDOR3GrFN9g.desc=tfru.q436d
 
+# Quest: tfru.q606n
+betterquesting.quest.mKAawu9TVsGgCDt8vZXfvg.name=tfru.q606n
+betterquesting.quest.mKAawu9TVsGgCDt8vZXfvg.desc=tfru.q606d
 
-## Quest Line: tfru.l6n
-betterquesting.questline.oTEBb00JTfKdEBOR3vBtEg.name=tfru.l6n
-betterquesting.questline.oTEBb00JTfKdEBOR3vBtEg.desc=tfru.l6d
+# Quest: tfru.q604n
+betterquesting.quest.xEOrcruPWVyu29thZQxS2A.name=tfru.q604n
+betterquesting.quest.xEOrcruPWVyu29thZQxS2A.desc=tfru.q604d
 
 
 ## Quest Line: tfr.line20.name
@@ -2275,10 +2322,6 @@ betterquesting.quest.AAAAAAAAAAAAAAAAAAACBQ.desc=tfr.quest517.desc
 betterquesting.quest.AAAAAAAAAAAAAAAAAAACBg.name=tfr.quest518.name
 betterquesting.quest.AAAAAAAAAAAAAAAAAAACBg.desc=tfr.quest518.desc
 
-# Quest: tfr.quest519.name
-betterquesting.quest.AAAAAAAAAAAAAAAAAAACBw.name=tfr.quest519.name
-betterquesting.quest.AAAAAAAAAAAAAAAAAAACBw.desc=tfr.quest519.desc
-
 
 ## Quest Line: tfr.line10.name
 betterquesting.questline.AAAAAAAAAAAAAAAAAAAACg.name=tfr.line10.name
@@ -2689,10 +2732,6 @@ betterquesting.quest.AAAAAAAAAAAAAAAAAAABgA.desc=tfr.quest384.desc
 # Quest: tfr.quest388.name
 betterquesting.quest.AAAAAAAAAAAAAAAAAAABhA.name=tfr.quest388.name
 betterquesting.quest.AAAAAAAAAAAAAAAAAAABhA.desc=tfr.quest388.desc
-
-# Quest: tfr.quest390.name
-betterquesting.quest.AAAAAAAAAAAAAAAAAAABhg.name=tfr.quest390.name
-betterquesting.quest.AAAAAAAAAAAAAAAAAAABhg.desc=tfr.quest390.desc
 
 # Quest: tfru.q81n
 betterquesting.quest.AAAAAAAAAAAAAAAAAAABjw.name=tfru.q81n
@@ -3144,6 +3183,10 @@ betterquesting.quest.AAAAAAAAAAAAAAAAAAACJw.desc=tfr.quest551.desc
 betterquesting.quest.AAAAAAAAAAAAAAAAAAADjg.name=tfru.q555n
 betterquesting.quest.AAAAAAAAAAAAAAAAAAADjg.desc=tfru.q555d
 
+# Quest: tfru.q544n
+betterquesting.quest.HpaTd5KuS8y1QDRZ4Zh2TA.name=tfru.q544n
+betterquesting.quest.HpaTd5KuS8y1QDRZ4Zh2TA.desc=tfru.q544d
+
 # Quest: tfru.q519n
 betterquesting.quest.XUEuwq8ZV0-c0PkJMsQbgQ.name=tfru.q519n
 betterquesting.quest.XUEuwq8ZV0-c0PkJMsQbgQ.desc=tfru.q519d
@@ -3152,10 +3195,6 @@ betterquesting.quest.XUEuwq8ZV0-c0PkJMsQbgQ.desc=tfru.q519d
 betterquesting.quest.iDadcjd-SNqPXMHEpBK-8w.name=tfru.q306n
 betterquesting.quest.iDadcjd-SNqPXMHEpBK-8w.desc=tfru.q306d
 
-
-# Quest: tfru.q544n
-betterquesting.quest.HpaTd5KuS8y1QDRZ4Zh2TA.name=tfru.q544n
-betterquesting.quest.HpaTd5KuS8y1QDRZ4Zh2TA.desc=tfru.q544d
 
 ## Quest Line: tfru.l2n
 betterquesting.questline.Mh_NrUeMTxugp0XrI7Gg0w.name=tfru.l2n
@@ -3216,6 +3255,10 @@ betterquesting.quest.AAAAAAAAAAAAAAAAAAADiQ.desc=tfru.q175d
 # Quest: tfru.q253n
 betterquesting.quest.AAAAAAAAAAAAAAAAAAADig.name=tfru.q253n
 betterquesting.quest.AAAAAAAAAAAAAAAAAAADig.desc=tfru.q253d
+
+# Quest: tfru.q543n
+betterquesting.quest.BaTYlUh7SwC6d8W5MPPzMw.name=tfru.q543n
+betterquesting.quest.BaTYlUh7SwC6d8W5MPPzMw.desc=tfru.q543d
 
 # Quest: tfru.q279n
 betterquesting.quest.CqGz7lUlSG2o3LcaOJxJQA.name=tfru.q279n
@@ -3325,6 +3368,10 @@ betterquesting.quest.mqeLOqJrQxy7jn_wySs-yQ.desc=tfru.q275d
 betterquesting.quest.nBpmxOG8TpegKakeI-Q9jg.name=tfru.q258n
 betterquesting.quest.nBpmxOG8TpegKakeI-Q9jg.desc=tfru.q258d
 
+# Quest: tfru.q541n
+betterquesting.quest.qYIz7TifQUiSjhiFowUQiA.name=tfru.q541n
+betterquesting.quest.qYIz7TifQUiSjhiFowUQiA.desc=tfru.q541d
+
 # Quest: tfru.q276n
 betterquesting.quest.qbxxuaAUQBy10Duu1cK3Kg.name=tfru.q276n
 betterquesting.quest.qbxxuaAUQBy10Duu1cK3Kg.desc=tfru.q276d
@@ -3353,14 +3400,6 @@ betterquesting.quest.yK0ufRTdRf-94TvvxT2Hnw.desc=tfru.q259d
 betterquesting.quest.yy3Nar60SSO5WK99b4B8og.name=tfru.q303n
 betterquesting.quest.yy3Nar60SSO5WK99b4B8og.desc=tfru.q303d
 
-
-# Quest: tfru.q541n
-betterquesting.quest.qYIz7TifQUiSjhiFowUQiA.name=tfru.q541n
-betterquesting.quest.qYIz7TifQUiSjhiFowUQiA.desc=tfru.q541d
-
-# Quest: tfru.q543n
-betterquesting.quest.BaTYlUh7SwC6d8W5MPPzMw.name=tfru.q543n
-betterquesting.quest.BaTYlUh7SwC6d8W5MPPzMw.desc=tfru.q543d
 
 ## Quest Line: tfr.line11.name
 betterquesting.questline.AAAAAAAAAAAAAAAAAAAACw.name=tfr.line11.name
@@ -3458,6 +3497,10 @@ betterquesting.quest.AAAAAAAAAAAAAAAAAAADVw.desc=tfru.q136d
 betterquesting.quest.AAAAAAAAAAAAAAAAAAADWA.name=tfru.q137n
 betterquesting.quest.AAAAAAAAAAAAAAAAAAADWA.desc=tfru.q137d
 
+# Quest: tfru.q531n
+betterquesting.quest.L1ggzSXCSXC46zCU0k8_SA.name=tfru.q531n
+betterquesting.quest.L1ggzSXCSXC46zCU0k8_SA.desc=tfru.q531d
+
 # Quest: tfru.q225n
 betterquesting.quest.LmgC58v6TkOE3CJpxuUxiA.name=tfru.q225n
 betterquesting.quest.LmgC58v6TkOE3CJpxuUxiA.desc=tfru.q225d
@@ -3465,6 +3508,10 @@ betterquesting.quest.LmgC58v6TkOE3CJpxuUxiA.desc=tfru.q225d
 # Quest: tfru.q243n
 betterquesting.quest.ZJRQnOliSiqYyd3sFTw6MQ.name=tfru.q243n
 betterquesting.quest.ZJRQnOliSiqYyd3sFTw6MQ.desc=tfru.q243d
+
+# Quest: tfru.q530n
+betterquesting.quest.m7bD9-x2SECXQVBA_HHTXg.name=tfru.q530n
+betterquesting.quest.m7bD9-x2SECXQVBA_HHTXg.desc=tfru.q530d
 
 # Quest: tfru.q242n
 betterquesting.quest.oETLC4OqSnuXemk2EZAL3w.name=tfru.q242n
@@ -3479,17 +3526,17 @@ betterquesting.quest.z1xdFZ1ESWKXOYN09R9dEw.name=tfru.q128n
 betterquesting.quest.z1xdFZ1ESWKXOYN09R9dEw.desc=tfru.q128d
 
 
-# Quest: tfru.q530n
-betterquesting.quest.m7bD9-x2SECXQVBA_HHTXg.name=tfru.q530n
-betterquesting.quest.m7bD9-x2SECXQVBA_HHTXg.desc=tfru.q530d
-
-# Quest: tfru.q531n
-betterquesting.quest.L1ggzSXCSXC46zCU0k8_SA.name=tfru.q531n
-betterquesting.quest.L1ggzSXCSXC46zCU0k8_SA.desc=tfru.q531d
-
 ## Quest Line: tfr.line4.name
 betterquesting.questline.AAAAAAAAAAAAAAAAAAAABA.name=tfr.line4.name
 betterquesting.questline.AAAAAAAAAAAAAAAAAAAABA.desc=tfr.line4.desc
+
+# Quest: tfru.q441n
+betterquesting.quest.-i7WhdzlTzC44eFig8Vp6g.name=tfru.q441n
+betterquesting.quest.-i7WhdzlTzC44eFig8Vp6g.desc=tfru.q441d
+
+# Quest: tfru.q482n
+betterquesting.quest.0Hz3-midW5OaqBEbk-vauQ.name=tfru.q482n
+betterquesting.quest.0Hz3-midW5OaqBEbk-vauQ.desc=tfru.q482d
 
 # Quest: tfru.q167n
 betterquesting.quest.4lx3e8j_SjurBIn8HtDGjg.name=tfru.q167n
@@ -3506,6 +3553,10 @@ betterquesting.quest.5xI-OjCrR2Kq2lT3kskNUg.desc=tfru.q336d
 # Quest: tfru.q445n
 betterquesting.quest.67Ag730ISKagg3ftitChkA.name=tfru.q445n
 betterquesting.quest.67Ag730ISKagg3ftitChkA.desc=tfru.q445d
+
+# Quest: tfru.q484n
+betterquesting.quest.6gLtxZyKW2ygQwQ8-S0q8Q.name=tfru.q484n
+betterquesting.quest.6gLtxZyKW2ygQwQ8-S0q8Q.desc=tfru.q484d
 
 # Quest: tfru.q490n
 betterquesting.quest.7KawtNm7SH6N9AynpimAzA.name=tfru.q490n
@@ -3667,17 +3718,41 @@ betterquesting.quest.BV_5U-hLXwazgBK2czDA8Q.desc=tfru.q494d
 betterquesting.quest.C4XWn0WeVYquMPVHyHRK2A.name=tfru.q493n
 betterquesting.quest.C4XWn0WeVYquMPVHyHRK2A.desc=tfru.q493d
 
+# Quest: tfru.q518n
+betterquesting.quest.GRNwdzWKXMyxzGPTcKC2YA.name=tfru.q518n
+betterquesting.quest.GRNwdzWKXMyxzGPTcKC2YA.desc=tfru.q518d
+
 # Quest: tfru.q492n
 betterquesting.quest.HdAA2pCqXc-vFLTSYTejtQ.name=tfru.q492n
 betterquesting.quest.HdAA2pCqXc-vFLTSYTejtQ.desc=tfru.q492d
+
+# Quest: tfru.q487n
+betterquesting.quest.I1XIjT2SUIesH2orPKeIIg.name=tfru.q487n
+betterquesting.quest.I1XIjT2SUIesH2orPKeIIg.desc=tfru.q487d
 
 # Quest: tfru.q170n
 betterquesting.quest.PfkRf6SHQJG6zAjiRvVTdg.name=tfru.q170n
 betterquesting.quest.PfkRf6SHQJG6zAjiRvVTdg.desc=tfru.q170d
 
+# Quest: tfru.q486n
+betterquesting.quest.QeptLx7rWBuR4odBQaa7SQ.name=tfru.q486n
+betterquesting.quest.QeptLx7rWBuR4odBQaa7SQ.desc=tfru.q486d
+
+# Quest: tfru.q478n
+betterquesting.quest.SyczGlQAQRyGgOb4v8bJSQ.name=tfru.q478n
+betterquesting.quest.SyczGlQAQRyGgOb4v8bJSQ.desc=tfru.q478d
+
 # Quest: tfru.q500n
 betterquesting.quest.ThZTS_B-W4uGf3C31kyuJA.name=tfru.q500n
 betterquesting.quest.ThZTS_B-W4uGf3C31kyuJA.desc=tfru.q500d
+
+# Quest: tfru.q464n
+betterquesting.quest.V2sbfasiQjuSPr79ZVRmIQ.name=tfru.q464n
+betterquesting.quest.V2sbfasiQjuSPr79ZVRmIQ.desc=tfru.q464d
+
+# Quest: tfru.q514n
+betterquesting.quest.XUSjCOeNXnC0UyMLgdkQAg.name=tfru.q514n
+betterquesting.quest.XUSjCOeNXnC0UyMLgdkQAg.desc=tfru.q514d
 
 # Quest: tfru.q171n
 betterquesting.quest.Z6pgMNHvRXeKf6dOe-We5g.name=tfru.q171n
@@ -3686,6 +3761,18 @@ betterquesting.quest.Z6pgMNHvRXeKf6dOe-We5g.desc=tfru.q171d
 # Quest: tfru.q489n
 betterquesting.quest.Zn_5dH-CXNOYej-sOYio4w.name=tfru.q489n
 betterquesting.quest.Zn_5dH-CXNOYej-sOYio4w.desc=tfru.q489d
+
+# Quest: tfru.q425n
+betterquesting.quest.cGkDDMxVRM-s3YXgooYurg.name=tfru.q425n
+betterquesting.quest.cGkDDMxVRM-s3YXgooYurg.desc=tfru.q425d
+
+# Quest: tfru.q517n
+betterquesting.quest.efTIZk49UOGX65LJ-ckCoA.name=tfru.q517n
+betterquesting.quest.efTIZk49UOGX65LJ-ckCoA.desc=tfru.q517d
+
+# Quest: tfru.q430n
+betterquesting.quest.fvpqX6njSI6TLKWFYQO7wg.name=tfru.q430n
+betterquesting.quest.fvpqX6njSI6TLKWFYQO7wg.desc=tfru.q430d
 
 # Quest: tfru.q495n
 betterquesting.quest.hj5cQkUtUg-j3a7cU7RGqA.name=tfru.q495n
@@ -3707,6 +3794,18 @@ betterquesting.quest.ndZbYZO0XCKHwCokh0vTgQ.desc=tfru.q498d
 betterquesting.quest.nssBhj-wWSGxx26v_xMfOg.name=tfru.q491n
 betterquesting.quest.nssBhj-wWSGxx26v_xMfOg.desc=tfru.q491d
 
+# Quest: tfru.q485n
+betterquesting.quest.wI9JIFkIUwG4ApU7MuI72A.name=tfru.q485n
+betterquesting.quest.wI9JIFkIUwG4ApU7MuI72A.desc=tfru.q485d
+
+# Quest: tfru.q623n
+betterquesting.quest.bDI1n_hjQNuaQkaUKyP9Nw.name=tfru.q623n
+betterquesting.quest.bDI1n_hjQNuaQkaUKyP9Nw.desc=tfru.q623d
+
+# Quest: tfru.q488n
+betterquesting.quest.x9vk3SkdVXGfDaD_XrbsPA.name=tfru.q488n
+betterquesting.quest.x9vk3SkdVXGfDaD_XrbsPA.desc=tfru.q488d
+
 # Quest: tfru.q169n
 betterquesting.quest.yC1qenasQtW2i3EZMZbYpQ.name=tfru.q169n
 betterquesting.quest.yC1qenasQtW2i3EZMZbYpQ.desc=tfru.q169d
@@ -3715,69 +3814,13 @@ betterquesting.quest.yC1qenasQtW2i3EZMZbYpQ.desc=tfru.q169d
 betterquesting.quest.yMESgoqoRpyYpoeZIJlbSA.name=tfru.q166n
 betterquesting.quest.yMESgoqoRpyYpoeZIJlbSA.desc=tfru.q166d
 
-# Quest: tfru.q509n
-betterquesting.quest.zXbb3iaoXk-FVt5UpTzB1Q.name=tfru.q509n
-betterquesting.quest.zXbb3iaoXk-FVt5UpTzB1Q.desc=tfru.q509d
-
-# Quest: tfru.q441n
-betterquesting.quest.-i7WhdzlTzC44eFig8Vp6g.name=tfru.q441n
-betterquesting.quest.-i7WhdzlTzC44eFig8Vp6g.desc=tfru.q441d
-
-# Quest: tfru.q482n
-betterquesting.quest.0Hz3-midW5OaqBEbk-vauQ.name=tfru.q482n
-betterquesting.quest.0Hz3-midW5OaqBEbk-vauQ.desc=tfru.q482d
-
-# Quest: tfru.q484n
-betterquesting.quest.6gLtxZyKW2ygQwQ8-S0q8Q.name=tfru.q484n
-betterquesting.quest.6gLtxZyKW2ygQwQ8-S0q8Q.desc=tfru.q484d
-
-# Quest: tfru.q518n
-betterquesting.quest.GRNwdzWKXMyxzGPTcKC2YA.name=tfru.q518n
-betterquesting.quest.GRNwdzWKXMyxzGPTcKC2YA.desc=tfru.q518d
-
-# Quest: tfru.q487n
-betterquesting.quest.I1XIjT2SUIesH2orPKeIIg.name=tfru.q487n
-betterquesting.quest.I1XIjT2SUIesH2orPKeIIg.desc=tfru.q487d
-
-# Quest: tfru.q486n
-betterquesting.quest.QeptLx7rWBuR4odBQaa7SQ.name=tfru.q486n
-betterquesting.quest.QeptLx7rWBuR4odBQaa7SQ.desc=tfru.q486d
-
-# Quest: tfru.q517n
-betterquesting.quest.efTIZk49UOGX65LJ-ckCoA.name=tfru.q517n
-betterquesting.quest.efTIZk49UOGX65LJ-ckCoA.desc=tfru.q517d
-
-# Quest: tfru.q485n
-betterquesting.quest.wI9JIFkIUwG4ApU7MuI72A.name=tfru.q485n
-betterquesting.quest.wI9JIFkIUwG4ApU7MuI72A.desc=tfru.q485d
-
-# Quest: tfru.q488n
-betterquesting.quest.x9vk3SkdVXGfDaD_XrbsPA.name=tfru.q488n
-betterquesting.quest.x9vk3SkdVXGfDaD_XrbsPA.desc=tfru.q488d
-
 # Quest: tfru.q442n
 betterquesting.quest.zNr6r8XVXJW6eE2wwg1Ccw.name=tfru.q442n
 betterquesting.quest.zNr6r8XVXJW6eE2wwg1Ccw.desc=tfru.q442d
 
-# Quest: tfru.q478n
-betterquesting.quest.SyczGlQAQRyGgOb4v8bJSQ.name=tfru.q478n
-betterquesting.quest.SyczGlQAQRyGgOb4v8bJSQ.desc=tfru.q478d
-
-# Quest: tfru.q464n
-betterquesting.quest.V2sbfasiQjuSPr79ZVRmIQ.name=tfru.q464n
-betterquesting.quest.V2sbfasiQjuSPr79ZVRmIQ.desc=tfru.q464d
-
-# Quest: tfru.q514n
-betterquesting.quest.XUSjCOeNXnC0UyMLgdkQAg.name=tfru.q514n
-betterquesting.quest.XUSjCOeNXnC0UyMLgdkQAg.desc=tfru.q514d
-
-# Quest: tfru.q425n
-betterquesting.quest.cGkDDMxVRM-s3YXgooYurg.name=tfru.q425n
-betterquesting.quest.cGkDDMxVRM-s3YXgooYurg.desc=tfru.q425d
-
-# Quest: tfru.q430n
-betterquesting.quest.fvpqX6njSI6TLKWFYQO7wg.name=tfru.q430n
-betterquesting.quest.fvpqX6njSI6TLKWFYQO7wg.desc=tfru.q430d
+# Quest: tfru.q509n
+betterquesting.quest.zXbb3iaoXk-FVt5UpTzB1Q.name=tfru.q509n
+betterquesting.quest.zXbb3iaoXk-FVt5UpTzB1Q.desc=tfru.q509d
 
 
 ## Quest Line: tfr.line6.name
@@ -4240,10 +4283,6 @@ betterquesting.quest.AAAAAAAAAAAAAAAAAAAC2w.desc=tfru.q39d
 betterquesting.quest.AAAAAAAAAAAAAAAAAAAC3A.name=tfru.q40n
 betterquesting.quest.AAAAAAAAAAAAAAAAAAAC3A.desc=tfru.q40d
 
-# Quest: tfru.q23n
-betterquesting.quest.AAAAAAAAAAAAAAAAAAAC3Q.name=tfru.q23n
-betterquesting.quest.AAAAAAAAAAAAAAAAAAAC3Q.desc=tfru.q23d
-
 # Quest: tfru.q16n
 betterquesting.quest.AAAAAAAAAAAAAAAAAAAC3g.name=tfru.q16n
 betterquesting.quest.AAAAAAAAAAAAAAAAAAAC3g.desc=tfru.q16d
@@ -4347,6 +4386,62 @@ betterquesting.quest.AAAAAAAAAAAAAAAAAAACzg.desc=tfru.q5d
 # Quest: tfru.q41n
 betterquesting.quest.AAAAAAAAAAAAAAAAAAACzw.name=tfru.q41n
 betterquesting.quest.AAAAAAAAAAAAAAAAAAACzw.desc=tfru.q41d
+
+# Quest: tfru.q609n
+betterquesting.quest.E_25bJdeU9i35z6bj81sRw.name=tfru.q609n
+betterquesting.quest.E_25bJdeU9i35z6bj81sRw.desc=tfru.q609d
+
+# Quest: tfru.q612n
+betterquesting.quest.GtClzd_FWvqJz1MG3GgPJg.name=tfru.q612n
+betterquesting.quest.GtClzd_FWvqJz1MG3GgPJg.desc=tfru.q612d
+
+# Quest: tfru.q610n
+betterquesting.quest.J1loQwKWXyC2qIIZMEWSwA.name=tfru.q610n
+betterquesting.quest.J1loQwKWXyC2qIIZMEWSwA.desc=tfru.q610d
+
+# Quest: tfru.q611n
+betterquesting.quest.NyKQnfSuU2aPsVVZnJy5yQ.name=tfru.q611n
+betterquesting.quest.NyKQnfSuU2aPsVVZnJy5yQ.desc=tfru.q611d
+
+# Quest: tfru.q614n
+betterquesting.quest.S-S0Zp43V5qyIHE7xoDHow.name=tfru.q614n
+betterquesting.quest.S-S0Zp43V5qyIHE7xoDHow.desc=tfru.q614d
+
+# Quest: tfru.q616n
+betterquesting.quest.UdLo1nK_Vvq0IDLLmA2URw.name=tfru.q616n
+betterquesting.quest.UdLo1nK_Vvq0IDLLmA2URw.desc=tfru.q616d
+
+# Quest: tfru.q615n
+betterquesting.quest.dWP7dSzyVI-LzyC36HFM3A.name=tfru.q615n
+betterquesting.quest.dWP7dSzyVI-LzyC36HFM3A.desc=tfru.q615d
+
+# Quest: tfru.q618n
+betterquesting.quest.eOC4BdejVoOTLt-eG4t5lA.name=tfru.q618n
+betterquesting.quest.eOC4BdejVoOTLt-eG4t5lA.desc=tfru.q618d
+
+# Quest: tfru.q613n
+betterquesting.quest.eQPn7wPLVZ287HLqdACFvw.name=tfru.q613n
+betterquesting.quest.eQPn7wPLVZ287HLqdACFvw.desc=tfru.q613d
+
+# Quest: tfru.q617n
+betterquesting.quest.lguew5tpWsSrG7S5GaG1Sw.name=tfru.q617n
+betterquesting.quest.lguew5tpWsSrG7S5GaG1Sw.desc=tfru.q617d
+
+# Quest: tfru.q619n
+betterquesting.quest.FfSO_H-6Smy_xx2DaOlxqw.name=tfru.q619n
+betterquesting.quest.FfSO_H-6Smy_xx2DaOlxqw.desc=tfru.q619d
+
+# Quest: tfru.q620n
+betterquesting.quest.wrE5MYEmTYO42PAE6wQt9g.name=tfru.q620n
+betterquesting.quest.wrE5MYEmTYO42PAE6wQt9g.desc=tfru.q620d
+
+# Quest: tfru.q621n
+betterquesting.quest.5fUtho0-QMqMOKSkLpTflA.name=tfru.q621n
+betterquesting.quest.5fUtho0-QMqMOKSkLpTflA.desc=tfru.q621d
+
+# Quest: tfru.q622n
+betterquesting.quest.JM5Z-wScRUeCUDcmzox6tw.name=tfru.q622n
+betterquesting.quest.JM5Z-wScRUeCUDcmzox6tw.desc=tfru.q622d
 
 
 ### Quests in multiple quest lines ###
@@ -4459,6 +4554,10 @@ betterquesting.quest.AAAAAAAAAAAAAAAAAAABUQ.desc=tfr.quest337.desc
 betterquesting.quest.AAAAAAAAAAAAAAAAAAABbQ.name=tfru.q348n
 betterquesting.quest.AAAAAAAAAAAAAAAAAAABbQ.desc=tfru.q348d
 
+# Quest: tfr.quest390.name
+betterquesting.quest.AAAAAAAAAAAAAAAAAAABhg.name=tfr.quest390.name
+betterquesting.quest.AAAAAAAAAAAAAAAAAAABhg.desc=tfr.quest390.desc
+
 # Quest: tfru.q74n
 betterquesting.quest.AAAAAAAAAAAAAAAAAAABjA.name=tfru.q74n
 betterquesting.quest.AAAAAAAAAAAAAAAAAAABjA.desc=tfru.q74d
@@ -4478,6 +4577,10 @@ betterquesting.quest.AAAAAAAAAAAAAAAAAAABxw.desc=tfr.quest455.desc
 # Quest: tfru.q11n
 betterquesting.quest.AAAAAAAAAAAAAAAAAAAC7w.name=tfru.q11n
 betterquesting.quest.AAAAAAAAAAAAAAAAAAAC7w.desc=tfru.q11d
+
+# Quest: tfr.quest519.name
+betterquesting.quest.AAAAAAAAAAAAAAAAAAACBw.name=tfr.quest519.name
+betterquesting.quest.AAAAAAAAAAAAAAAAAAACBw.desc=tfr.quest519.desc
 
 # Quest: tfr.quest522.name
 betterquesting.quest.AAAAAAAAAAAAAAAAAAACCg.name=tfr.quest522.name
@@ -4547,6 +4650,10 @@ betterquesting.quest.AAAAAAAAAAAAAAAAAAADiw.desc=tfru.q222d
 betterquesting.quest.C6MzlH35TdCL_wL4_v9EXg.name=tfru.q214n
 betterquesting.quest.C6MzlH35TdCL_wL4_v9EXg.desc=tfru.q214d
 
+# Quest: tfru.q506n
+betterquesting.quest.F1QJfDR7VL2wv3KMwgi7yA.name=tfru.q506n
+betterquesting.quest.F1QJfDR7VL2wv3KMwgi7yA.desc=tfru.q506d
+
 # Quest: tfru.q252n
 betterquesting.quest.Fpe4WqBbQpuSHkgUGWE8sA.name=tfru.q252n
 betterquesting.quest.Fpe4WqBbQpuSHkgUGWE8sA.desc=tfru.q252d
@@ -4595,6 +4702,10 @@ betterquesting.quest.pLUtgipnRZ2Xawg9X8ycsg.desc=tfru.q168d
 betterquesting.quest.sKNw6o9JQICGqZB8h4S7jw.name=tfru.q249n
 betterquesting.quest.sKNw6o9JQICGqZB8h4S7jw.desc=tfru.q249d
 
+# Quest: tfru.q510n
+betterquesting.quest.uD6akVirXPiAj-C4eF4q5g.name=tfru.q510n
+betterquesting.quest.uD6akVirXPiAj-C4eF4q5g.desc=tfru.q510d
+
 # Quest: tfru.q268n
 betterquesting.quest.w8O4sBY8T86oax1NKi4gyQ.name=tfru.q268n
 betterquesting.quest.w8O4sBY8T86oax1NKi4gyQ.desc=tfru.q268d
@@ -4602,38 +4713,6 @@ betterquesting.quest.w8O4sBY8T86oax1NKi4gyQ.desc=tfru.q268d
 # Quest: tfru.q267n
 betterquesting.quest.z_AIsNUvS5ifglAyrJYDXA.name=tfru.q267n
 betterquesting.quest.z_AIsNUvS5ifglAyrJYDXA.desc=tfru.q267d
-
-# Quest: tfru.q506n
-betterquesting.quest.F1QJfDR7VL2wv3KMwgi7yA.name=tfru.q506n
-betterquesting.quest.F1QJfDR7VL2wv3KMwgi7yA.desc=tfru.q506d
-
-# Quest: tfr.quest42.name
-betterquesting.quest.AAAAAAAAAAAAAAAAAAAAKg.name=tfr.quest42.name
-betterquesting.quest.AAAAAAAAAAAAAAAAAAAAKg.desc=tfr.quest42.desc
-
-# Quest: tfru.q550n
-betterquesting.quest.c05EEltHTM2kPCD6csxRhg.name=tfru.q550n
-betterquesting.quest.c05EEltHTM2kPCD6csxRhg.desc=tfru.q550d
-
-# Quest: tfru.q339n
-betterquesting.quest.UTbt3nU3SvuqLJvQYkrRuQ.name=tfru.q339n
-betterquesting.quest.UTbt3nU3SvuqLJvQYkrRuQ.desc=tfru.q339d
-
-# Quest: tfru.q340n
-betterquesting.quest.ewBwp_KjSle20Lt94olfVw.name=tfru.q340n
-betterquesting.quest.ewBwp_KjSle20Lt94olfVw.desc=tfru.q340d
-
-# Quest: tfru.q338n
-betterquesting.quest.hgViNXmPSYyBCfO1ThNHhA.name=tfru.q338n
-betterquesting.quest.hgViNXmPSYyBCfO1ThNHhA.desc=tfru.q338d
-
-# Quest: tfru.q542n
-betterquesting.quest.sN2U4rIoRBWlGzIa1CtF9A.name=tfru.q542n
-betterquesting.quest.sN2U4rIoRBWlGzIa1CtF9A.desc=tfru.q542d
-
-# Quest: tfru.q510n
-betterquesting.quest.uD6akVirXPiAj-C4eF4q5g.name=tfru.q510n
-betterquesting.quest.uD6akVirXPiAj-C4eF4q5g.desc=tfru.q510d
 
 
 ### Quests in no quest lines ###

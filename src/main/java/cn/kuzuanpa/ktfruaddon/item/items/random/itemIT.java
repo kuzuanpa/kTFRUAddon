@@ -182,6 +182,7 @@ public class itemIT extends MultiItemRandom {
         ItemList.CPUBoardT3.set(addItem(10402,"Ultimate CPU Board",""));
         ItemList.IndustryControlComputer.set(addItem(10403,"Industrial Control Computer","Control board of a locally hosted compute core"));
         ItemList.ChaosPhaseSplitter.set(addItem(10404, "Chaos Phase Splitter", "Distributes a core's field to chaotic injectors and reactor stabilizers. Not a chaos fragment."));
+        ItemList.ChaosContact.set(addItem(10405, "Chaos Contact", "Consumed when rewriting one equipment attribute. Not a chaos fragment."));
         ItemList.RAMBoardT1.set(addItem(10410,"Basic RAM Board",""));
         ItemList.RAMBoardT2.set(addItem(10411,"Advanced RAM Board",""));
         ItemList.RAMBoardT3.set(addItem(10412,"Ultimate RAM Board",""));

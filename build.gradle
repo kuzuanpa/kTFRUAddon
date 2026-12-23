@@ -101,7 +101,11 @@ dependencies {
     implementation "cn.kuzuanpa:AdvancedRocketry-TFRU:1.4.8:dev"
     implementation "cn.kuzuanpa:kguilib:1.3.1:dev"
     implementation "cn.kuzuanpa:Botania-TFRU:1.3.2:dev"
-    implementation "cn.kuzuanpa:Draconic-Evolution-TFRU:1.0.3:dev"
+    implementation "cn.kuzuanpa:Draconic-Evolution-TFRU:1.0.6:dev"
+    compileOnly "cn.kuzuanpa:DraconicMinus-TFRU:1.5:dev"
+    testImplementation "cn.kuzuanpa:DraconicMinus-TFRU:1.5:dev"
+    // Without the FML class transformer the armor class still implements its optional goggles API.
+    testImplementation "thaumcraft:Thaumcraft:1.7.10-4.2.3.5:dev"
     implementation "cn.kuzuanpa:ForestryMC-TFRU:4.2.1.0:dev"
     implementation "cn.kuzuanpa:TerraFirmaCraft-TFRU:0.83.0:dev"
     implementation "cn.kuzuanpa:TFCTech-TFRU:0.3.0:dev"
@@ -178,9 +182,15 @@ def fieldProcessRegression = tasks.register('fieldProcessRegression', JavaExec) 
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'cn.kuzuanpa.ktfruaddon.tile.multiblock.machine.FieldProcessRegression'
 }
+def equipmentInfusionRegression = tasks.register('equipmentInfusionRegression', JavaExec) {
+    dependsOn testClasses
+    workingDir layout.buildDirectory.get().asFile
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cn.kuzuanpa.ktfruaddon.compat.draconic.EquipmentInfusionRegression'
+}
 tasks.named('check') {
     dependsOn stringLayoutProcessorRegression, dysonProjectRegression, scannerMotionRegression, tesrRegression,
-            researchProgressRegression, spacetimeComputeRegression, fieldProcessRegression
+            researchProgressRegression, spacetimeComputeRegression, fieldProcessRegression, equipmentInfusionRegression
 }
 
 // This task creates a .jar file containing the source code of this mod.

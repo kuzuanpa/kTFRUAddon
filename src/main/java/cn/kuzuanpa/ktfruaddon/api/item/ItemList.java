@@ -166,7 +166,7 @@ public enum ItemList implements IItemContainer{
     //ItemDevice
     AsteroidMinerRocketT1, AsteroidMinerRocketT1Fast, AsteroidMinerRocketT2, AsteroidMinerRocketT2Fast, AsteroidMinerRocketT3, AsteroidMinerRocketT3Fast, AsteroidMinerRocketT4, AsteroidMinerRocketT4Fast, AsteroidMinerRocketT5, AsteroidMinerRocketT5Fast,
     DeprecatedAsteroidMinerRocketT1, DeprecatedAsteroidMinerRocketT1Fast, DeprecatedAsteroidMinerRocketT2, DeprecatedAsteroidMinerRocketT2Fast, DeprecatedAsteroidMinerRocketT3, DeprecatedAsteroidMinerRocketT3Fast, DeprecatedAsteroidMinerRocketT4, DeprecatedAsteroidMinerRocketT4Fast, DeprecatedAsteroidMinerRocketT5, DeprecatedAsteroidMinerRocketT5Fast,
-    ;
+    InfusionKey, ChaosContact;
 
     //Copied from gt6
     private ItemStack mStack;

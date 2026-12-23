@@ -3,6 +3,7 @@ package cn.kuzuanpa.ktfruaddon.recipe.recipe;
 
 import cn.kuzuanpa.ktfruaddon.api.recipe.recipeMaps;
 import cn.kuzuanpa.ktfruaddon.compat.draconic.DraconicIntegration;
+import cn.kuzuanpa.ktfruaddon.compat.draconic.EquipmentInfusions;
 import gregapi.data.IL;
 import gregapi.data.MT;
 import gregapi.data.OP;
@@ -42,6 +43,18 @@ public final class DraconicRecipes {
                 OP.ingot.mat(MT.Draconium, 0), DragonCoherenceData.get(0), ZeroPointMatter.get(2));
         add(OBSERVE.recipes(), OBSERVE.qu, 4800, ChaosPerturbationData.get(4),
                 de("chaosShard", 0, 0), DragonCoherenceData.get(0), ZeroPointLattice.get(1), VacuumSample.get(1));
+
+        add(recipeMaps.SubquantumInterferometry, 8192, 1200, InfusionKey.get(1),
+                DragonCoherenceData.get(0), OP.foil.mat(EtchedGold.mat, 1), de("draconicCore", 1, 0), de("draconiumIngot", 1, 0));
+        contacts(ChaosPhaseSplitter.get(1), 5);
+        contacts(de("chaosFragment", 1, 1), 1);
+        contacts(de("chaosFragment", 1, 2), 9);
+        EquipmentInfusions.register();
+    }
+
+    private static void contacts(ItemStack source, int count) {
+        add(OBSERVE.recipes(), OBSERVE.qu, 240 * count, ChaosContact.get(count),
+                ChaosPerturbationData.get(0), source, de("draconiumIngot", count, 0), VacuumSample.get(1));
     }
 
     private static void add(Recipe.RecipeMap map, int power, int ticks, ItemStack output, ItemStack... inputs) {

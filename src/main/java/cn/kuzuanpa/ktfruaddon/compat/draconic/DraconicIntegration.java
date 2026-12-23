@@ -40,6 +40,14 @@ public final class DraconicIntegration {
         } catch (ClassNotFoundException | ClassCastException e) {
             throw new IllegalStateException("DraconicIntegration requires the TFRU DE event " + EVENT, e);
         }
+        try {
+            EquipmentInfusions.checkApi();
+        } catch (LinkageError e) {
+            throw new IllegalStateException("Equipment infusion needs DE-TFRU 1.0.6 and DraconicMinus-TFRU 1.5", e);
+        }
+        ItemInfusionKey key = new ItemInfusionKey();
+        GameRegistry.registerItem(key, "infusionKey");
+        ItemList.InfusionKey.set(key);
     }
 
     public static void init() {
@@ -53,7 +61,8 @@ public final class DraconicIntegration {
         for (ItemList item : new ItemList[]{ItemList.BlankResurrectionPlate, ItemList.ResurrectionImprint,
                 ItemList.DragonConfinementData, ItemList.DragonCoherenceData, ItemList.ChaosPerturbationData,
                 ItemList.ChaosPhaseSplitter, ItemList.CPUGT3660v3, ItemList.QuantumControlElement,
-                ItemList.VacuumSample, ItemList.ZeroPointMatter, ItemList.ZeroPointLattice}) {
+                ItemList.VacuumSample, ItemList.ZeroPointMatter, ItemList.ZeroPointLattice,
+                ItemList.InfusionKey, ItemList.ChaosContact, ItemList.ExchangeModule, ItemList.PackingModule}) {
             if (!item.exists()) throw new IllegalStateException("DraconicIntegration requires addon item " + item.name());
         }
         MinecraftForge.EVENT_BUS.register(new DraconicIntegration());
