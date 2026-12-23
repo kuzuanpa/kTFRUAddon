@@ -242,7 +242,7 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskSimple(OP.wireFine.mat(MT.Cu,32)))
                             .addTask(new ItemConsumeTaskSimple(OP.plate.mat(MT.Si,4)))
                             .addTask(new ItemConsumeTaskSimple(ST.make(Items.paper,16,0)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32006)))
+                            .addPartUpgrade(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32006)))
                             .addUnlockItem(new ItemType(ItemList.ComputerTF3386.get(1)))
                             .addUnlockItem(new ItemType(ItemList.ComputerTF3386S.get(1)))
                             .addUnlockItem(new ItemType(ItemList.ComputerBasicCircuits.get(1)));
@@ -369,7 +369,7 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskScope(OP.plate.mat(MT.Si,16)))
                             .addTask(new ItemConsumeTaskScope(OP.wireFine.mat(MT.Au,64)))
                             .addTask(new ItemConsumeTaskScope(OP.plate.mat(MT.Polycarbonate,8)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32005)))
+                            .addPartUpgrade(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32005)))
                             .addUnlockItem(new ItemType(ItemList.ComputerGT1000.get(1)))
                             .addUnlockItem(new ItemType(ItemList.ComputerGT1090.get(1)))
                             .addUnlockItem(new ItemType(ItemList.ComputerAdvancedCircuits.get(1)))
@@ -460,7 +460,6 @@ public class ResearchTrees {
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30058)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30059)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30060)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32020)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeBiologyT1.get(1)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeBiologyT2.get(1)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeBiologyT3.get(1)))
@@ -512,8 +511,7 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskEScope(prefixList.AnalyticalPureDust.mat(MT.Ag, 8)))
                             .addTask(new ItemConsumeTaskEScope(OP.plate.mat(matList.PEEK.mat, 8)))
                             .addTask(new ItemConsumeTaskEScope(OP.wireFine.mat(MT.Graphene, 32)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30114)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31117)));
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30114)));
 
                     //CurrentControl+Fill+Identify:FinFET工艺; Si+Au+PTFE
                     ResearchProject computerT5 = new ResearchProject(tree, "计算机T5", "平面晶体管的漏电已无法忍受，改用立体的鳍式结构重新组织沟道，解锁36v2系列计算机", Items.paper, 0, 36)
@@ -835,7 +833,6 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskEScope(OP.nugget.mat(matList.Ij.mat,32)))
                             .addTask(new ItemConsumeTaskSimple(ItemList.TechResearchData53.get(8)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30065)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32030)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeQuantumT1.get(1)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeQuantumT2.get(1)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeQuantumT3.get(1)))
@@ -943,12 +940,6 @@ public class ResearchTrees {
                             .addTask(new ComputeTask(ComputePower.Quantum, 16777216))
                             .addTask(new MiniGameCurrentControlTask(1024))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30069)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32035)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31080)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31081)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31082)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31083)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31084)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeSpacetimeT1.get(1)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeSpacetimeT2.get(1)))
                             .addUnlockItem(new ItemType(ItemList.WirelessComputeNodeSpacetimeT3.get(1)))
@@ -964,10 +955,10 @@ public class ResearchTrees {
                             .addTask(new MiniGameFillTask(768))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30068)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30079)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32040)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32041)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32042)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32043)));
+                            // 量子计算中心可用 T1 起步，换装 T2–T4 增加同一计算位的算力。
+                            .addPartUpgrade(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32041)))
+                            .addPartUpgrade(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32042)))
+                            .addPartUpgrade(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32043)));
 
                     //主线：时空计算 -> 核尺度理论 -> 强力物质生产 -> 零点场论
                     ResearchProject todo013 = new ResearchProject(tree, "强力物质理论", "时空计算让我们能够描述约束场的尺度与演化。以刻金为稳定的亚量子结构基准，在亚量子干涉仪中用中子辐照分析纯铀-238 样品，测量核束缚与核尺度约束响应。将两类记录各提交八份，结合量子与时空计算建立强相互作用约束模型，为下一步强力物质生产提供理论依据。此时完成的是材料理论，尚未制造强力物质", Items.paper, 0, 62)
@@ -981,17 +972,14 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskSimple(ItemList.NuclearBindingResponseData.get(8)))
                             .addTask(new ItemConsumeTaskSimple(ItemList.NuclearScaleConfinementData.get(8)));
 
-                    ResearchProject todo014 = new ResearchProject(tree, "强力物质生产", "将核束缚模型用于生产。强力物质合成炉以刻金为结构基准，在核尺度稳定器与约束环中维持约束场。每批先经亚量子束流接口注入 NU，再以 QU 和量子、时空算力维持加工，得到可制成结构板的强力物质锭。研究完成后可打印数据，在研究装配机制造合成炉及其专用部件", Items.paper, 0, 61)
+                    ResearchProject todo014 = new ResearchProject(tree, "强力物质生产", "将核束缚模型用于生产。强力物质合成炉以刻金为结构基准，在核尺度稳定器与约束环中维持约束场。每批先经亚量子束流接口注入 NU，再以 QU 和量子、时空算力维持加工，得到可制成结构板的强力物质锭。研究完成后可打印数据，在钨钢研究组装机制造合成炉主方块", Items.paper, 0, 61)
                             .setPos(4380, 70)
                             .addPrerequisite(todo013)
                             .addTask(new EnergyTask(TD.Energy.QU, 268435456, 1))
                             .addTask(new EnergyTask(TD.Energy.NU, 536870912, 8192))
                             .addTask(new ComputeTask(ComputePower.Quantum, 67108864))
                             .addTask(new MiniGameFillTask(1024))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30090)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30091)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31123)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31124)));
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30090)));
 
                     ResearchProject vacuumField = new ResearchProject(tree, "零点场论", "用强力物质板隔绝背景噪声，研究真空涨落。完成研究后装配真空结构干涉仪，用刻金箔和核尺度约束记录标定零点场参数，再用量金箔捕获真空样本。保留一份参数作为后续设备的基准。", Items.paper, 0, 63)
                             .setPos(4480, 70)
@@ -1001,9 +989,7 @@ public class ResearchTrees {
                             .addTask(new ComputeTask(ComputePower.Spacetime, 8388608))
                             .addTask(new MiniGameIdentifyTask(1536))
                             .addTask(new ItemConsumeTaskSimple(OP.plate.mat(matList.StrongMatter.mat, 1)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30092)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30093)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31135)));
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30092)));
 
                     ResearchProject zeroPointEnergy = new ResearchProject(tree, "零点能量生成", "提交一份零点场参数和两个真空样本。用提取器给外部负载供能，先向进阶能源研究台的 TU 口接入金板档，再开始下一项研究。高档输出和复杂结构写入需要扩建时空算力。", Items.paper, 0, 64)
                             .setPos(4580, 70)
@@ -1015,18 +1001,10 @@ public class ResearchTrees {
                             .addTask(new ItemConsumeTaskSimple(ItemList.VacuumFieldData.get(1)))
                             .addTask(new ItemConsumeTaskSimple(ItemList.VacuumSample.get(2)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30094)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30095)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31136)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31128)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30070)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32031)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32036)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31085)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31086)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31087)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31088)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31089)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31090)));
+                            // 宽带接口可替换普通接口，提高时空阵列的运行档位和场设备的算力上限。
+                            .addPartUpgrade(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32031)))
+                            .addPartUpgrade(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(32036)));
 
                     ResearchProject zeroPointMatter = new ResearchProject(tree, "零点物质生成", "把金板档一整批提取的 TU 送到进阶能源研究台，并提交完批后的稳态提取记录。研究完成后用强力物质和真空样本制造零点物质。元素粉模板选择核种；碳、硅的晶格写入另需生物和时空算力。", Items.paper, 0, 65)
                             .setPos(4680, 70)
@@ -1038,8 +1016,7 @@ public class ResearchTrees {
                             .addTask(new EnergyTask(TD.Energy.TU, ExtractionMode.GOLD.perBatch(), ExtractionMode.GOLD.packet))
                             .addTask(new ItemConsumeTaskSimple(ItemList.ExtractionRecord.get(1)))
                             .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30096)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30097)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31137)));
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30097)));
 
                     ResearchProject ruleCompilation = new ResearchProject(tree, "科魔统一理论", "将两份写入完成的零点晶格交给研究物品台，研究可控的局部规则。规则编译器同时使用四种算力。以金锭为模板允许稀有金属置换，以钻石为模板提高晶格写入产量。规则只在对应的机器配方中生效。", Items.paper, 0, 66)
                             .setPos(4780, 70)
@@ -1051,12 +1028,7 @@ public class ResearchTrees {
                             .addTask(new MiniGameCurrentControlTask(4096))
                             .addTask(new EnergyTask(TD.Energy.TU, 2 * ExtractionMode.GOLD.perBatch(), ExtractionMode.GOLD.packet))
                             .addTask(new ItemConsumeTaskSimple(ItemList.ZeroPointLattice.get(2)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30098)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30110)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30111)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30112)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30113)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(31129)));
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30098)));
 
                     // Append to the existing projects: completion flags and previous task keys stay valid.
                     if (DraconicIntegration.enabled()) {
@@ -1078,8 +1050,7 @@ public class ResearchTrees {
                             .addTask(new EnergyTask(TD.Energy.TU, 2 * ExtractionMode.STRONG_MATTER.perBatch(), ExtractionMode.GOLD.packet))
                             .addTask(new ItemConsumeTaskSimple(ItemList.ExchangeModule.get(1)))
                             .addTask(new ItemConsumeTaskSimple(ItemList.PackingModule.get(1)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30125)))
-                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30127)));
+                            .addUnlockItem(new ItemType(GTTileEntityRegistry.ktfruaddon.getItem(30125)));
                     return tree;
         }
         );

@@ -96,7 +96,7 @@ public class ItemResearchTech extends ItemResearchBase {
         ItemList.TechResearchData58.set(addItem(58, "Research Data - Quantum Structure Theory", "Identifies six repeatable quark responses and records the coupling model used by the Quark Coupler."));
         ItemList.TechResearchData59.set(addItem(59, "研究数据-刻金性质", "刻金结构自保持、可寻址改写与局域隔离的研究成果；由研究完成后的打印机生成。"));
         ItemList.TechResearchData60.set(addItem(60, "Research Data - Miniature Quantum Computing", "Integration data for packaging quantum processors and controllers into compact modules."));
-        ItemList.TechResearchData61.set(addItem(61, "研究数据-强力物质生产", "录入研究数据库，授权装配强力物质合成炉、核尺度稳定器、约束环及亚量子束流接口。"));
+        ItemList.TechResearchData61.set(addItem(61, "研究数据-强力物质生产", "录入研究数据库，授权装配强力物质合成炉主方块。"));
         ItemList.TechResearchData62.set(addItem(62, "研究数据-强力物质理论", "核束缚响应与核尺度约束模型的研究成果，供后续强力物质生产工程使用。"));
         ItemList.TechResearchData63.set(addItem(63, "Research Data - Zero-Point Field Theory", "Models vacuum fluctuations and field polarization for later zero-point engineering."));
         ItemList.TechResearchData64.set(addItem(64, "Research Data - Zero-Point Energy Generation", "Field stabilization and control models for extracting energy from the vacuum."));

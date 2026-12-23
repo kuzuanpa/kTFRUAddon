@@ -1,22 +1,12 @@
 package cn.kuzuanpa.ktfruaddon.tile.multiblock.research;
 
-import cn.kuzuanpa.ktfruaddon.api.tile.GTTileEntityRegistry;
 import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.IMachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatus;
 import cn.kuzuanpa.ktfruaddon.api.tile.status.MachineStatusReport;
-import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.CheckStringLayout;
-import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.IStringBaseStructure;
-import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.StructureContext;
-import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.mode.layer.LayerStructure;
-import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.BlockPredicate;
-import cn.kuzuanpa.ktfruaddon.api.tile.structure.stringBased.predicate.PartPredicate;
-import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 import gregapi.data.LH;
-import gregapi.tileentity.multiblocks.MultiTileEntityMultiBlockPart;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -25,19 +15,9 @@ import java.util.List;
 
 /**Low-voltage research assembly using a bronze workbench structure.*/
 public class EarlyResearchAssembler extends ResearchAssembler implements IMachineStatus {
-    private static final Panel PANEL = new Panel("early_assembler");
-    @Override protected Panel panel() {return PANEL;}
+    private static final Design BRONZE = new Design("early_assembler", workbench(18010));
 
-    @CheckStringLayout
-    private static final IStringBaseStructure EARLY_STRUCTURE = new LayerStructure(StructureContext.Axis.Y)
-            .layerRule("AB")
-            .fixedLayer('A', " W", "TW", "WW")
-            .fixedLayer('B', " W", " W", " W")
-            .where('T', new BlockPredicate(Blocks.crafting_table))
-            .where('W', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18010, MultiTileEntityMultiBlockPart.EVERYTHING)))
-            .setOffset(0, 0, 0);
-
-    @Override protected IStringBaseStructure getStructure() {return EARLY_STRUCTURE;}
+    @Override protected Design design() {return BRONZE;}
     @Override public String getTileEntityName() {return "ktfru.multitileentity.multiblock.research.assembler.early";}
 
     @Override
@@ -75,7 +55,6 @@ public class EarlyResearchAssembler extends ResearchAssembler implements IMachin
     @Override
     public void addToolTips(List<String> aList, ItemStack aStack, boolean aF3_H) {
         aList.add(LH.Chat.WHITE + LH.get("ktfru.early_research_assembler.structure"));
-        aList.add(LH.Chat.WHITE + LH.get("ktfru.early_research_assembler.database"));
         aList.add(LH.Chat.WHITE + LH.get("ktfru.early_research_assembler.io"));
         super.addToolTips(aList, aStack, aF3_H);
     }

@@ -88,10 +88,15 @@ public class ResearchProject {
     }
     public ResearchProject addUnlockItem(ItemType stack){
         if (stack == null) throw new IllegalArgumentException("Research unlock item must be valid: " + id);
-        if (unlockItems.contains(stack)) return this;
+        if (!ResearchItemManager.requiresResearch(stack) || unlockItems.contains(stack)) return this;
         unlockItems.add(stack);
         ResearchItemManager.addItemData(tree.id, printItemMeta, stack);
         return this;
+    }
+
+    public ResearchProject addPartUpgrade(ItemType stack) {
+        ResearchItemManager.registerPartUpgrade(stack);
+        return addUnlockItem(stack);
     }
 
     public boolean removePrerequisite(ResearchProject prerequisite) {

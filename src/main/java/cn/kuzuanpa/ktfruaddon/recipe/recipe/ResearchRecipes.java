@@ -105,6 +105,9 @@ public class ResearchRecipes {
         add(ktfru.getItem(30021), 8192,  800, OP.blockPlate.mat(MT.Trinitanium, 4), gt.getItem(18026), ItemList.VibrateDetector.get(1), IL.Circuit_Master.get(2));
         add(ktfru.getItem(30022),16384,  800, OP.blockPlate.mat(MT.Graphene, 4), gt.getItem(18023), ItemList.VibrateDetector.get(1), IL.Circuit_Master.get(2));
         add(ktfru.getItem(30023),32768,  800, OP.blockPlate.mat(MT.Vibramantium, 4), gt.getItem(18025), ItemList.VibrateDetector.get(1), IL.Circuit_Master.get(2));
+        // Both racks upgrade the local research computer. The two-slot rack fits the early assembler.
+        add(ktfru.getItem(32006),   64,  400, OP.casingMachine.mat(MT.StainlessSteel, 1), OP.plate.mat(MT.ElectricalSteel, 4), IL.Circuit_Good.get(3), OP.wireFine.mat(MT.Cu, 1));
+        add(ktfru.getItem(32005),  512,  600, OP.casingMachine.mat(MT.Cr, 1), OP.plate.mat(MT.Cr, 1), IL.Circuit_Master.get(3), OP.wireFine.mat(MT.Graphene, 2), IL.Sensor_EV.get(2));
         add(ktfru.getItem(30058), 4096,  800, OP.plate.mat(MT.StainlessSteel, 4), IL.Sensor_EV.get(2), IL.Circuit_Elite.get(1), ktfru.getItem(32006), OP.wireFine.mat(MT.Graphene, 2));
         add(ktfru.getItem(30059),16384, 1200, OP.plate.mat(MT.StainlessSteel, 4), IL.Sensor_IV.get(2), IL.Emitter_IV.get(1), IL.Circuit_Master.get(2), ktfru.getItem(32005), OP.wireFine.mat(MT.Graphene, 2));
         add(ktfru.getItem(30060),65536, 1600, OP.plateDouble.mat(MT.StainlessSteel, 2), IL.Sensor_LuV.get(4), IL.Emitter_LuV.get(2), IL.Circuit_Ultimate.get(4), ktfru.getItem(32005), OP.wireFine.mat(MT.Nq, 2));

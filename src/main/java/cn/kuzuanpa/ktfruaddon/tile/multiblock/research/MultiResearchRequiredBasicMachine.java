@@ -1,6 +1,7 @@
 package cn.kuzuanpa.ktfruaddon.tile.multiblock.research;
 
 import cn.kuzuanpa.ktfruaddon.api.code.ItemType;
+import cn.kuzuanpa.ktfruaddon.api.research.ResearchItemManager;
 import cn.kuzuanpa.ktfruaddon.api.tile.IResearchDatabase;
 import cn.kuzuanpa.ktfruaddon.api.tile.IWailaTile;
 import cn.kuzuanpa.ktfruaddon.api.tile.control.MachineControl;
@@ -21,7 +22,7 @@ public abstract class MultiResearchRequiredBasicMachine extends TileEntityBase10
         if (result != FOUND_AND_COULD_HAVE_USED_RECIPE || mLastRecipe == null) return result;
 
         ItemType output = new ItemType(mLastRecipe.getOutput(0));
-        if (getDatabases().stream().noneMatch(database -> database.isItemUnlocked(output))) {
+        if (ResearchItemManager.requiresResearch(output) && getDatabases().stream().noneMatch(database -> database.isItemUnlocked(output))) {
             researchBlocked = true;
             mCouldUseRecipe = false;
             return DID_NOT_FIND_RECIPE;

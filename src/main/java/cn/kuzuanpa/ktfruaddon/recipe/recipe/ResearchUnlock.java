@@ -30,7 +30,7 @@ public class ResearchUnlock {
         ResearchItemManager.data.get((byte)0).forEach((id,unlockList)-> {
             if(unlockList.isEmpty())return;
             ItemStack[] array = unlockList.stream().map(ItemType::getStack).distinct().toArray(ItemStack[]::new);
-            // The unlock page has twelve output slots; large structures can unlock more than one page.
+            // Split long unlock lists across pages of twelve output slots.
             int page = recipeMaps.ResearchUnlock.mOutputItemsCount;
             for (int from = 0; from < array.length; from += page) {
                 recipeMaps.ResearchUnlock.addFakeRecipe(false, ST.array(ST.make(MOD_DATA,"ktfru.item.research.0",0,id)),

@@ -28,6 +28,7 @@ import cn.kuzuanpa.ktfruaddon.api.tile.util.TileDesc;
 import cn.kuzuanpa.ktfruaddon.api.tile.util.utils;
 import gregapi.data.CS;
 import gregapi.data.LH;
+import gregapi.data.MT;
 import gregapi.old.Textures;
 import gregapi.render.BlockTextureDefault;
 import gregapi.render.BlockTextureMulti;
@@ -56,34 +57,39 @@ import java.util.List;
 import static gregapi.data.CS.*;
 
 public class ResearchAssembler extends MultiResearchRequiredBasicMachine implements IMultiBlockInventory {
-    ChunkCoordinates lastFailedPos = null;
-    @CheckStringLayout
-    static IStringBaseStructure structure = new LayerStructure(StructureContext.Axis.Y).layerRule("AB")
-            .fixedLayer('A',
-                    " W",
-                    "TW",
-                    "WW"
-            ).fixedLayer('B',
-                    " W",
-                    " W",
-                    " W"
-            )
-            .where('T', new BlockPredicate(Blocks.crafting_table))
-            .where('W', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, 18009, MultiTileEntityMultiBlockPart.EVERYTHING)))
-            .setOffset(0, 0, 0);
+    private static final Design ALUMINIUM = new Design("assembler", workbench(18009));
+    private static final Design TUNGSTENSTEEL = new Design("tungstensteel_assembler", workbench(18003));
 
-    protected IStringBaseStructure getStructure() {
-        return structure;
+    protected Design design() {return mMaterial == MT.TungstenSteel ? TUNGSTENSTEEL : ALUMINIUM;}
+
+    // Structure
+    @CheckStringLayout
+    protected static IStringBaseStructure workbench(int wallId) {
+        return new LayerStructure(StructureContext.Axis.Y).layerRule("AB")
+                .fixedLayer('A',
+                        " W",
+                        "TW",
+                        "WW"
+                ).fixedLayer('B',
+                        " W",
+                        " W",
+                        " W"
+                )
+                .where('T', new BlockPredicate(Blocks.crafting_table))
+                .where('W', new PartPredicate(new TileDesc(GTTileEntityRegistry.gregtech, wallId, MultiTileEntityMultiBlockPart.EVERYTHING)))
+                .setOffset(0, 0, 0);
     }
 
     @Override
     public boolean checkStructure2(ChunkCoordinates aClickedAt, Entity aPlayer, IInventory aInventory) {
-        int tX = xCoord, tY = yCoord, tZ = zCoord;
-        if (!worldObj.blockExists(tX, tY, tZ)) return mStructureOkay;
-        lastFailedPos = getStructure().checkStructure(new StructureContext(this, (aPlayer != null || aInventory != null) ? StructureContext.StringBaseMode.SET : StructureContext.StringBaseMode.CHECK, worldObj, xCoord, yCoord, zCoord, mFacing, aPlayer, aInventory));
-        return lastFailedPos == null;
+        if (isClientSide() || !worldObj.blockExists(xCoord, yCoord, zCoord)) return mStructureOkay;
+        StructureContext.StringBaseMode mode = aPlayer != null || aInventory != null
+                ? StructureContext.StringBaseMode.SET : StructureContext.StringBaseMode.CHECK;
+        return design().structure.checkStructure(new StructureContext(this, mode,
+                worldObj, xCoord, yCoord, zCoord, mFacing, aPlayer, aInventory)) == null;
     }
 
+    @Override
     public boolean onBlockActivated3(EntityPlayer aPlayer, byte aSide, float aHitX, float aHitY, float aHitZ) {
         if (isServerSide() && MachineControl.onFishRightClick(this, aPlayer)) return true;
         if (!isServerSide()) return true;
@@ -93,30 +99,24 @@ public class ResearchAssembler extends MultiResearchRequiredBasicMachine impleme
 
         ItemStack equippedItem = aPlayer.getCurrentEquippedItem();
         if (equippedItem != null && equippedItem.getItem() instanceof ItemProjector) {
-            getStructure().checkStructure(new StructureContext(this, StructureContext.StringBaseMode.PROJECT, worldObj, xCoord, yCoord, zCoord, mFacing, aPlayer, null));
+            design().structure.checkStructure(new StructureContext(this, StructureContext.StringBaseMode.PROJECT,
+                    worldObj, xCoord, yCoord, zCoord, mFacing, aPlayer, null));
             return true;
         }
         return super.onBlockActivated3(aPlayer, aSide, aHitX, aHitY, aHitZ);
     }
 
-    static {
-        //LH.add("ktfru.tooltip.multiblock.maskaligner.0.5", "Input LU from upside of Light Module, Input EU from anyside of Energy Module.");
-        //LH.add("ktfru.tooltip.multiblock.maskaligner.0.6", "Fluid inputs from anyblock in upside, Item input from upside of IO manager, output from backside.");
-    }
+    @Override public boolean isInsideStructure(int x, int y, int z) {return design().structure.isInsideStructure(this, mFacing, x, y, z);}
 
     @Override
     public void addToolTips(List<String> aList, ItemStack aStack, boolean aF3_H) {
         aList.add(LH.Chat.CYAN + LH.get(I18nHandler.HAS_PROJECTOR_STRUCTURE));
-        //aList.add(LH.Chat.WHITE + LH.get("ktfru.tooltip.multiblock.maskaligner.0.5"));
-        //aList.add(LH.Chat.WHITE + LH.get("ktfru.tooltip.multiblock.maskaligner.0.6"));
+        aList.add(LH.Chat.WHITE + LH.get(design().hint));
+        aList.add(LH.Chat.WHITE + LH.get("ktfru.research_machine.database"));
         super.addToolTips(aList, aStack, aF3_H);
     }
 
-    @Override
-    public boolean isInsideStructure(int aX, int aY, int aZ) {
-        return getStructure().isInsideStructure(this, mFacing, aX, aY, aZ);
-    }
-
+    // I/O
     @Override
     public DelegatorTileEntity<IFluidHandler> getFluidOutputTarget(byte aSide, Fluid aOutput) {
         return null;
@@ -139,12 +139,17 @@ public class ResearchAssembler extends MultiResearchRequiredBasicMachine impleme
         return getAdjacentTank(SIDE_TOP);
     }
 
+    // Icons
     private static final IIconContainer CASING = new Textures.BlockIcons.CustomIcon("machines/research/monitor/base");
     private static final IIconContainer RUNNING = new Textures.BlockIcons.CustomIcon("machines/research/running");
 
-    protected static final class Panel {
+    protected static final class Design {
+        final IStringBaseStructure structure;
+        final String hint;
         final IIconContainer single, front, active, glow;
-        Panel(String name) {
+        Design(String name, IStringBaseStructure structure) {
+            this.structure = structure;
+            hint = "ktfru.research_machine." + name;
             String path = "machines/research/" + name + "/";
             single = new Textures.BlockIcons.CustomIcon(path + "single");
             front = new Textures.BlockIcons.CustomIcon(path + "front");
@@ -152,9 +157,6 @@ public class ResearchAssembler extends MultiResearchRequiredBasicMachine impleme
             glow = new Textures.BlockIcons.CustomIcon(path + "glow");
         }
     }
-
-    private static final Panel PANEL = new Panel("assembler");
-    protected Panel panel() {return PANEL;}
 
     @Override
     public boolean breakBlock() {
@@ -171,7 +173,7 @@ public class ResearchAssembler extends MultiResearchRequiredBasicMachine impleme
         if (!mStructureOkay && !aShouldSideBeRendered[aSide]) return null;
         ITexture base = BlockTextureDefault.get(CASING, mRGBa);
         if (aSide != mFacing) return base;
-        Panel panel = panel();
+        Design panel = design();
         if (!mStructureOkay) return BlockTextureMulti.get(base, BlockTextureDefault.get(panel.single));
         return BlockTextureMulti.get(base, BlockTextureDefault.get(mActive ? panel.active : panel.front),
                 BlockTextureDefault.get(mActive ? panel.glow : mRunning ? RUNNING : null, true));
