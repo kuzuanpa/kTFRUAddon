@@ -21,11 +21,16 @@ import static cn.kuzuanpa.ktfruaddon.compat.draconic.DraconicIntegration.de;
 
 /** Only reached after the pack integration has checked both optional mods. */
 public final class EquipmentInfusions {
+    static final String[] EQUIPMENT = {
+            "draconicChest", "draconicHelm", "draconicLeggs", "draconicBoots", "draconicBow", "draconiumFluxCapacitor",
+            "draconicSword", "draconicPickaxe", "draconicShovel", "draconicAxe", "draconicHoe", "draconicDistructionStaff"
+    };
+
     private EquipmentInfusions() {}
 
     static void checkApi() {
-        if (FusionStats.apiVersion() != 1 || ITransactionalFusionRecipe.apiVersion() != 1)
-            throw new IllegalStateException("Incompatible DE/DM equipment infusion API (expected version 1)");
+        if (FusionStats.apiVersion() != 2 || ITransactionalFusionRecipe.apiVersion() != 1)
+            throw new IllegalStateException("Equipment infusion requires DE-TFRU 1.0.8 (API 2) and DraconicMinus-TFRU 1.5 (API 1)");
     }
 
     public static void register() {
@@ -36,9 +41,8 @@ public final class EquipmentInfusions {
             throw new IllegalStateException("Infinite equipment infusion requires 30125 output gregtech:gt.meta.ingot:8801");
 
         List<EquipmentInfusionRecipe> recipes = new ArrayList<>();
-        for (ItemStack center : new ItemStack[]{
-                de("draconicChest", 1, 0), de("draconicHelm", 1, 0), de("draconicLeggs", 1, 0),
-                de("draconicBoots", 1, 0), de("draconicBow", 1, 0), de("draconiumFluxCapacitor", 1, 1)}) {
+        for (String id : EQUIPMENT) {
+            ItemStack center = de(id, 1, id.equals("draconiumFluxCapacitor") ? 1 : 0);
             int before = recipes.size();
             for (Mode mode : Mode.values()) {
                 if (!FusionStats.attributes(center).contains(mode.attribute)) continue;
@@ -47,7 +51,7 @@ public final class EquipmentInfusions {
                         ChaosContact.get(1), ZeroPointLattice.get(1), infinity,
                         (mode.packing ? PackingModule : ExchangeModule).get(1), de("draconiumEnergyCore", 1, 1));
             }
-            if (recipes.size() - before != 6)
+            if (recipes.size() - before != (id.equals("draconicDistructionStaff") ? 12 : 6))
                 throw new IllegalStateException("Incomplete DE infusion support for " + center);
         }
         registerOnce(recipes);

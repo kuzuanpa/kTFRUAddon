@@ -15,10 +15,13 @@ import net.minecraft.world.World;
 import java.util.List;
 
 final class ItemInfusionKey extends Item {
-    // Stable key variants; do not renumber when the melee and tool effects become available.
+    // Stable metadata: even variants use packing, odd variants use exchange.
     enum Mode {
         SHIELD(0, "shield", true), RECOVERY(1, "recovery", false),
+        STRIKE(2, "strike", true), SWEEP(3, "sweep", false),
         ARROW(4, "arrow", true), DRAW(5, "draw", false),
+        DIG(6, "dig", true), AREA(7, "area", false),
+        TILL(8, "till", true), CROP(9, "crop", false),
         INPUT(10, "input", true), ROUTE(11, "route", false);
 
         final int meta;

@@ -43,7 +43,7 @@ public final class DraconicIntegration {
         try {
             EquipmentInfusions.checkApi();
         } catch (LinkageError e) {
-            throw new IllegalStateException("Equipment infusion needs DE-TFRU 1.0.6 and DraconicMinus-TFRU 1.5", e);
+            throw new IllegalStateException("Equipment infusion needs DE-TFRU 1.0.8 and DraconicMinus-TFRU 1.5", e);
         }
         ItemInfusionKey key = new ItemInfusionKey();
         GameRegistry.registerItem(key, "infusionKey");
@@ -54,8 +54,8 @@ public final class DraconicIntegration {
         for (String id : new String[]{"draconiumOre", "draconiumDust", "draconiumIngot", "draconium", "draconicIngot",
                 "draconicBlock", "dragonHeart", "draconicCore", "wyvernCore", "awakenedCore", "chaoticCore",
                 "draconiumEnergyCore", "energyInfuser", "particleGenerator", "chaosShard", "chaosFragment", "nugget",
-                "draconicHelm", "draconicChest", "draconicLeggs", "draconicBoots", "draconicBow", "draconicSword",
                 "reactorCraftingPart", "reactorStabilizer", "reactorCore", "reactorEnergyInjector"}) requireItem(DE, id);
+        for (String id : EquipmentInfusions.EQUIPMENT) requireItem(DE, id);
         requireItem("draconicplus", "fusionCraftingCore");
         requireItem("draconicplus", "craftingInjector");
         for (ItemList item : new ItemList[]{ItemList.BlankResurrectionPlate, ItemList.ResurrectionImprint,
