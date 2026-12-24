@@ -4,6 +4,7 @@ import cpw.mods.fml.common.FMLLog;
 import net.minecraft.block.Block;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Blocks;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -23,6 +24,7 @@ import zmaster587.advancedRocketry.api.stations.DysonSphere;
 
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.BooleanSupplier;
 
 import static cn.kuzuanpa.ktfruaddon.space.dyson.DysonLayout.*;
 import static cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects.readUuid;
@@ -30,6 +32,7 @@ import static cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects.writeUuid;
 
 final class DysonConstruction {
     static final int EU_PER_BATCH = 2048;
+    static final int REPAIR_PARTS = 16;
     private static final int LEGACY_BATCH_SIZE = 16, SCHEMATIC_BATCH_SIZE = 128, ARMORED_BATCH_SIZE = 256;
     private static final int SLIM_HULL_BATCH_SIZE = 192;
     private static final int BASE_PARTS = 620;
@@ -134,6 +137,78 @@ final class DysonConstruction {
         return -1;
     }
 
+    Node nextRepair() {
+        Node next = null;
+        // Stable grid order breaks ties, independent of load order or which console ticks first.
+        for (Node node : nodes.values()) {
+            if (!node.repairQueued || !node.available() || node.healthy) continue;
+            if (next == null || node.priority > next.priority
+                    || node.priority == next.priority && node.level > next.level) next = node;
+        }
+        return next;
+    }
+
+    /** Reserve the single work slot and checkpoint its new payment identity before any world edits. */
+    boolean beginService(Node node, UUID station, boolean retire, DysonFlights stock, BooleanSupplier commit) {
+        if (building != null || nodes.get(node.index) != node || !node.available() || station == null) return false;
+        if (retire) {
+            if (node.repairQueued) return false;
+        } else if (!node.repairQueued || node.healthy || stock.maintenancePacks < 1 || stock.structureParts < REPAIR_PARTS) return false;
+        UUID previousBuild = node.buildId, previousStation = node.station;
+        int previousPaid = node.paid, previousCursor = node.cursor;
+        boolean wasRunning = node.running;
+        building = node;
+        node.retiring = retire;
+        node.repairing = !retire;
+        node.running = node.repairQueued = false;
+        node.cursor = node.paid = 0;
+        node.buildId = UUID.randomUUID();
+        node.station = station;
+        if (!retire) {
+            stock.maintenancePacks--;
+            stock.structureParts -= REPAIR_PARTS;
+            node.repairs++;
+        }
+        if (commit.getAsBoolean()) return true;
+        building = null;
+        node.retiring = node.repairing = false;
+        node.running = wasRunning;
+        node.cursor = previousCursor;
+        node.paid = previousPaid;
+        node.buildId = previousBuild;
+        node.station = previousStation;
+        if (!retire) {
+            node.repairQueued = true;
+            stock.maintenancePacks++;
+            stock.structureParts += REPAIR_PARTS;
+            node.repairs--;
+        }
+        return false;
+    }
+
+    /** Called only after the cleared chunks have been verified on disk. No separate refund receipt. */
+    boolean finishRetirement(Node node, DysonFlights stock, long sailTime, BooleanSupplier commit) {
+        if (node != building || nodes.get(node.index) != node || !node.retiring || node.cursor != parts(node).size()
+                || (long) node.paid * node.batchSize() < node.cursor) return false;
+        int x = node.index % width, y = node.index / width;
+        int progress = sphere.getNodeBuildingProgress(x, y);
+        NBTTagCompound previousOrbit = stock.orbit.save();
+        nodes.remove(node.index);
+        building = null;
+        sphere.updateNode(x, y, 0, 0, 0);
+        sphere.setAbsorbedSails(x, y, 0);
+        stock.structureParts += node.salvage();
+        stock.orbit.release(node.absorbedSails, sailTime);
+        if (commit.getAsBoolean()) return true;
+        stock.orbit.load(previousOrbit);
+        stock.structureParts -= node.salvage();
+        sphere.updateNode(x, y, node.level, node.type, progress);
+        sphere.setAbsorbedSails(x, y, Math.round(node.absorbedSails));
+        nodes.put(node.index, node);
+        building = node;
+        return false;
+    }
+
     Node node(int x, int y) {
         return x < 0 || y < 0 || x >= width || y >= height ? null : nodes.get(y * width + x);
     }
@@ -228,7 +303,7 @@ final class DysonConstruction {
     }
 
     private boolean loaded(World world, ChunkCoordinates pos) {
-        return world.getChunkProvider().chunkExists(pos.posX >> 4, pos.posZ >> 4);
+        return world.blockExists(pos.posX, pos.posY, pos.posZ);
     }
 
     boolean platformLoaded(World world, Node node) {
@@ -304,10 +379,57 @@ final class DysonConstruction {
     boolean complete(WorldServer world, Node node) {
         for (Part part : parts(node)) {
             ChunkCoordinates pos = position(node, part);
-            load(world, pos, workChunks != null && workChunks.valid(world) && building == node);
+            if (!load(world, pos, building == node)) return false;
             if (!matches(world, pos, part.kind, !node.repairing)) return false;
         }
         return platform(world, node);
+    }
+
+    boolean occupied(World world, Node node) {
+        int half = spacing() / 2;
+        ChunkCoordinates a = position(node, -half, 0, -half), b = position(node, half - 1, 0, half - 1);
+        return !world.getEntitiesWithinAABB(EntityLivingBase.class, AxisAlignedBB.getBoundingBox(
+                Math.min(a.posX, b.posX), 0, Math.min(a.posZ, b.posZ),
+                Math.max(a.posX, b.posX) + 1, 256, Math.max(a.posZ, b.posZ) + 1)).isEmpty();
+    }
+
+    /** Check fixtures before closing access. A missing panel is safe; a foreign replacement is not. */
+    boolean clearForRetirement(World world, Node node) {
+        for (Part part : parts(node)) {
+            ChunkCoordinates pos = position(node, part);
+            if (!load(world, pos, true) || world.getTileEntity(pos.posX, pos.posY, pos.posZ) != null) return false;
+            if (world.getBlock(pos.posX, pos.posY, pos.posZ) != Blocks.air && !matches(world, pos, part.kind, true)) return false;
+        }
+        if (node.templateVersion == 0) {
+            int radius = node.type == 4 ? 24 : RADIUS;
+            for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++) {
+                if (inCore(x, z, node.type) && !clearColumn(world, node, x, z, 1, radius * 2)) return false;
+            }
+        } else {
+            for (int[] room : template(node).cabins) {
+                for (int x = room[0]; x <= room[3]; x++) for (int z = room[2]; z <= room[5]; z++) {
+                    if (!clearColumn(world, node, x, z, room[1], room[4])) return false;
+                }
+            }
+        }
+        return !occupied(world, node);
+    }
+
+    private boolean clearColumn(World world, Node node, int x, int z, int low, int high) {
+        ChunkCoordinates pos = position(node, x, low, z);
+        if (!load(world, pos, true)) return false;
+        for (int y = pos.posY; y <= layout.y + high; y++) {
+            Block block = world.getBlock(pos.posX, y, pos.posZ);
+            if (block != Blocks.air && !DysonNodeBlock.isStructure(block)) return false;
+        }
+        return true;
+    }
+
+    private boolean removePart(World world, ChunkCoordinates pos, int kind) {
+        if (world.getTileEntity(pos.posX, pos.posY, pos.posZ) != null) return false;
+        if (world.getBlock(pos.posX, pos.posY, pos.posZ) == Blocks.air) return true;
+        return matches(world, pos, kind, true) && world.setBlockToAir(pos.posX, pos.posY, pos.posZ)
+                && world.getBlock(pos.posX, pos.posY, pos.posZ) == Blocks.air;
     }
 
     void holdWorkChunks(WorldServer world, long now) {
@@ -328,21 +450,25 @@ final class DysonConstruction {
         workChunks = null;
     }
 
-    private void load(WorldServer world, ChunkCoordinates pos, boolean work) {
-        if (work) workChunks.load(pos.posX >> 4, pos.posZ >> 4);
-        else if (!loaded(world, pos)) world.theChunkProviderServer.loadChunk(pos.posX >> 4, pos.posZ >> 4);
+    private boolean load(World world, ChunkCoordinates pos, boolean work) {
+        if (work && workChunks != null && workChunks.valid(world)) workChunks.load(pos.posX >> 4, pos.posZ >> 4);
+        else if (!loaded(world, pos)) world.getChunkProvider().loadChunk(pos.posX >> 4, pos.posZ >> 4);
+        return loaded(world, pos);
     }
 
     /** Revisit persisted placements before resuming and leave all unrelated world blocks intact. */
-    int advance(WorldServer world, Node node) {
+    int advance(World world, Node node) {
         List<Part> parts = parts(node);
         int batchSize = node.batchSize();
         int limit = Math.min(parts.size(), Math.min(node.paid * batchSize, node.cursor + batchSize));
-        boolean hold = workChunks != null && workChunks.valid(world);
         for (; node.cursor < limit; node.cursor++) {
             Part part = parts.get(node.cursor);
             ChunkCoordinates pos = position(node, part);
-            load(world, pos, hold);
+            if (!load(world, pos, true)) return BLOCKED;
+            if (node.retiring) {
+                if (!removePart(world, pos, part.kind)) return BLOCKED;
+                continue;
+            }
             if (matches(world, pos, part.kind, !node.repairing)) continue;
             if ((!world.isAirBlock(pos.posX, pos.posY, pos.posZ) && !(node.repairing && DysonNodeBlock.isStructure(world.getBlock(pos.posX, pos.posY, pos.posZ))))
                     || !world.setBlock(pos.posX, pos.posY, pos.posZ, structuralBlock(part.kind), part.kind & 15, 3)
@@ -370,7 +496,10 @@ final class DysonConstruction {
                 try (DataInputStream in = RegionFileCache.getChunkInputStream(((AnvilChunkLoader) loader).chunkSaveLocation,
                         (int) (key >> 32), (int) key)) {
                     if (in == null) return false;
-                    NBTTagList sections = CompressedStreamTools.read(in).getCompoundTag("Level").getTagList("Sections", NBT.TAG_COMPOUND);
+                    NBTTagCompound level = CompressedStreamTools.read(in).getCompoundTag("Level");
+                    if (!level.hasKey("Sections", NBT.TAG_LIST) || level.getInteger("xPos") != (int) (key >> 32)
+                            || level.getInteger("zPos") != (int) key) return false;
+                    NBTTagList sections = level.getTagList("Sections", NBT.TAG_COMPOUND);
                     NBTTagCompound[] byHeight = new NBTTagCompound[16];
                     for (int i = 0; i < sections.tagCount(); i++) {
                         NBTTagCompound section = sections.getCompoundTagAt(i);
@@ -379,10 +508,19 @@ final class DysonConstruction {
                     for (Part part : entry.getValue()) {
                         ChunkCoordinates pos = position(node, part);
                         NBTTagCompound section = byHeight[pos.posY >> 4];
+                        if (node.retiring && section == null) continue;
                         if (section == null) return false;
                         int index = (pos.posY & 15) << 8 | (pos.posZ & 15) << 4 | pos.posX & 15;
                         byte[] ids = section.getByteArray("Blocks"), add = section.getByteArray("Add");
                         int saved = (ids[index] & 255) | (nibble(add, index) << 8);
+                        if (node.retiring) {
+                            if (saved != 0) {
+                                // A chunk may have unloaded before the removal reached disk. Replay paid batches.
+                                node.cursor = 0;
+                                return false;
+                            }
+                            continue;
+                        }
                         int meta = nibble(section.getByteArray("Data"), index);
                         if (part.kind >= LINK_TERMINAL ? saved != transitId || meta != (part.kind & 15)
                                 : saved != blockId || !matchesKind(part.kind, meta)) return false;
@@ -407,7 +545,7 @@ final class DysonConstruction {
         // Revalidate loaded construction without keeping every node chunk loaded.
         List<Node> values = new ArrayList<>(nodes.values());
         Node node = values.get(Math.floorMod(lastAudit++, values.size()));
-        if (!node.accepted || !node.healthy) return null;
+        if (!node.open()) return null;
         if (platformLoaded(world, node) && !platform(world, node)) return node;
         List<Part> parts = parts(node);
         for (int i = 0; i < Math.min(256, parts.size()); i++) {
@@ -435,14 +573,15 @@ final class DysonConstruction {
     }
 
     void load(NBTTagCompound tag) {
-        if (sphere == null || !tag.hasKey("dimension")) return;
+        if (!tag.hasKey("dimension")) return;
         layout = new DysonLayout(tag.getInteger("dimension"), tag.getInteger("x"), tag.getInteger("y"),
                 tag.getInteger("z"), tag.getInteger("rotation"), tag.getInteger("spacing"));
+        if (sphere == null) return;
         NBTTagList list = tag.getTagList("nodes", NBT.TAG_COMPOUND);
         for (int i = 0; i < list.tagCount(); i++) {
             Node node = new Node(list.getCompoundTagAt(i));
             nodes.put(node.index, node);
-            if (!node.accepted || node.repairing) building = node;
+            if (!node.available()) building = node;
         }
     }
 
@@ -453,7 +592,8 @@ final class DysonConstruction {
         int type;
         double absorbedSails, fieldPeakTemperature;
         long fieldEU;
-        boolean repairing;
+        boolean repairing, retiring, repairQueued;
+        int priority, repairs, builtParts;
         final DysonThermal thermal = new DysonThermal();
         final DysonResidence residence = new DysonResidence();
         UUID station, receipt;
@@ -475,6 +615,12 @@ final class DysonConstruction {
             templateVersion = tag.hasKey("templateVersion") ? tag.getInteger("templateVersion") : tag.getBoolean("schematic") ? 1 : 0;
             absorbedSails = Math.max(0, tag.getDouble("absorbedSails"));
             repairing = tag.getBoolean("repairing");
+            retiring = tag.getBoolean("retiring");
+            repairQueued = tag.getBoolean("repairQueued");
+            priority = Math.max(-1, Math.min(1, tag.getInteger("priority")));
+            repairs = Math.max(repairing ? 1 : 0, tag.getInteger("repairs"));
+            // Pre-ledger nodes used the same level/type price. Never infer payment from AR progress.
+            builtParts = tag.hasKey("builtParts") ? Math.max(0, tag.getInteger("builtParts")) : cost(level, type);
             thermal.load(tag.getCompoundTag("thermal"));
             residence.load(tag.getCompoundTag("residence"));
             fieldEU = Math.max(0, tag.getLong("fieldEU")); fieldPeakTemperature = tag.getDouble("fieldPeakTemperature");
@@ -488,7 +634,9 @@ final class DysonConstruction {
         int batchSize() {return DysonConstruction.batchSize(type, templateVersion);}
         int sailCapacity() {return DysonProjects.SAILS_PER_LEVEL * level;}
 
-        boolean open() {return accepted && healthy && !repairing;}
+        int salvage() {return builtParts / 2;}
+        boolean available() {return accepted && !repairing && !retiring;}
+        boolean open() {return available() && healthy;}
         boolean collecting() {return open() && running;}
 
         NBTTagCompound save() {
@@ -497,6 +645,11 @@ final class DysonConstruction {
             if (templateVersion > 0) tag.setInteger("templateVersion", templateVersion);
             tag.setDouble("absorbedSails", absorbedSails);
             tag.setBoolean("repairing", repairing);
+            tag.setBoolean("retiring", retiring);
+            tag.setBoolean("repairQueued", repairQueued);
+            tag.setInteger("priority", priority);
+            tag.setInteger("repairs", repairs);
+            tag.setInteger("builtParts", builtParts);
             tag.setTag("thermal", thermal.save());
             tag.setTag("residence", residence.save());
             tag.setLong("fieldEU", fieldEU); tag.setDouble("fieldPeakTemperature", fieldPeakTemperature);

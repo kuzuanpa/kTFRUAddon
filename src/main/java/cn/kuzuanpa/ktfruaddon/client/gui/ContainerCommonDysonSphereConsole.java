@@ -45,6 +45,8 @@ public class ContainerCommonDysonSphereConsole extends ContainerCommon {
     private boolean sentPlan, sentRetire;
     private NBTTagCompound lastSnapshot;
     private long confirmation, confirmationRevision, confirmationExpiry;
+    private DysonProjects.Operation confirmationAction;
+    private int confirmationX, confirmationY;
 
     public ContainerCommonDysonSphereConsole(InventoryPlayer inventory, DysonSphereConsole console, int guiId) {
         super(inventory, console, guiId, 0, 0);
@@ -105,14 +107,21 @@ public class ContainerCommonDysonSphereConsole extends ContainerCommon {
             return;
         }
 
+        boolean service = false;
         switch (request.operation) {
             case BIND:
             case RESUME_ASSEMBLY:
             case TOGGLE_NODE:
-            case REPAIR:
                 confirmation = 0;
                 send(candidate, projects, console.handle(candidate, projects, request), true);
                 return;
+            case REPAIR:
+            case CANCEL_REPAIR:
+            case SET_PRIORITY:
+            case ARM_RETIRE_NODE:
+            case RETIRE_NODE:
+                service = true;
+                break;
             case CREATE:
             case SET_NODE:
             case CLEAR_NODE:
@@ -123,18 +132,32 @@ public class ContainerCommonDysonSphereConsole extends ContainerCommon {
                 send(candidate, projects, INVALID, true);
                 return;
         }
-        boolean confirmed = request.operation == RETIRE && confirmation != 0
+        boolean confirmed = confirmation != 0 && request.operation == confirmationAction
+                && request.x == confirmationX && request.y == confirmationY
                 && confirmation == request.confirmation && confirmationRevision == request.revision
                 && projects.clock() <= confirmationExpiry;
         confirmation = 0;
-        int requirement = request.operation == SET_NODE ? DysonResearch.nodeRequirement(request.type) : DysonResearch.STRUCTURE;
-        boolean researched = requirement >= 0 && IResearchDatabase.isResearchUnlockedAdjacent(console, requirement);
-        DysonProjects.Result result = projects.edit(selectedStar, candidate.getUniqueID(), researched,
-                request.revision, request.operation, request.x, request.y, request.level, request.type, confirmed);
-        if (request.operation == ARM_RETIRE && result == CONFIRM) {
+        DysonProjects.Result result;
+        if (service) {
+            if (selectedStar != console.localStar() || selectedStar != console.star()) result = NO_STAR;
+            else if (!console.getStateOnOff() && (request.operation == REPAIR || request.operation == RETIRE_NODE)) result = BUSY;
+            else result = projects.manageNode(selectedStar, candidate.getUniqueID(), console.stationId(),
+                    IResearchDatabase.isResearchUnlockedAdjacent(console, DysonResearch.STRUCTURE)
+                            && IResearchDatabase.isResearchUnlockedAdjacent(console, DysonResearch.OPERATIONS),
+                    request.revision, request.operation, request.x, request.y, request.level, confirmed);
+        } else {
+            int requirement = request.operation == SET_NODE ? DysonResearch.nodeRequirement(request.type) : DysonResearch.STRUCTURE;
+            boolean researched = requirement >= 0 && IResearchDatabase.isResearchUnlockedAdjacent(console, requirement);
+            result = projects.edit(selectedStar, candidate.getUniqueID(), researched,
+                    request.revision, request.operation, request.x, request.y, request.level, request.type, confirmed);
+        }
+        if ((request.operation == ARM_RETIRE || request.operation == ARM_RETIRE_NODE) && result == CONFIRM) {
             confirmation = tokens.incrementAndGet();
+            confirmationAction = request.operation == ARM_RETIRE_NODE ? RETIRE_NODE : RETIRE;
+            confirmationX = request.x;
+            confirmationY = request.y;
             confirmationRevision = request.revision;
-            confirmationExpiry = projects.clock() + 200;
+            confirmationExpiry = projects.clock() + (confirmationAction == RETIRE_NODE ? 600 : 200);
         }
         send(candidate, projects, result, true);
     }
@@ -153,6 +176,12 @@ public class ContainerCommonDysonSphereConsole extends ContainerCommon {
             NBTTagCompound assembly = new NBTTagCompound();
             console.writeAssemblyStatus(projects, selectedStar, assembly);
             snapshot.setTag("assembly", assembly);
+            if (confirmation != 0 && confirmationAction == RETIRE_NODE) {
+                if (!assembly.getBoolean("bound") || !assembly.getBoolean("operations")) {
+                    confirmation = 0;
+                    expired = true;
+                } else snapshot.setTag("retirement", projects.retirementView(selectedStar, confirmationX, confirmationY));
+            }
         }
         snapshot.setInteger("maxNodeType", IResearchDatabase.isResearchUnlockedAdjacent(console, DysonResearch.RESIDENCE) ? 5 : IResearchDatabase.isResearchUnlockedAdjacent(console, DysonResearch.OPERATIONS) ? 3 : 0);
         if (!reply && !expired && sentStar == selectedStar && sentRevision == revision && sentPlan == canPlan

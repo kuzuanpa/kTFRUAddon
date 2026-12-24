@@ -3,6 +3,7 @@ package cn.kuzuanpa.ktfruaddon.space.dyson;
 import cn.kuzuanpa.ktfruaddon.ktfruaddon;
 import cpw.mods.fml.common.Loader;
 import net.minecraft.world.ChunkCoordIntPair;
+import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.ForgeChunkManager;
@@ -52,7 +53,7 @@ final class DysonWorkChunks {
         currentSize++;
     }
 
-    boolean valid(WorldServer current) {return world == current;}
+    boolean valid(World current) {return world == current;}
 
     void touch(long now) {expires = now + IDLE_TICKS;}
     boolean expired(long now) {return now >= expires;}

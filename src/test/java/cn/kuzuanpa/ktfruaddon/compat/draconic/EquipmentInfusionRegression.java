@@ -1,6 +1,7 @@
 /* Part of kTFRUAddon. Distributed under the AGPLv3. */
 package cn.kuzuanpa.ktfruaddon.compat.draconic;
 
+import cn.kuzuanpa.ktfruaddon.ForgeRegression;
 import cn.kuzuanpa.ktfruaddon.compat.draconic.ItemInfusionKey.Mode;
 import cofh.api.energy.IEnergyContainerItem;
 import com.brandon3055.draconicevolution.common.entity.EntityCustomArrow;
@@ -22,23 +23,18 @@ import com.brandon3055.draconicevolution.common.utills.FusionStats;
 import com.brandon3055.draconicevolution.common.utills.IConfigurableItem.ProfileHelper;
 import com.brandon3055.draconicevolution.common.utills.IUpgradableItem.EnumUpgrade;
 import com.mojang.authlib.GameProfile;
-import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.registry.GameData;
-import cpw.mods.fml.relauncher.FMLRelaunchLog;
 import cpw.mods.fml.relauncher.ReflectionHelper;
-import cpw.mods.fml.relauncher.Side;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
-import net.minecraft.init.Bootstrap;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
-import net.minecraft.launchwrapper.LaunchClassLoader;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
@@ -62,9 +58,7 @@ import ru.nanolive.draconicplus.common.fusioncrafting.container.ContainerFusionC
 import ru.nanolive.draconicplus.common.fusioncrafting.tiles.TileCraftingInjector;
 import ru.nanolive.draconicplus.common.fusioncrafting.tiles.TileFusionCraftingCore;
 
-import java.io.File;
 import java.lang.reflect.Method;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -88,20 +82,11 @@ public final class EquipmentInfusionRegression {
     }
 
     public static void main(String[] args) throws Exception {
-        // Constructing a real player creates a crafting grid, which needs vanilla recipes.
-        // FML's ModClassLoader requires the launch wrapper as its parent.
-        String[] paths = System.getProperty("java.class.path").split(File.pathSeparator);
-        URL[] urls = new URL[paths.length];
-        for (int i = 0; i < paths.length; i++) urls[i] = new File(paths[i]).toURI().toURL();
-        try (LaunchClassLoader launch = new LaunchClassLoader(urls)) {
-            launch.loadClass(EquipmentInfusionRegression.class.getName()).getMethod("run").invoke(null);
-        }
+        ForgeRegression.launch(EquipmentInfusionRegression.class);
     }
 
     public static void run() throws Exception {
-        ReflectionHelper.setPrivateValue(FMLRelaunchLog.class, null, Side.SERVER, "side");
-        Loader.injectData("7", "10", "99", "99", "1.7.10", "stable", new File("."), Collections.emptyList());
-        Bootstrap.func_151354_b();
+        ForgeRegression.bootstrap();
         EquipmentInfusions.checkApi();
         BalanceConfigHandler.draconicArmorBaseStorage = 50_000_000;
         BalanceConfigHandler.draconicArmorStoragePerUpgrade = 20_000_000;

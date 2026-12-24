@@ -28,6 +28,12 @@ public final class DysonDocking {
     private static final DamageSource STELLAR_HEAT = new DamageSource("ktfruStellarHeat").setFireDamage().setDamageBypassesArmor();
     private final Map<UUID, Passage> passages = new HashMap<>();
 
+    int passagesAt(int star, int index) {
+        int count = 0;
+        for (Passage passage : passages.values()) if (passage.star == star && passage.index == index) count++;
+        return count;
+    }
+
     DysonProjects.Result depart(DysonProjects projects, EntityPlayerMP player, int star, int index,
                                 DysonDockingStation station) {
         UUID id = player.getUniqueID();

@@ -136,6 +136,7 @@ def stringLayoutProcessorRegression = tasks.register('stringLayoutProcessorRegre
 }
 def dysonProjectRegression = tasks.register('dysonProjectRegression', JavaExec) {
     dependsOn testClasses
+    workingDir layout.buildDirectory.get().asFile
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjectRegression'
 }

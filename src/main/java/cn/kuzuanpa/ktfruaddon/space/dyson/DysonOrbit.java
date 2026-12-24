@@ -74,6 +74,12 @@ final class DysonOrbit {
     }
 
     long deployed() {return deployed;}
+
+    /** Integrated sails no longer have a source sector. Releasing them is not another launch. */
+    void release(double sails, long now) {
+        if (sails > 0) addSails(DEFAULT_SECTOR, sails, now, now);
+    }
+
     double active(long now) {
         double total = 0;
         for (int i = 0; i < SECTORS; i++) total += sectorActive(i, now);

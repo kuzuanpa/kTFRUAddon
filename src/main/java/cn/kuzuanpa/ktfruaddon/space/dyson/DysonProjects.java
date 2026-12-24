@@ -39,8 +39,10 @@ public final class DysonProjects extends WorldSavedData {
     // Matches AR's DysonSphereGeometry.fillFraction: 512 sails per level make the panel opaque.
     public static final int SAILS_PER_LEVEL = 512;
 
-    public enum Operation {SELECT, CREATE, SET_NODE, CLEAR_NODE, ARM_RETIRE, RETIRE, BIND, QUEUE, CANCEL, COLLECT, CONFIGURE, RESUME_ASSEMBLY, TOGGLE_NODE, DEPART, REPAIR}
-    public enum Result {OK, NO_STAR, NO_RESEARCH, NO_PERMISSION, STALE, INVALID, HAS_CONSTRUCTION, CONFIRM, CAPACITY, BUSY, NO_CARGO, NO_FUEL, NO_OUTPUT, HANDOFF, NO_LANDING, NO_ENERGY}
+    public enum Operation {SELECT, CREATE, SET_NODE, CLEAR_NODE, ARM_RETIRE, RETIRE, BIND, QUEUE, CANCEL, COLLECT, CONFIGURE, RESUME_ASSEMBLY, TOGGLE_NODE, DEPART, REPAIR,
+        CANCEL_REPAIR, SET_PRIORITY, ARM_RETIRE_NODE, RETIRE_NODE}
+    public enum Result {OK, NO_STAR, NO_RESEARCH, NO_PERMISSION, STALE, INVALID, HAS_CONSTRUCTION, CONFIRM, CAPACITY, BUSY, NO_CARGO, NO_FUEL, NO_OUTPUT, HANDOFF, NO_LANDING, NO_ENERGY,
+        OCCUPIED, NOT_EMPTY, NO_WORLD}
 
     private final Map<Integer, Project> projects = new TreeMap<>();
     private int lastFlightStar = Integer.MIN_VALUE;
@@ -193,21 +195,18 @@ public final class DysonProjects extends WorldSavedData {
         DysonFlights.Handoff batch = project.flights.output(station, operator, dimension, x, y, z);
         if (batch == null && canCollectAcceptance) {
             for (DysonConstruction.Node node : project.construction.nodes.values()) {
-                long id = -2L - node.index;
-                if (!node.accepted || node.receipt != null
-                        || project.flights.handoffs.values().stream().anyMatch(other -> other.flightId == id)) continue;
-                batch = new DysonFlights.Handoff(UUID.randomUUID(), station, operator, node.research, id, DysonFlights.ACCEPTANCE,
-                        1, 0, dimension, x, y, z, 0);
+                if (!node.accepted || node.retiring || node.receipt != null || project.flights.hasNodeHandoff(node.index)) continue;
+                batch = new DysonFlights.Handoff(UUID.randomUUID(), station, operator, node.research,
+                        DysonFlights.nodeReceiptId(node.index), DysonFlights.ACCEPTANCE, 1, 0, dimension, x, y, z, 0);
                 break;
             }
         }
         if (batch == null && canCollectAcceptance) {
             for (DysonConstruction.Node node : project.construction.nodes.values()) {
-                long id = -2L - node.index;
                 if (!node.open() || node.type != 2 || !node.residence.ready() || node.residence.receipt != null
-                        || project.flights.handoffs.values().stream().anyMatch(other -> other.flightId == id)) continue;
-                batch = new DysonFlights.Handoff(UUID.randomUUID(), station, operator, node.research, id, DysonFlights.RESIDENCE,
-                        1, 0, dimension, x, y, z, 0);
+                        || project.flights.hasNodeHandoff(node.index)) continue;
+                batch = new DysonFlights.Handoff(UUID.randomUUID(), station, operator, node.research,
+                        DysonFlights.nodeReceiptId(node.index), DysonFlights.RESIDENCE, 1, 0, dimension, x, y, z, 0);
                 break;
             }
         }
@@ -364,7 +363,7 @@ public final class DysonProjects extends WorldSavedData {
                     project = new Project();
                     projects.put(starId, project);
                 }
-                project.construction = new DysonConstruction(new DysonSphere((byte) level));
+                project.replaceBlueprint(new DysonSphere((byte) level));
                 break;
             case SET_NODE:
             case CLEAR_NODE:
@@ -387,7 +386,7 @@ public final class DysonProjects extends WorldSavedData {
                     for (int progress : row) if (progress > 0) return Result.HAS_CONSTRUCTION;
                 }
                 if (operation == Operation.ARM_RETIRE || !confirmed) return Result.CONFIRM;
-                project.construction = new DysonConstruction(null);
+                project.replaceBlueprint(null);
                 break;
             default:
                 return Result.INVALID;
@@ -402,6 +401,16 @@ public final class DysonProjects extends WorldSavedData {
     private void changed(Project project) {
         ++project.revision;
         markDirty();
+    }
+
+    private boolean commitService(Project project) {
+        ++project.revision;
+        if (checkpoint()) {
+            markDirty();
+            return true;
+        }
+        --project.revision;
+        return false;
     }
 
     public void tick() {
@@ -652,8 +661,16 @@ public final class DysonProjects extends WorldSavedData {
             tag.setInteger("y", building.index / construction.width);
             tag.setInteger("progress", building.cursor);
             tag.setInteger("total", construction.parts(building).size());
+            tag.setBoolean("retiring", building.retiring);
             tag.setBoolean("canResume", assemblyStation != null && !assemblyStation.equals(building.station));
         } else {
+            DysonConstruction.Node repair = construction.nextRepair();
+            if (repair != null) {
+                tag.setInteger("x", repair.index % construction.width);
+                tag.setInteger("y", repair.index / construction.width);
+                tag.setInteger("repairCost", DysonConstruction.REPAIR_PARTS);
+                return;
+            }
             int next = construction.nextNode();
             if (next >= 0) {
                 int x = next % construction.width, y = next / construction.width;
@@ -691,6 +708,7 @@ public final class DysonProjects extends WorldSavedData {
         tag.setLong("maintenancePacks", project.flights.maintenancePacks);
         NBTTagList list = new NBTTagList();
         DysonConstruction construction = project.construction;
+        tag.setBoolean("hasConstruction", !construction.nodes.isEmpty());
         DysonSphere sphere = construction.sphere;
         if (sphere != null) {
             for (int y = 0; y < construction.height; y++) {
@@ -713,6 +731,9 @@ public final class DysonProjects extends WorldSavedData {
                         view.setBoolean("running", node.collecting());
                         view.setBoolean("accepted", node.accepted);
                         view.setBoolean("repairing", node.repairing);
+                        view.setBoolean("retiring", node.retiring);
+                        view.setBoolean("repairQueued", node.repairQueued);
+                        view.setInteger("priority", node.priority);
                         view.setInteger("progress", node.cursor);
                         view.setDouble("sails", node.absorbedSails);
                         view.setDouble("productionLU", construction.lightProduction(node));
@@ -751,6 +772,13 @@ public final class DysonProjects extends WorldSavedData {
 
     private AssemblyState beginNextAssembly(int star, Project project, UUID station, int rotation) {
         DysonConstruction construction = project.construction;
+        DysonConstruction.Node repair = construction.nextRepair();
+        if (repair != null) {
+            if (project.flights.maintenancePacks < 1 || project.flights.structureParts < DysonConstruction.REPAIR_PARTS)
+                return AssemblyState.NO_CARGO;
+            return construction.beginService(repair, station, false, project.flights, () -> commitService(project))
+                    ? AssemblyState.WORKING : AssemblyState.SAVE_PENDING;
+        }
         int index = construction.nextNode();
         if (index < 0) return AssemblyState.IDLE;
         int x = index % construction.width, y = index / construction.width;
@@ -764,6 +792,7 @@ public final class DysonProjects extends WorldSavedData {
         if (previous == null) construction.layout = DysonLayout.atSpawn(world, rotation);
         DysonConstruction.Node node = new DysonConstruction.Node(index, level, station, project.owner, UUID.randomUUID());
         node.type = type;
+        node.builtParts = cost;
         node.templateVersion = DysonSchematic.CURRENT_VERSION;
         construction.building = node;
         construction.nodes.put(index, node);
@@ -805,20 +834,31 @@ public final class DysonProjects extends WorldSavedData {
         WorldServer world = DysonLayout.world(star, construction.layout.dimension, true);
         if (world == null || world.provider.dimensionId != construction.layout.dimension) return AssemblyState.NO_WORLD;
         construction.holdWorkChunks(world, clock);
+        if (node.retiring && construction.occupied(world, node)) return AssemblyState.BLOCKED;
         int result = construction.advance(world, node);
         int x = node.index % construction.width, y = node.index / construction.width;
         DysonSphere sphere = construction.sphere;
         int required = DysonSphere.eachNodeRequiredPart[sphere.size];
         if (start != node.cursor) {
             int display = (int) Math.min(required - 1, (long) node.cursor * required / total);
-            if (display > sphere.getNodeBuildingProgress(x, y)) sphere.updateNode(x, y, node.level, node.type, display);
+            int previous = sphere.getNodeBuildingProgress(x, y);
+            display = node.retiring ? Math.min(previous, required - 1 - display) : Math.max(previous, display);
+            sphere.updateNode(x, y, node.level, node.type, display);
             changedBlueprints.add(star);
             changed(project);
         }
         if (result == DysonConstruction.BLOCKED) return AssemblyState.BLOCKED;
         if (result != total) return AssemblyState.WORKING;
-        if (!construction.complete(world, node)) return AssemblyState.BLOCKED;
+        if (!node.retiring && !construction.complete(world, node)) return AssemblyState.BLOCKED;
         if (!construction.saveBlocks(world, node)) return AssemblyState.SAVE_PENDING;
+        if (node.retiring) {
+            long now = sailClock.getAsLong();
+            if (!construction.finishRetirement(node, project.flights, now, () -> commitService(project))) return AssemblyState.SAVE_PENDING;
+            construction.releaseWorkChunks();
+            construction.absorbSails(project.flights.orbit, now);
+            changedBlueprints.add(star);
+            return AssemblyState.COMPLETE;
+        }
         node.accepted = node.running = node.healthy = true;
         boolean repairing = node.repairing;
         node.repairing = false;
@@ -846,7 +886,7 @@ public final class DysonProjects extends WorldSavedData {
         if (project == null || !DysonConstruction.hasBlueprint(project.construction.sphere, x, y)) return Result.INVALID;
         DysonConstruction construction = project.construction;
         DysonConstruction.Node node = construction.node(x, y);
-        if (node == null || !node.accepted || node.repairing) return Result.INVALID;
+        if (node == null || !node.available() || node.repairQueued) return Result.INVALID;
         if (!node.open() || !node.running) {
             WorldServer world = DysonLayout.world(star, construction.layout.dimension, true);
             if (world == null || world.provider.dimensionId != construction.layout.dimension || !construction.complete(world, node)) {
@@ -867,27 +907,75 @@ public final class DysonProjects extends WorldSavedData {
         changed(project);
     }
 
-    public Result repair(int star, int x, int y, UUID player, UUID station) {
+    public Result manageNode(int star, UUID player, UUID station, boolean researched, long revision,
+                             Operation operation, int x, int y, int priority, boolean confirmed) {
+        if (!researched || station == null) return Result.NO_RESEARCH;
         if (!canPlan(star, player)) return Result.NO_PERMISSION;
+        if (revision != revision(star)) return Result.STALE;
         Project project = projects.get(star);
-        DysonConstruction.Node node = project == null ? null : project.construction.node(x, y);
-        if (node == null || !node.accepted || node.healthy) return Result.INVALID;
-        if (project.construction.building != null) return Result.BUSY;
-        if (project.flights.maintenancePacks < 1 || project.flights.structureParts < 16) return Result.NO_CARGO;
-        UUID previousBuild = node.buildId, previousStation = node.station;
-        int previousPaid = node.paid;
-        node.repairing = true; node.running = false; node.cursor = node.paid = 0;
-        node.buildId = UUID.randomUUID(); node.station = station;
-        project.construction.building = node;
-        project.flights.maintenancePacks--; project.flights.structureParts -= 16;
-        if (!checkpoint()) {
-            project.construction.building = null; node.repairing = false;
-            node.buildId = previousBuild; node.station = previousStation; node.paid = previousPaid;
-            project.flights.maintenancePacks++; project.flights.structureParts += 16;
-            return Result.HANDOFF;
+        if (project == null || !DysonConstruction.hasBlueprint(project.construction.sphere, x, y)) return Result.INVALID;
+        DysonConstruction construction = project.construction;
+        DysonConstruction.Node node = construction.node(x, y);
+        if (node == null || construction.layout == null || !node.available()
+                || construction.sphere.getNodeLevel(x, y) != node.level || construction.sphere.getNodeType(x, y) != node.type)
+            return Result.INVALID;
+        switch (operation) {
+            case SET_PRIORITY:
+                if (priority < -1 || priority > 1) return Result.INVALID;
+                if (priority == node.priority) return Result.OK;
+                node.priority = priority;
+                break;
+            case REPAIR:
+            case CANCEL_REPAIR:
+                boolean queue = operation == Operation.REPAIR;
+                if (node.healthy || node.repairQueued == queue) return Result.INVALID;
+                node.repairQueued = queue;
+                break;
+            case ARM_RETIRE_NODE:
+            case RETIRE_NODE:
+                if (!player.equals(project.owner)) return Result.NO_PERMISSION;
+                if (construction.building != null || node.repairQueued) return Result.BUSY;
+                if (operation == Operation.ARM_RETIRE_NODE) return Result.CONFIRM;
+                if (!confirmed) return Result.STALE;
+                if (docking.passagesAt(star, node.index) != 0) return Result.OCCUPIED;
+                if (project.flights.hasNodeHandoff(node.index)) return Result.HANDOFF;
+                WorldServer world = DysonLayout.world(star, construction.layout.dimension, true);
+                if (world == null || world.provider.dimensionId != construction.layout.dimension) return Result.NO_WORLD;
+                construction.holdWorkChunks(world, clock);
+                if (!construction.clearForRetirement(world, node)) {
+                    construction.releaseWorkChunks();
+                    return Result.NOT_EMPTY;
+                }
+                if (!construction.beginService(node, station, true, project.flights, () -> commitService(project))) {
+                    construction.releaseWorkChunks();
+                    return Result.HANDOFF;
+                }
+                return Result.OK;
+            default:
+                return Result.INVALID;
         }
         changed(project);
         return Result.OK;
+    }
+
+    public NBTTagCompound retirementView(int star, int x, int y) {
+        NBTTagCompound view = new NBTTagCompound();
+        Project project = projects.get(star);
+        DysonConstruction.Node node = project == null ? null : project.construction.node(x, y);
+        if (node == null || !node.available()) return view;
+        view.setInteger("x", x);
+        view.setInteger("y", y);
+        view.setInteger("builtParts", node.builtParts);
+        view.setInteger("repairs", node.repairs);
+        view.setLong("repairParts", (long) node.repairs * DysonConstruction.REPAIR_PARTS);
+        view.setInteger("salvage", node.salvage());
+        view.setDouble("sails", node.absorbedSails);
+        int batches = (project.construction.parts(node).size() + node.batchSize() - 1) / node.batchSize();
+        view.setLong("dismantleEU", (long) batches * DysonConstruction.EU_PER_BATCH);
+        view.setInteger("passages", docking.passagesAt(star, node.index));
+        view.setBoolean("handoff", project.flights.hasNodeHandoff(node.index));
+        view.setTag("flights", project.flights.activeOrders());
+        return view;
     }
 
     public static int stellarStar(World world) {return DysonLayout.stellarId(world);}
@@ -1040,7 +1128,8 @@ public final class DysonProjects extends WorldSavedData {
         if (project == null) return DysonResearch.STRUCTURE;
         DysonConstruction construction = project.construction;
         DysonConstruction.Node building = construction.building;
-        if (building != null) return building.repairing ? DysonResearch.OPERATIONS : DysonResearch.nodeRequirement(building.type);
+        if (building != null) return building.repairing || building.retiring ? DysonResearch.OPERATIONS : DysonResearch.nodeRequirement(building.type);
+        if (construction.nextRepair() != null) return DysonResearch.OPERATIONS;
         int next = construction.nextNode();
         return next < 0 ? DysonResearch.STRUCTURE : DysonResearch.nodeRequirement(construction.sphere.getNodeType(next % construction.width, next / construction.width));
     }
@@ -1114,6 +1203,13 @@ public final class DysonProjects extends WorldSavedData {
         private DysonConstruction construction = new DysonConstruction(null);
         private final DysonLightBudget light = new DysonLightBudget();
         private DysonCloud cloud;
+
+        private void replaceBlueprint(DysonSphere sphere) {
+            // Once a star has a dimension, clearing its last plan must not orphan it and allocate another.
+            DysonLayout layout = construction.layout;
+            construction = new DysonConstruction(sphere);
+            construction.layout = layout;
+        }
 
         private void recordPower(long tick, long eu, double heat) {
             int index = (int) (tick % POWER_WINDOW_TICKS);

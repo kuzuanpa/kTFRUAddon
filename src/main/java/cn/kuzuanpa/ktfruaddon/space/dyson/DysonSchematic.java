@@ -27,7 +27,7 @@ final class DysonSchematic {
     final List<ChunkCoordinates> lifts;
     final ChunkCoordinates landing, terminal, link, innerHatch, outerHatch;
     private final ChunkCoordinates[] wallLinks = new ChunkCoordinates[4];
-    private final int[][] cabins;
+    final int[][] cabins;
     private final int span;
     private final Part[] deck;
 

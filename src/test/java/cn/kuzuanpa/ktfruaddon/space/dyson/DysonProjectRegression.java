@@ -1,11 +1,22 @@
 package cn.kuzuanpa.ktfruaddon.space.dyson;
 
+import cn.kuzuanpa.ktfruaddon.ForgeRegression;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import net.minecraft.block.Block;
+import net.minecraft.entity.Entity;
+import net.minecraft.init.Blocks;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChunkCoordinates;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldProviderSurface;
+import net.minecraft.world.WorldSettings;
+import net.minecraft.world.WorldType;
+import net.minecraft.world.chunk.IChunkProvider;
 import zmaster587.advancedRocketry.api.dimension.solar.StellarBody;
 import zmaster587.advancedRocketry.api.stations.DysonCloud;
 import zmaster587.advancedRocketry.api.stations.DysonSphere;
@@ -13,7 +24,11 @@ import zmaster587.advancedRocketry.api.stations.DysonSphereGeometry;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
@@ -28,7 +43,11 @@ public final class DysonProjectRegression {
 
     private static DysonConstruction firstConstruction() {return new DysonConstruction(new DysonSphere(FIRST_SIZE));}
 
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) throws Exception {
+        ForgeRegression.launch(DysonProjectRegression.class);
+    }
+
+    public static void run() throws IOException {
         checkAllSizes();
         checkMigration();
         checkStellarSnapshot();
@@ -54,6 +73,8 @@ public final class DysonProjectRegression {
         checkFieldPower();
         checkAbsorbedSailSnapshots();
         checkConsoleOverview();
+        checkRepairQueue();
+        checkNodeRetirement();
         System.out.println("Dyson project regressions passed");
     }
 
@@ -173,10 +194,13 @@ public final class DysonProjectRegression {
         check(reloaded.revision(4) == 5 && reloaded.canPlan(4, planner) && !reloaded.canPlan(4, observer), "Revision or roles were lost");
         check(reloaded.edit(4, planner, true, 5, ARM_RETIRE, 0, 0, 0, 0, false) == NO_PERMISSION, "Planner could retire");
         check(reloaded.edit(4, owner, true, 5, RETIRE, 0, 0, 0, 0, false) == CONFIRM, "Retirement required no confirmation");
+        reloaded.construction(4).layout = new DysonLayout(7, 0, 128, 0, 0);
         check(reloaded.edit(4, owner, true, 5, RETIRE, 0, 0, 0, 0, true) == OK, "Confirmed retirement failed");
         check(reloaded.snapshot(4).hasNoTags() && reloaded.revision(4) == 6, "Retirement did not retain version history");
+        reloaded = reload(reloaded);
         check(reloaded.edit(4, owner, true, 6, CREATE, 0, 0, 4, 0, false) == OK && reloaded.construction(4).width == 48,
                 "Recreating an empty blueprint retained the previous grid");
+        check(reloaded.construction(4).layout.dimension == 7, "Replanning orphaned the stellar dimension");
 
         NBTTagList list = saved.getTagList("projects", 10);
         for (int i = 0; i < list.tagCount(); i++) {
@@ -855,6 +879,7 @@ public final class DysonProjectRegression {
         DysonConstruction.Node node = new DysonConstruction.Node(index, level, owner, owner, UUID.randomUUID());
         node.accepted = node.running = node.healthy = true;
         node.type = type;
+        node.builtParts = DysonConstruction.cost(level, type);
         construction.nodes.put(index, node);
         return node;
     }
@@ -1169,6 +1194,198 @@ public final class DysonProjectRegression {
         }
         check(options.getCompoundTagAt(3).getDouble("coolingPerLevel") > options.getCompoundTagAt(0).getDouble("coolingPerLevel"),
                 "Console omitted the radiator's enhanced cooling");
+    }
+
+    private static DysonProjects serviceProject(UUID owner) {
+        DysonProjects projects = new DysonProjects("services", () -> 1000);
+        projects.edit(4, owner, true, 0, CREATE, 0, 0, 0, 0, false);
+        DysonConstruction construction = projects.construction(4);
+        construction.layout = new DysonLayout(7, -256, 128, 0, 3, DysonLayout.EXPANDED_SPACING);
+        for (int x = 8; x <= 9; x++) {
+            projects.edit(4, owner, true, projects.revision(4), SET_NODE, x, 4, 2, 0, false);
+            construction.sphere.updateNode(x, 4, 2, 0, DysonSphere.eachNodeRequiredPart[0]);
+            online(construction, 4 * FIRST_WIDTH + x, 2, 0);
+        }
+        return projects;
+    }
+
+    private static DysonProjects reload(DysonProjects projects) throws IOException {
+        NBTTagCompound tag = new NBTTagCompound();
+        projects.writeToNBT(tag);
+        DysonProjects restored = new DysonProjects("services", () -> 1000);
+        restored.readFromNBT(serialize(tag));
+        return restored;
+    }
+
+    private static void checkRepairQueue() throws IOException {
+        UUID owner = UUID.randomUUID(), station = UUID.randomUUID(), planner = UUID.randomUUID();
+        DysonProjects projects = serviceProject(owner);
+        long revision = projects.revision(4);
+        check(projects.manageNode(4, planner, station, true, revision, SET_PRIORITY, 9, 4, 1, false) == NO_PERMISSION
+                && projects.manageNode(4, owner, station, false, revision, SET_PRIORITY, 9, 4, 1, false) == NO_RESEARCH
+                && projects.manageNode(4, owner, station, true, revision, SET_PRIORITY, 9, 4, 2, false) == INVALID
+                && projects.manageNode(4, owner, station, true, revision, SET_PRIORITY, 16, 3, 1, false) == INVALID,
+                "Invalid maintenance request accepted");
+        projects.grantPlanning(4, owner, planner, true);
+        check(projects.manageNode(4, planner, station, true, revision, SET_PRIORITY, 9, 4, 1, false) == STALE,
+                "Priority change ignored the expected revision");
+        for (int x = 8; x <= 9; x++) {
+            projects.damageNode(4, projects.construction(4).node(x, 4));
+            check(projects.manageNode(4, planner, station, true, projects.revision(4), REPAIR, x, 4, 0, false) == OK,
+                    "Damaged node could not join the queue");
+        }
+        check(projects.construction(4).nextRepair() == projects.construction(4).node(8, 4)
+                && projects.manageNode(4, planner, station, true, projects.revision(4), SET_PRIORITY, 9, 4, 1, false) == OK,
+                "Repair ordering or priority edit failed");
+        projects = reload(projects);
+        DysonConstruction c = projects.construction(4);
+        DysonConstruction.Node high = c.node(9, 4);
+        NBTTagCompound status = new NBTTagCompound();
+        projects.writeAssemblyStatus(4, station, status);
+        check(high.priority == 1 && c.nextRepair() == high && status.getInteger("x") == 9 && status.getInteger("repairCost") == 16
+                && projects.assemblyRequirement(4) == DysonResearch.OPERATIONS, "Queued priority did not survive restart");
+        check(projects.work(4, station, 0, (id, batch) -> {throw new AssertionError("Charged before reservation");})
+                == DysonProjects.AssemblyState.NO_CARGO && high.repairQueued && c.building == null, "Unfunded repair started");
+        DysonFlights stock = projects.flights(4);
+        stock.structureParts = 21;
+        stock.maintenancePacks = 1;
+        check(!c.beginService(high, station, false, stock, () -> false) && stock.structureParts == 21 && stock.maintenancePacks == 1
+                && high.repairQueued && high.repairs == 0 && c.building == null, "Failed checkpoint consumed repair stock");
+        check(c.beginService(c.nextRepair(), station, false, stock, () -> true)
+                && high.repairing && high.repairs == 1 && stock.structureParts == 5 && stock.maintenancePacks == 0,
+                "High-priority repair did not reserve exactly one kit and 16 parts");
+        check(projects.manageNode(4, owner, station, true, projects.revision(4), CANCEL_REPAIR, 8, 4, 0, false) == OK
+                && c.nextRepair() == null && c.building == high
+                && projects.manageNode(4, owner, station, true, projects.revision(4), RETIRE_NODE, 9, 4, 0, true) == INVALID,
+                "Cancelling a waiting repair interrupted active work");
+    }
+
+    private static void checkNodeRetirement() throws IOException {
+        UUID owner = UUID.randomUUID(), station = UUID.randomUUID(), planner = UUID.randomUUID();
+        DysonProjects projects = serviceProject(owner);
+        projects.grantPlanning(4, owner, planner, true);
+        long revision = projects.revision(4);
+        DysonConstruction c = projects.construction(4);
+        DysonConstruction.Node node = c.node(8, 4);
+        NBTTagCompound legacy = node.save();
+        legacy.removeTag("builtParts");
+        legacy.removeTag("priority");
+        DysonConstruction.Node restored = new DysonConstruction.Node(legacy);
+        check(restored.salvage() == 310 && restored.priority == 0 && restored.open(), "Legacy node cost or priority changed");
+        node.templateVersion = DysonSchematic.CURRENT_VERSION;
+        node.builtParts = 621; // Historical odd cost, not today's blueprint price.
+        node.repairs = 2;
+        c.node(9, 4).running = false;
+        DysonFlights stock = projects.flights(4);
+        stock.orbit.resolve(32, 32, 0, 0, DysonOrbit.DEFAULT_SECTOR);
+        node.absorbedSails = stock.orbit.absorb(0, 30.5);
+        double cloud = stock.orbit.active(1000);
+        stock.structureParts = 7;
+        stock.prefabs = 2;
+        stock.maintenancePacks = 1;
+        long id = stock.reserve(new DysonFlights.Handoff(UUID.randomUUID(), station, owner, owner, 0,
+                DysonFlights.STRUCTURE, 3, 3, 0, 0, 64, 0, 100), 0).id;
+        stock.launch(station, id, 0);
+        check(projects.edit(4, owner, true, revision, RETIRE, -1, -1, 0, 0, true) == HAS_CONSTRUCTION
+                && projects.manageNode(4, planner, station, true, revision, ARM_RETIRE_NODE, 8, 4, 0, false) == NO_PERMISSION
+                && projects.manageNode(4, owner, station, true, revision, ARM_RETIRE_NODE, 8, 4, 0, false) == CONFIRM
+                && projects.manageNode(4, owner, station, true, revision, RETIRE_NODE, 8, 4, 0, false) == STALE,
+                "Node retirement bypassed permission, scope or confirmation");
+        NBTTagCompound review = serialize(projects.retirementView(4, 8, 4));
+        check(review.getInteger("builtParts") == 621 && review.getInteger("salvage") == 310 && review.getInteger("repairs") == 2
+                && review.getLong("repairParts") == 32 && review.getDouble("sails") == 30.5 && review.getLong("dismantleEU") > 0
+                && review.getTagList("flights", 10).getCompoundTagAt(0).getLong("id") == id && node.open() && stock.structureParts == 7,
+                "Review changed inventory or reported the wrong materials or flights");
+        DysonFlights.Handoff receipt = new DysonFlights.Handoff(UUID.randomUUID(), station, owner, owner, -2L - node.index,
+                DysonFlights.RESIDENCE, 1, 0, 0, 0, 64, 0, 0);
+        stock.startHandoff(receipt);
+        check(projects.manageNode(4, owner, station, true, revision, RETIRE_NODE, 8, 4, 0, true) == HANDOFF,
+                "Removed node during a station handoff");
+        stock.clearHandoff(receipt);
+        NBTTagCompound data = new NBTTagCompound(), passenger = new NBTTagCompound();
+        NBTTagList passengers = new NBTTagList();
+        DysonProjects.writeUuid(passenger, "player", planner);
+        DysonProjects.writeUuid(passenger, "station", station);
+        passenger.setInteger("star", 4);
+        passenger.setInteger("node", node.index);
+        passengers.appendTag(passenger);
+        data.setTag("passages", passengers);
+        projects.docking().load(data);
+        check(projects.retirementView(4, 8, 4).getInteger("passages") == 1
+                && projects.manageNode(4, owner, station, true, revision, RETIRE_NODE, 8, 4, 0, true) == OCCUPIED,
+                "Removed node with an outstanding passenger");
+        projects.docking().load(new NBTTagCompound());
+
+        ForgeRegression.bootstrap();
+        NodeWorld world = new NodeWorld();
+        for (DysonLayout.Part part : c.parts(node)) world.blocks.put(c.position(node, part), part.kind);
+        world.occupied = true;
+        check(!c.clearForRetirement(world, node), "Physical occupant was not protected");
+        world.occupied = false;
+        ChunkCoordinates equipment = c.position(node, 2, 2, 2);
+        world.blocks.put(equipment, -1);
+        check(!c.clearForRetirement(world, node) && world.blocks.remove(equipment) == -1, "Cabin equipment was not protected");
+        check(c.clearForRetirement(world, node), "Clear node failed removal preflight");
+        check(!c.beginService(node, station, true, stock, () -> false) && node.collecting() && c.building == null,
+                "Failed retirement checkpoint closed the platform");
+        check(c.beginService(node, station, true, stock, () -> true) && !node.open() && !node.collecting()
+                && projects.assemblyRequirement(4) == DysonResearch.OPERATIONS && projects.toggleNode(4, 8, 4, owner) == INVALID
+                && c.advance(world, node) == 0, "Retirement left platform open or removed unpaid blocks");
+        node.paid = 1;
+        check(c.advance(world, node) == node.batchSize() && stock.structureParts == 7
+                && !c.finishRetirement(node, stock, 1000, () -> true), "Incomplete removal released materials");
+        int afterFirstBatch = world.blocks.size();
+        projects = reload(projects);
+        stock = projects.flights(4);
+        c = projects.construction(4);
+        node = c.building;
+        check(node != null && node.retiring && node.paid == 1 && !node.open() && c.advance(world, node) == node.batchSize()
+                && world.blocks.size() == afterFirstBatch, "Interrupted retirement duplicated work or reopened a node");
+        ChunkCoordinates blocked = c.position(node, c.parts(node).get(node.cursor));
+        int kind = world.blocks.put(blocked, -1);
+        node.paid++;
+        check(c.advance(world, node) == DysonConstruction.BLOCKED && world.blocks.put(blocked, kind) == -1,
+                "Dismantling removed a foreign replacement");
+        node.paid = (int) (review.getLong("dismantleEU") / DysonConstruction.EU_PER_BATCH);
+        while (node.cursor < c.parts(node).size()) {
+            int before = node.cursor;
+            check(c.advance(world, node) > before, "Paid dismantling stalled");
+        }
+        check(world.blocks.isEmpty() && !c.finishRetirement(node, stock, 1000, () -> false)
+                && c.building == node && stock.structureParts == 7 && stock.orbit.active(1000) == cloud, "Failed save leaked a refund");
+        check(c.finishRetirement(node, stock, 1000, () -> true) && !c.finishRetirement(node, stock, 1000, () -> true)
+                && stock.structureParts == 317 && stock.prefabs == 2 && stock.maintenancePacks == 1 && stock.deployedSails() == 32
+                && stock.orbit.active(1000) == cloud + 30.5 && c.nextNode() == -1 && c.node(9, 4) != null, "Retirement settlement was not unique");
+        projects = reload(projects);
+        stock = projects.flights(4);
+        check(projects.construction(4).node(8, 4) == null && projects.sphere(4).getNodeLevel(8, 4) == 0
+                && projects.sphere(4).getAbsorbedSails(8, 4) == 0 && stock.structureParts == 317 && stock.orbit.active(1000) == cloud + 30.5,
+                "Retired node or inventory changed on restart");
+        stock.settle(id, 100, 1000, true);
+        check(stock.structureParts == 317 + 3 * DysonFlights.PARTS_PER_CRATE, "Retirement cancelled unrelated star cargo");
+    }
+
+    private static final class NodeWorld extends World {
+        final Map<ChunkCoordinates, Integer> blocks = new HashMap<>();
+        boolean occupied;
+        NodeWorld() {
+            super(null, "node", new WorldProviderSurface(), new WorldSettings(1, WorldSettings.GameType.SURVIVAL, false, false, WorldType.DEFAULT), null);
+        }
+        @Override public Block getBlock(int x, int y, int z) {
+            Integer kind = blocks.get(new ChunkCoordinates(x, y, z));
+            if (kind == null) return Blocks.air;
+            if (kind < 0) return Blocks.chest;
+            return kind < DysonLayout.LINK_TERMINAL ? DysonNodeBlock.INSTANCE : DysonNodeBlock.TRANSIT;
+        }
+        @Override public int getBlockMetadata(int x, int y, int z) {return blocks.get(new ChunkCoordinates(x, y, z)) & 15;}
+        @Override public boolean setBlockToAir(int x, int y, int z) {return blocks.remove(new ChunkCoordinates(x, y, z)) != null;}
+        @Override public TileEntity getTileEntity(int x, int y, int z) {return null;}
+        @Override public boolean blockExists(int x, int y, int z) {return true;}
+        @Override public List getEntitiesWithinAABB(Class type, AxisAlignedBB box) {return occupied ? Collections.singletonList(null) : Collections.emptyList();}
+        @Override public ChunkCoordinates getSpawnPoint() {return new ChunkCoordinates(0, 64, 0);}
+        @Override protected IChunkProvider createChunkProvider() {return null;}
+        @Override protected int func_152379_p() {return 0;}
+        @Override public Entity getEntityByID(int id) {return null;}
     }
 
     private static NBTTagCompound serialize(NBTTagCompound tag) throws IOException {

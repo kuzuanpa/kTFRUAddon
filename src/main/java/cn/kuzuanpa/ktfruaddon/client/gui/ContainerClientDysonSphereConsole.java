@@ -17,6 +17,7 @@ package cn.kuzuanpa.ktfruaddon.client.gui;
 import cn.kuzuanpa.ktfruaddon.api.nei.IHiddenNei;
 import cn.kuzuanpa.ktfruaddon.client.gui.button.DysonSphere.DysonNodeButton;
 import cn.kuzuanpa.ktfruaddon.client.gui.button.DysonSphere.StarButton;
+import cn.kuzuanpa.ktfruaddon.space.dyson.DysonFlights;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonMonitorNetwork;
 import cn.kuzuanpa.ktfruaddon.space.dyson.DysonProjects;
 import cn.kuzuanpa.ktfruaddon.tile.space.dysonSphere.DysonSphereConsole;
@@ -57,6 +58,8 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
     private static final int CREATE_BUTTON = -1, RETIRE_BUTTON = -2, COPY_BUTTON = -3, CLEAR_BUTTON = -4;
     private static final int BIND_BUTTON = -5, RESUME_BUTTON = -6, TOGGLE_BUTTON = -7, REPAIR_BUTTON = -8;
     private static final int BACK_BUTTON = -9, LEVEL_BUTTON = -10, TYPE_BUTTON = -20, SIZE_BUTTON = -30;
+    private static final int PRIORITY_BUTTON = -40, CANCEL_REPAIR_BUTTON = -41, RETIRE_NODE_BUTTON = -42;
+    private static final int CONFIRM_NODE_BUTTON = -43, CANCEL_RETIRE_BUTTON = -44;
     private static final int STAR_WIDTH = 64, HEADER_HEIGHT = 22, FOOTER_HEIGHT = 24;
     private static final int CHOICE_TITLE_HEIGHT = 14, CHOICE_ICON_SIZE = 16, CHOICE_GAP = 2;
     private static final int CHOICE_CLEAR_OFFSET = 3, ACTION_HEIGHT = 20;
@@ -165,6 +168,10 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
         if (!canPlan) copyMode = false;
         boolean changedConfirmation = confirmation != message.confirmation;
         confirmation = message.confirmation;
+        if (changedConfirmation) {
+            nodeScroll.row = 0;
+            if (confirmation == 0 && !message.reply) result = DysonProjects.Result.STALE;
+        }
         if (message.reply) {
             result = message.result;
             pendingTicks = 0;
@@ -184,6 +191,7 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
                 || oldAssembly.getBoolean("local") != newAssembly.getBoolean("local")
                 || oldAssembly.getBoolean("canResume") != newAssembly.getBoolean("canResume")
                 || oldAssembly.getBoolean("operations") != newAssembly.getBoolean("operations")
+                || !summary.getCompoundTag("retirement").equals(message.project.getCompoundTag("retirement"))
                 || summary.getInteger("maxNodeType") != message.project.getInteger("maxNodeType");
         summary = message.project;
         if (changedStar) plannedSize = DysonProjects.FIRST_SIZE;
@@ -225,11 +233,13 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
         drawPreview(star);
         drawRect(STAR_WIDTH + PANEL_INSET, previewBottom(), plannerX() - PANEL_INSET, previewBottom() + 1, 0x607F7F7F);
         drawTextPanel(overviewLines(), STAR_WIDTH, overviewTop(), plannerX(), overviewBottom(), overviewScroll);
-        if (sphere != null) {
+        if (reviewing()) {
+            drawTextPanel(retirementLines(), plannerX(), gridTop() + PANEL_INSET, width, actionRowTop() - 3, nodeScroll);
+        } else if (sphere != null) {
             drawRect(plannerX() + PANEL_INSET, gridBottom() + 2, width - PANEL_INSET, gridBottom() + 3, 0x607F7F7F);
             drawNodeDetails();
         }
-        drawPlannerLabels();
+        if (!reviewing()) drawPlannerLabels();
 
         List<String> footer = wrap(status(), width - STAR_WIDTH - 16);
         int y = bodyBottom() + 3;
@@ -242,6 +252,11 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
 
     private String status() {
         if (pendingTicks > 0) return label("syncing");
+        if (reviewing()) {
+            NBTTagCompound review = summary.getCompoundTag("retirement");
+            if (review.getInteger("passages") > 0) return label("retirement.passages", review.getInteger("passages"));
+            return label(review.getBoolean("handoff") ? "result.handoff" : "retirement.review");
+        }
         if (result != DysonProjects.Result.OK) return label("result." + result.name().toLowerCase(Locale.ROOT));
         String access = canPlan ? "" : label("read_only");
         return sphere != null && gridClipped ? (access + " " + label("size.pan")).trim() : access;
@@ -292,9 +307,33 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
         NBTTagCompound assembly = summary.getCompoundTag("assembly");
         if (!canPlan || selectedX < 0 || copyMode || !assembly.getBoolean("bound")) return 0;
         NBTTagCompound node = selectedNode();
-        if (!node.getBoolean("accepted") || node.getBoolean("repairing")) return 0;
+        if (!node.getBoolean("accepted") || node.getBoolean("repairing") || node.getBoolean("retiring")) return 0;
         if (node.getBoolean("open")) return TOGGLE_BUTTON;
-        return assembly.getBoolean("operations") ? REPAIR_BUTTON : 0;
+        if (!assembly.getBoolean("operations")) return 0;
+        return node.getBoolean("repairQueued") ? CANCEL_REPAIR_BUTTON : REPAIR_BUTTON;
+    }
+
+    private boolean reviewing() {return confirmation != 0 && summary.hasKey("retirement");}
+
+    private List<String> retirementLines() {
+        NBTTagCompound review = summary.getCompoundTag("retirement");
+        List<String> lines = new ArrayList<>();
+        lines.add(label("retirement.title", review.getInteger("x"), review.getInteger("y")));
+        lines.add(label("retirement.build", number(review.getInteger("builtParts"))));
+        lines.add(label("retirement.repairs", number(review.getLong("repairParts")), number(review.getInteger("repairs"))));
+        lines.add(label("retirement.salvage", number(review.getInteger("salvage"))));
+        lines.add(label("retirement.sails", number(review.getDouble("sails"))));
+        lines.add(label("retirement.energy", number(review.getLong("dismantleEU"))));
+        lines.add(label("retirement.warning"));
+        NBTTagList flights = review.getTagList("flights", 10);
+        lines.add(label("retirement.flights", flights.tagCount()));
+        for (int i = 0; i < flights.tagCount(); i++) {
+            NBTTagCompound flight = flights.getCompoundTagAt(i);
+            DysonFlights.State state = DysonFlights.State.values()[flight.getByte("state")];
+            lines.add(label("launch.flight", flight.getLong("id"), label("flight." + state.name().toLowerCase(Locale.ROOT)))
+                    + " · " + label(DysonFlights.cargoLabel(flight.getInteger("cargo"))) + " × " + flight.getInteger("count"));
+        }
+        return lines;
     }
 
     private List<String> nodeDetails() {
@@ -360,6 +399,10 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
 
         int level = node.getInteger("level"), type = node.getInteger("type");
         lines.add(label("node.type_level", label("node.type." + type), level));
+        if (node.getBoolean("retiring")) {
+            lines.add(label("retirement.progress", number(node.getInteger("progress")), number(node.getInteger("total"))));
+            return;
+        }
         lines.add(label("node.role." + type));
         if (node.getBoolean("repairing") || (node.hasKey("progress") && !node.getBoolean("accepted"))) {
             lines.add(label("assembly.progress", number(node.getInteger("progress")), number(node.getInteger("total"))));
@@ -367,9 +410,10 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
             lines.add(label("assembly.cost", number(node.getInteger("cost"))));
         }
         if (!node.getBoolean("accepted")) return;
-        String state = node.getBoolean("repairing") ? "repairing" : node.getBoolean("running") ? "online"
+        String state = node.getBoolean("repairing") ? "repairing" : node.getBoolean("repairQueued") ? "queued" : node.getBoolean("running") ? "online"
                 : node.getBoolean("open") ? "offline" : "damaged";
         lines.add(label("assembly." + state));
+        lines.add(label("assembly.priority." + node.getInteger("priority")));
         if (node.getBoolean("overheated")) lines.add(label("node.overheated"));
         lines.add(label("node.sails", number(node.getDouble("sails")), number(level * DysonProjects.SAILS_PER_LEVEL)));
         lines.add(label("node.light", number(node.getDouble("productionLU"))));
@@ -383,7 +427,10 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
     private void describeAssembly(List<String> lines) {
         NBTTagCompound assembly = summary.getCompoundTag("assembly");
         if (assembly.hasKey("progress")) {
-            lines.add(label("assembly.progress", number(assembly.getInteger("progress")), number(assembly.getInteger("total"))));
+            lines.add(label(assembly.getBoolean("retiring") ? "retirement.progress" : "assembly.progress",
+                    number(assembly.getInteger("progress")), number(assembly.getInteger("total"))));
+        } else if (assembly.hasKey("repairCost")) {
+            lines.add(label("assembly.next_repair", assembly.getInteger("repairCost")));
         } else if (assembly.hasKey("nextCost")) {
             lines.add(label("assembly.next_cost", number(assembly.getInteger("nextCost"))));
         } else {
@@ -551,6 +598,15 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
             addButton(CREATE_BUTTON, left, actionRowTop(), right - left, "create", plannedSize);
             return;
         }
+        int mid = left + (right - left) / 2;
+        if (reviewing()) {
+            NBTTagCompound review = summary.getCompoundTag("retirement");
+            if (review.getInteger("passages") == 0 && !review.getBoolean("handoff")) {
+                addButton(CONFIRM_NODE_BUTTON, left, actionRowTop(), mid - left - 1, "confirm");
+            }
+            addButton(CANCEL_RETIRE_BUTTON, mid + 1, actionRowTop(), right - mid - 1, "retirement.cancel");
+            return;
+        }
         int assembly = assemblyAction();
         if (assembly != 0) {
             addButton(assembly, STAR_WIDTH + 4, actionRowTop(), plannerX() - STAR_WIDTH - 8,
@@ -559,21 +615,24 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
 
         addGrid(left, right);
         if (!canPlan) return;
-        int mid = left + (right - left) / 2;
-        addButton(COPY_BUTTON, left, actionRowTop(), canRetire ? mid - left - 1 : right - left,
+        int action = nodeAction();
+        boolean operations = action != 0 && summary.getCompoundTag("assembly").getBoolean("operations");
+        boolean retireNode = canRetire && operations && action != CANCEL_REPAIR_BUTTON;
+        boolean retireBlueprint = canRetire && !summary.getBoolean("hasConstruction");
+        addButton(COPY_BUTTON, left, actionRowTop(), retireNode || retireBlueprint ? mid - left - 1 : right - left,
                 copyMode ? copiedLevel > 0 ? "paste" : "copy_on" : "copy");
-        if (canRetire) addButton(RETIRE_BUTTON, mid + 1, actionRowTop(), right - mid - 1,
+        if (retireNode) addButton(RETIRE_NODE_BUTTON, mid + 1, actionRowTop(), right - mid - 1, "retirement.node");
+        if (retireBlueprint) addButton(RETIRE_BUTTON, mid + 1, actionRowTop(), right - mid - 1,
                 confirmation == 0 ? "retire" : "confirm");
         if (canChooseBlueprint()) {
             addChoices(left, right);
-        } else {
-            int action = nodeAction();
-            if (action == TOGGLE_BUTTON) {
-                addButton(action, left, nodeActionTop(), right - left,
-                        selectedNode().getBoolean("running") ? "assembly.stop" : "assembly.start");
-            } else if (action == REPAIR_BUTTON) {
-                addButton(action, left, nodeActionTop(), right - left, "assembly.repair");
-            }
+        } else if (action != 0) {
+            NBTTagCompound node = selectedNode();
+            String key = action == TOGGLE_BUTTON ? node.getBoolean("running") ? "assembly.stop" : "assembly.start"
+                    : action == REPAIR_BUTTON ? "assembly.repair" : "assembly.cancel_repair";
+            addButton(action, left, nodeActionTop(), operations ? mid - left - 1 : right - left, key);
+            if (operations) addButton(PRIORITY_BUTTON, mid + 1, nodeActionTop(), right - mid - 1,
+                    "assembly.priority." + node.getInteger("priority"));
         }
     }
 
@@ -735,13 +794,15 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
                 rebuildButtons();
             } else if (mouseX >= STAR_WIDTH && mouseX < plannerX() && mouseY >= overviewTop() && mouseY < overviewBottom()) {
                 overviewScroll.move(wheel);
+            } else if (reviewing() && mouseX >= plannerX() && mouseY >= gridTop() && mouseY < actionRowTop()) {
+                nodeScroll.move(wheel);
             } else if (sphere == null && canPlan && mouseX >= plannerX() && mouseY >= sizeDetailsTop() && mouseY < actionRowTop()) {
                 nodeScroll.move(wheel);
             } else if (sphere != null && mouseX >= plannerX() && mouseY >= nodeDetailsTextTop() && mouseY < nodeDetailsBottom()) {
                 nodeScroll.move(wheel);
             }
         }
-        if (sphere != null && gridClipped && mouseX >= plannerX() && mouseY >= gridTop() && mouseY < gridBottom() && Mouse.isButtonDown(1)) {
+        if (!reviewing() && sphere != null && gridClipped && mouseX >= plannerX() && mouseY >= gridTop() && mouseY < gridBottom() && Mouse.isButtonDown(1)) {
             int dx = mouseX - guiX(Mouse.getEventX() - Mouse.getEventDX());
             int dy = mouseY - guiY(Mouse.getEventY() - Mouse.getEventDY());
             if (dx == 0 && dy == 0) return;
@@ -791,6 +852,13 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
             send(CREATE, starId, -1, -1, plannedSize, 0);
         } else if (button.id == RETIRE_BUTTON) {
             send(confirmation == 0 ? ARM_RETIRE : RETIRE, starId, -1, -1, 0, 0);
+        } else if (button.id == RETIRE_NODE_BUTTON) {
+            send(ARM_RETIRE_NODE, starId, selectedX, selectedY, 0, 0);
+        } else if (button.id == CONFIRM_NODE_BUTTON) {
+            NBTTagCompound review = summary.getCompoundTag("retirement");
+            send(RETIRE_NODE, starId, review.getInteger("x"), review.getInteger("y"), 0, 0);
+        } else if (button.id == CANCEL_RETIRE_BUTTON) {
+            send(SELECT, starId, -1, -1, 0, 0);
         } else if (button.id == COPY_BUTTON) {
             copyMode = !copyMode;
             copiedLevel = copiedType = plannedLevel = 0;
@@ -803,14 +871,17 @@ public class ContainerClientDysonSphereConsole extends ContainerClientbase imple
             send(RESUME_ASSEMBLY, starId, -1, -1, 0, 0);
         } else if (button.id == TOGGLE_BUTTON) {
             send(TOGGLE_NODE, starId, selectedX, selectedY, 0, 0);
-        } else if (button.id == REPAIR_BUTTON) {
-            send(REPAIR, starId, selectedX, selectedY, 0, 0);
+        } else if (button.id == REPAIR_BUTTON || button.id == CANCEL_REPAIR_BUTTON) {
+            send(button.id == REPAIR_BUTTON ? REPAIR : CANCEL_REPAIR, starId, selectedX, selectedY, 0, 0);
+        } else if (button.id == PRIORITY_BUTTON) {
+            int priority = selectedNode().getInteger("priority");
+            send(SET_PRIORITY, starId, selectedX, selectedY, priority == 1 ? -1 : priority + 1, 0);
         }
         return true;
     }
 
     @Override public boolean onNoButtonPressed() {
-        if (selectedX >= 0) {
+        if (!reviewing() && selectedX >= 0) {
             clearSelection();
             rebuildButtons();
         }

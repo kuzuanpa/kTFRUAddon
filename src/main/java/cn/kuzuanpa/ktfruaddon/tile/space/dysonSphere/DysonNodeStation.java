@@ -71,10 +71,6 @@ public abstract class DysonNodeStation extends DysonMachine {
         }
         if (station == null || star != target) return NO_RESEARCH;
         switch (request.operation) {
-            case REPAIR:
-                if (!IResearchDatabase.isResearchUnlockedAdjacent(this, DysonResearch.OPERATIONS)) return NO_RESEARCH;
-                if (isAssembly() && getStateOnOff()) return projects.repair(star, request.x, request.y, actor, station);
-                break;
             case RESUME_ASSEMBLY:
                 if (!IResearchDatabase.isResearchUnlockedAdjacent(this, projects.assemblyRequirement(star))) return NO_RESEARCH;
                 if (isAssembly()) return projects.resumeAssembly(star, actor, station);

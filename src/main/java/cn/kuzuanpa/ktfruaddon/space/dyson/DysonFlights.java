@@ -71,6 +71,20 @@ public final class DysonFlights {
     public int pending() {return preparing.size();}
     public long deployedSails() {return orbit.deployed();}
 
+    /** Cargo is addressed to the star, not to any single node. Only send this list on review. */
+    NBTTagList activeOrders() {
+        NBTTagList orders = new NBTTagList();
+        List<Flight> active = new ArrayList<>(preparing.values());
+        active.addAll(arrivals);
+        active.sort(Comparator.comparingLong(flight -> flight.id));
+        for (Flight flight : active) orders.appendTag(flight.summary());
+        return orders;
+    }
+
+    // Acceptance and residence records share one transfer slot per cell. -1 is reserved for surveys.
+    static long nodeReceiptId(int index) {return -2L - index;}
+    boolean hasNodeHandoff(int index) {return collecting.contains(nodeReceiptId(index));}
+
     Flight reserve(Handoff batch, long now) {
         Flight flight = new Flight(nextId++, batch.station, batch.operator, batch.research, batch.cargo, batch.count,
                 batch.fuel, batch.dimension, batch.x, batch.y, batch.z, batch.travel);
